@@ -2,11 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  linePath,
   niceByteTicks,
   niceTicks,
+  sparkColumns,
+  stepPath,
+  timeTickCount,
   yAt,
 } from "../src/webview/lib/chart.ts";
+
+test("timeTickCount drops labels until they land on round times", () => {
+  const HOUR = 3_600_000;
+  assert.equal(timeTickCount(24 * HOUR, 10), 9); // every 3 h, not 2 h 40
+  assert.equal(timeTickCount(24 * HOUR, 5), 5); // every 6 h already
+  assert.equal(timeTickCount(23 * HOUR, 5), 5); // nothing fits: as asked
+  assert.equal(timeTickCount(0, 2), 2);
+});
 
 test("niceTicks starts at 0 on a 1/2/5 step and covers the max", () => {
   assert.deepEqual(niceTicks(100), [0, 50, 100]);
@@ -45,41 +55,25 @@ test("yAt maps 0 to the bottom and the top tick to 0, clamped", () => {
   assert.equal(yAt(5, 0, 200), 200);
 });
 
-test("linePath draws straight segments", () => {
-  assert.equal(linePath([]), "");
+test("stepPath holds each sample as a plateau and ends on the last one", () => {
+  assert.equal(stepPath([]), "");
+  assert.equal(stepPath([[4, 2]]), "M4,2");
   assert.equal(
-    linePath([
+    stepPath([
       [0, 10],
-      [5, 5],
-      [10, 0],
+      [10, 4],
+      [15, 8],
     ]),
-    "M0,10L5,5L10,0",
+    "M0,10H5V4H12.5V8H15",
   );
 });
 
-test("linePath monotone never overshoots a sample", () => {
-  const points = [
-    [0, 100],
-    [10, 90],
-    [20, 0],
-    [30, 0],
-    [40, 50],
-  ] as const;
-  const d = linePath(points, true);
-  assert.ok(d.startsWith("M0,100C"));
-  assert.ok(!d.includes("NaN"));
-  const ys = [...d.matchAll(/[-\d.]+,([-\d.]+)/g)].map((m) => Number(m[1]));
-  assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) <= 100, d);
-});
-
-test("linePath survives repeated x", () => {
-  const d = linePath(
-    [
-      [0, 1],
-      [0, 2],
-      [5, 3],
-    ],
-    true,
-  );
-  assert.ok(!d.includes("NaN"), d);
+test("sparkColumns keeps a column's peak, lights at least one square and marks the top", () => {
+  const { lit, peak } = sparkColumns([0, 0, 1, 9, 50, 2, 100, 3], 4, 5, 100);
+  assert.deepEqual(lit, [0, 1, 3, 5]);
+  assert.equal(peak, 3);
+  // A flat line has no peak to mark, and nothing lights without a scale.
+  assert.equal(sparkColumns([4, 4, 4], 3, 5, 8).peak, -1);
+  assert.deepEqual(sparkColumns([4, 4], 2, 5, 0).lit, [0, 0]);
+  assert.deepEqual(sparkColumns([], 4, 5, 10), { lit: [], peak: -1 });
 });

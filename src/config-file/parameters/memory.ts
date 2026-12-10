@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { ConfigFileParameter } from "@/types/config-file";
+import { t } from "@/lib/l10n";
 import { createDiagnostic } from "@/lib/utils/diagnostic";
 
 export const memorySuggestions = [

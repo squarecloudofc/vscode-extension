@@ -1,11 +1,19 @@
-import type { ComponentChildren, JSX } from "preact";
+import type {
+  ComponentChildren,
+  InputHTMLAttributes,
+  LooseInputHTMLAttributes,
+  LooseSelectHTMLAttributes,
+  SelectHTMLAttributes,
+} from "preact";
 
 import type { IconName } from "../icons";
 import { cx } from "../lib/cx";
 import { Icon } from "./icon";
 
+// Preact 11 types <input> and <select> as unions keyed on `type` and `role`.
+// The wrappers take the loose shape and hand it to the element as is.
 export type InputProps = Omit<
-  JSX.InputHTMLAttributes<HTMLInputElement>,
+  LooseInputHTMLAttributes<HTMLInputElement>,
   "icon"
 > & {
   /** Leading icon, e.g. magnifying-glass for a filter. */
@@ -29,7 +37,10 @@ export function Input({
       data-invalid={invalid ? "" : undefined}
     >
       {icon ? <Icon name={icon} /> : null}
-      <input {...rest} aria-invalid={invalid || undefined} />
+      <input
+        {...(rest as InputHTMLAttributes<HTMLInputElement>)}
+        aria-invalid={invalid || undefined}
+      />
       {end}
     </label>
   );
@@ -38,7 +49,7 @@ export function Input({
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 
 export type SelectProps = Omit<
-  JSX.SelectHTMLAttributes<HTMLSelectElement>,
+  LooseSelectHTMLAttributes<HTMLSelectElement>,
   "value"
 > & {
   options: readonly SelectOption[];
@@ -49,7 +60,7 @@ export type SelectProps = Omit<
 export function Select({ options, class: className, ...rest }: SelectProps) {
   return (
     <span class={cx("select", className as string)}>
-      <select {...rest}>
+      <select {...(rest as SelectHTMLAttributes<HTMLSelectElement>)}>
         {options.map((option) => (
           <option
             disabled={option.disabled}

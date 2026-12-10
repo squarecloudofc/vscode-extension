@@ -1,7 +1,7 @@
 import { env, type MessageItem, Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import { LINKS } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { Command } from "@/structures/command";
 
 interface StatusAction extends MessageItem {

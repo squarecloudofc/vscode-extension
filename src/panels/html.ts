@@ -1,31 +1,20 @@
 import { randomBytes } from "node:crypto";
-import {
-  env,
-  extensions,
-  Uri,
-  type Webview,
-  type WebviewOptions,
-} from "vscode";
+import { env, Uri, type Webview, type WebviewOptions } from "vscode";
 
 import type { Boot, ViewName } from "@/webview/protocol";
 
-/** `publisher.name` from package.json. */
-const EXTENSION_ID = "squarecloud.squarecloud";
-
-function extensionUri(): Uri {
-  const extension = extensions.getExtension(EXTENSION_ID);
-  if (!extension) throw new Error(`Extension ${EXTENSION_ID} not found`);
-  return extension.extensionUri;
-}
-
 /** The built bundle and its fonts. */
-const distUri = () => Uri.joinPath(extensionUri(), "dist");
+const distUri = (extension: Uri) => Uri.joinPath(extension, "dist");
 /** The runtime and database logos (src/webview/lib/logos.ts). */
-const brandUri = () => Uri.joinPath(extensionUri(), "resources", "brand");
+const brandUri = (extension: Uri) =>
+  Uri.joinPath(extension, "resources", "brand");
 
 /** Options for any webview that renders `renderShell`: it loads only these. */
-export function shellOptions(): WebviewOptions {
-  return { enableScripts: true, localResourceRoots: [distUri(), brandUri()] };
+export function shellOptions(extension: Uri): WebviewOptions {
+  return {
+    enableScripts: true,
+    localResourceRoots: [distUri(extension), brandUri(extension)],
+  };
 }
 
 /**
@@ -37,19 +26,20 @@ export function shellOptions(): WebviewOptions {
  */
 export function renderShell(
   webview: Webview,
+  extension: Uri,
   view: ViewName,
   l10n: Record<string, string>,
   initial: unknown,
 ): string {
   const nonce = randomBytes(16).toString("base64");
-  const dist = distUri();
+  const dist = distUri(extension);
   const asset = (file: string) =>
     webview.asWebviewUri(Uri.joinPath(dist, file)).toString();
   const boot: Boot = {
     view,
     l10n,
     initial,
-    brand: webview.asWebviewUri(brandUri()).toString(),
+    brand: webview.asWebviewUri(brandUri(extension)).toString(),
   };
   // Inside <script>, "</script>" in a string would end the element early.
   const json = JSON.stringify(boot).replace(/</g, "\\u003c");
@@ -61,7 +51,7 @@ export function renderShell(
     `script-src 'nonce-${nonce}'`,
     `style-src ${webview.cspSource}`,
     `font-src ${webview.cspSource}`,
-    `img-src ${webview.cspSource} https: data:`,
+    `img-src ${webview.cspSource}`,
   ].join("; ");
   const surface = view === "sidebar" ? "surface-sidebar" : "surface-editor";
 

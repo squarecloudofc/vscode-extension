@@ -85,7 +85,9 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
     <section class="stack">
       <header class="metrics-head">
         <div class="metrics-head__text">
-          <p class="muted">{t("panel.metrics.description")}</p>
+          <h2 class="label">
+            {weekly ? t("app.network.range.7d") : t("app.network.range.24h")}
+          </h2>
           {locked ? (
             <p class="metrics-head__note">
               <Icon name="info" size={14} />
@@ -107,12 +109,18 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
           />
           <Tabs
             items={[
-              { id: "24h", label: t("panel.metrics.day") },
+              {
+                id: "24h",
+                label: t("panel.metrics.day"),
+                title: t("panel.metrics.description"),
+              },
               {
                 id: "7d",
                 label: t("panel.metrics.week"),
                 disabled: Boolean(locked),
-                title: locked,
+                // What is kept and for how long: read when wanted, not a
+                // paragraph on every visit.
+                title: locked ?? t("panel.metrics.description"),
               },
             ]}
             label={t("panel.metrics.range")}
@@ -149,7 +157,7 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
         />
       ) : (
         <div class="metrics-grid" key={`${range}:${updated}`}>
-          <Cell
+          <ChartCell
             keys={peak}
             label={t("panel.metrics.cpu")}
             now={formatPercent(rows.cpu.at(-1)?.value ?? 0, lang)}
@@ -169,8 +177,8 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
               xFormat={x}
               yFormat={(v) => formatPercent(v, lang, 0)}
             />
-          </Cell>
-          <Cell
+          </ChartCell>
+          <ChartCell
             keys={peak}
             label={t("panel.metrics.ram")}
             now={bytes(rows.ram.at(-1)?.value ?? 0)}
@@ -191,8 +199,8 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
               xFormat={x}
               yFormat={axis}
             />
-          </Cell>
-          <Cell keys={net} label={t("panel.metrics.network")}>
+          </ChartCell>
+          <ChartCell keys={net} label={t("panel.metrics.network")}>
             <Chart
               data={rows.net}
               label={t("panel.metrics.network")}
@@ -205,9 +213,9 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
               xFormat={x}
               yFormat={axis}
             />
-          </Cell>
+          </ChartCell>
           {rows.disk.length ? (
-            <Cell keys={disk} label={t("panel.metrics.disk")}>
+            <ChartCell keys={disk} label={t("panel.metrics.disk")}>
               <Chart
                 data={rows.disk}
                 label={t("panel.metrics.disk")}
@@ -220,10 +228,10 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
                 xFormat={x}
                 yFormat={axis}
               />
-            </Cell>
+            </ChartCell>
           ) : null}
           {rows.storage.length ? (
-            <Cell
+            <ChartCell
               label={t("panel.metrics.storage")}
               now={bytes(
                 rows.storage.findLast((r) => r.value !== null)?.value ?? 0,
@@ -242,7 +250,7 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
                 xFormat={x}
                 yFormat={axis}
               />
-            </Cell>
+            </ChartCell>
           ) : null}
         </div>
       )}
@@ -254,7 +262,7 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
  * One chart in the hairline grid: its label, a key when it draws more than
  * one line, the latest value, the chart.
  */
-function Cell({
+export function ChartCell({
   label,
   keys,
   now,

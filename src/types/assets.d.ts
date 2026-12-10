@@ -1,7 +1,7 @@
-/** SVGs are bundled as text by esbuild (see `loader` in esbuild.js). */
+/** An icon's path data: esbuild keeps only its `d` (`iconPathPlugin` in esbuild.js). */
 declare module "*.svg" {
-  const markup: string;
-  export default markup;
+  const d: string;
+  export default d;
 }
 
 /** The webview's stylesheets: esbuild bundles them into dist/webview.css. */

@@ -4,29 +4,13 @@ minimumReleaseAgeExclude:
   - '@squarecloud/api'
   - '@squarecloud/blob'
 
-# Security floors for vulnerable transitive dev deps (Dependabot alerts).
-# Everything here comes in under @vscode/vsce — packaging tooling, never
-# shipped in the .vsix — but each one has a published fix, so there is no
-# reason to sit on it. Raise the floor when `pnpm audit` names a new one.
-overrides:
-  'undici@7': '^7.29.1'
-  'form-data@4': '^4.0.6'
-  'js-yaml@4': '^4.3.2'
-  'brace-expansion@5': '^5.0.12'
-  'fast-uri@3': '^3.1.7'
-  'linkify-it@5': '^5.0.2'
-  'qs@6': '^6.16.1'
-  'minimatch': '^11.0.1'
-  '@azure/msal-node': '^7.1.0'
-
-onlyBuiltDependencies:
-  - '@biomejs/biome'
-  - '@vscode/vsce-sign'
-  - esbuild
-  - keytar
-
 allowBuilds:
   '@biomejs/biome': true
   '@vscode/vsce-sign': true
   esbuild: true
-  keytar: true
+
+# Security floor for a vulnerable transitive dev dep: @vscode/vsce (packaging
+# tooling, never shipped in the .vsix) still asks for minimatch 10, which has
+# no fix. Drop this when `pnpm audit` is clean without it.
+overrides:
+  'minimatch': '^11.0.12'

@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { RUNTIME_VALUES } from "@/config-file/parameters/runtime";
+import { t } from "@/lib/l10n";
 
 /**
  * Quick-fix actions surfaced for known invalid values in the config file.

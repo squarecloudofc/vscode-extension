@@ -20,11 +20,14 @@ function numberFormat(locale: string, options: Intl.NumberFormatOptions) {
 /**
  * A size as its number and its unit, for a tile that styles them apart.
  * Base 1024, up to `decimals` fraction digits (trailing zeros dropped).
+ * `base` 1000 for Blob storage, which the platform counts in decimal units
+ * (the 1 GB a plan includes is 1,000,000,000 bytes).
  */
 export function formatBytesParts(
   bytes: number,
   locale: string,
   decimals = 2,
+  base: 1000 | 1024 = 1024,
 ): { value: string; unit: string } {
   // A counter that went backwards (a reset) formats as 0, not out of range.
   const value = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
@@ -33,13 +36,13 @@ export function formatBytesParts(
     value < 1
       ? 0
       : Math.min(
-          Math.floor(Math.log(value) / Math.log(1024)),
+          Math.floor(Math.log(value) / Math.log(base)),
           BYTE_UNITS.length - 1,
         );
   // 1023.999 kB would round to "1024 kB": that is the next unit.
   if (
     i < BYTE_UNITS.length - 1 &&
-    Number((value / 1024 ** i).toFixed(digits)) >= 1024
+    Number((value / base ** i).toFixed(digits)) >= base
   )
     i++;
   const units = locale.toLowerCase().startsWith("fr")
@@ -47,7 +50,7 @@ export function formatBytesParts(
     : BYTE_UNITS;
   return {
     value: numberFormat(locale, { maximumFractionDigits: digits }).format(
-      value / 1024 ** i,
+      value / base ** i,
     ),
     unit: units[i] ?? "B",
   };
@@ -58,8 +61,9 @@ export function formatBytes(
   bytes: number,
   locale: string,
   decimals = 2,
+  base: 1000 | 1024 = 1024,
 ): string {
-  const { value, unit } = formatBytesParts(bytes, locale, decimals);
+  const { value, unit } = formatBytesParts(bytes, locale, decimals, base);
   return `${value}\u00a0${unit}`;
 }
 

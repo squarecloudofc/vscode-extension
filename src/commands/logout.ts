@@ -1,5 +1,4 @@
-import { t } from "vscode-ext-localisation";
-
+import { t } from "@/lib/l10n";
 import { confirm } from "@/lib/utils/dialogs";
 import { Command } from "@/structures/command";
 

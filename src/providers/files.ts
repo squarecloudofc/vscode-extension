@@ -10,10 +10,10 @@ import {
   FileType,
   Uri,
 } from "vscode";
-import { t } from "vscode-ext-localisation";
 
+import { t } from "@/lib/l10n";
 import { describeError, isApiError } from "@/lib/utils/errors";
-import { pacer } from "@/lib/utils/pace";
+import { limiter, pacer } from "@/lib/utils/pace";
 import {
   baseName,
   FILES_SCHEME,
@@ -32,6 +32,11 @@ const LIST_TTL = 5_000;
 const WRITE_GAP_MS = 500;
 /** A burst refused anyway (KEEP_CALM) waits out the window, then goes on. */
 const BUSY_WAIT_MS = 5_000;
+/**
+ * The API runs 4 file reads at a time per account and refuses the fifth
+ * with 429 RATE_LIMITED, the code of the 30-minute block.
+ */
+const READS_IN_FLIGHT = 4;
 /**
  * The API has no "create folder": like the site, a folder is a file
  * written inside it and deleted right after; the text is for the rare
@@ -72,6 +77,12 @@ export class AppFileSystem implements FileSystemProvider {
     retryMs: BUSY_WAIT_MS,
     busy: (e) => isApiError(e) && e.code === "KEEP_CALM",
   });
+
+  /**
+   * Every read (an editor opening, a search across `squarecloud:`, a
+   * download from the Files tab) waits here for one of the API's slots.
+   */
+  private readonly reading = limiter(READS_IN_FLIGHT);
 
   constructor(
     private readonly client: () => Promise<SquareCloudAPI | undefined>,
@@ -146,7 +157,8 @@ export class AppFileSystem implements FileSystemProvider {
   async read(appId: string, path: string): Promise<Uint8Array> {
     check(path);
     try {
-      return await (await this.api()).apps.files.read(appId, path);
+      const api = await this.api();
+      return await this.reading(() => api.apps.files.read(appId, path));
     } catch (error) {
       if (isApiError(error) && error.status === 413)
         throw new LocalLimit(t("files.tooLarge"));

@@ -5,14 +5,25 @@ import type {
 } from "@squarecloud/api";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { commands, env, ProgressLocation, Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
+import {
+  commands,
+  env,
+  type InputBox,
+  ProgressLocation,
+  QuickInputButtons,
+  type QuickPick,
+  type QuickPickItem,
+  Uri,
+  window,
+} from "vscode";
 
 import type { SquareCloudExtension } from "@/managers/extension";
 import { ExtensionID } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { showMessageWithActions } from "@/lib/utils/dialogs";
 import { getLocale } from "@/lib/utils/locale";
 import { Command } from "@/structures/command";
+import { engineName, memoryChoices } from "@/webview/lib/database";
 import { formatBytes } from "@/webview/lib/format";
 
 const DATABASE_TYPES: DatabaseType[] = ["mongo", "mysql", "redis", "postgres"];
@@ -75,56 +86,183 @@ async function pickDatabase(
   return picked?.database;
 }
 
+const BACK = Symbol("back");
+/** A step's answer, Back, or `undefined` when the input was dismissed. */
+type Answer<T> = T | typeof BACK | undefined;
+
+const megabytes = (mb: number) => formatBytes(mb * 1024 ** 2, getLocale(), 1);
+
+/**
+ * Shows one step of "Create database" (VS Code writes "2/4" beside the
+ * title) with Back from the second on, and settles once: with what `read`
+ * makes of an accept (`undefined` keeps the input open), Back, or nothing.
+ */
+function ask<T>(
+  input: QuickPick<QuickPickItem> | InputBox,
+  step: number,
+  read: () => T | undefined,
+): Promise<Answer<T>> {
+  input.title = t("database.createTitle");
+  input.step = step;
+  input.totalSteps = 4;
+  input.buttons = step > 1 ? [QuickInputButtons.Back] : [];
+  return new Promise((resolve) => {
+    const settle = (answer: Answer<T>) => {
+      resolve(answer);
+      input.hide();
+    };
+    input.onDidAccept(() => {
+      const value = read();
+      if (value !== undefined) settle(value);
+    });
+    input.onDidTriggerButton(() => settle(BACK));
+    input.onDidHide(() => {
+      resolve(undefined);
+      input.dispose();
+    });
+    input.show();
+  });
+}
+
+/** A step that picks one of `choices`, with the earlier answer selected. */
+function pickStep<T>(
+  step: number,
+  placeholder: string,
+  choices: { label: string; value: T }[],
+  current?: T,
+): Promise<Answer<T>> {
+  const input = window.createQuickPick<QuickPickItem & { value: T }>();
+  input.placeholder = placeholder;
+  input.items = choices;
+  input.activeItems = choices.filter((choice) => choice.value === current);
+  return ask(
+    input as QuickPick<QuickPickItem>,
+    step,
+    () => input.selectedItems[0]?.value,
+  );
+}
+
+/** A step that types a value; `problem` says why it can't be taken yet. */
+function textStep(
+  step: number,
+  placeholder: string,
+  current = "",
+  problem: (text: string) => string | undefined = () => undefined,
+): Promise<Answer<string>> {
+  const input = window.createInputBox();
+  input.placeholder = placeholder;
+  input.value = current;
+  input.onDidChangeValue((text) => {
+    input.validationMessage = text ? problem(text) : undefined;
+  });
+  return ask(input, step, () => {
+    const text = input.value.trim();
+    input.validationMessage = problem(text);
+    return text && !input.validationMessage ? text : undefined;
+  });
+}
+
+interface DatabaseDraft {
+  name?: string;
+  type?: DatabaseType;
+  memory?: number;
+  version?: string;
+}
+
+/**
+ * The four questions, in order. Each one writes its answer to the draft, so
+ * Back finds the earlier answers where they were left.
+ */
+const CREATE_STEPS: ((
+  draft: DatabaseDraft,
+) => Promise<typeof BACK | boolean>)[] = [
+  async (draft) => {
+    const name = await textStep(
+      1,
+      t("database.namePrompt"),
+      draft.name,
+      (text) =>
+        text.length >= 1 && text.length <= 32
+          ? undefined
+          : t("database.invalidName"),
+    );
+    if (name === BACK || name === undefined) return name ?? false;
+    draft.name = name;
+    return true;
+  },
+  async (draft) => {
+    const type = await pickStep(
+      2,
+      t("database.typePrompt"),
+      DATABASE_TYPES.map((value) => ({ label: engineName(value), value })),
+      draft.type,
+    );
+    if (type === BACK || type === undefined) return type ?? false;
+    draft.type = type;
+    return true;
+  },
+  async (draft) => {
+    // Only what the engine takes, so there is nothing to type wrong.
+    // ponytail: sizes over what the plan has left are offered too; the API
+    // refuses one with its own message. Filter by plan.memory.available if
+    // that turns out to confuse.
+    const memory = await pickStep(
+      3,
+      t("database.memoryPrompt"),
+      memoryChoices(draft.type ?? "").map((value) => ({
+        label: megabytes(value),
+        value,
+      })),
+      draft.memory,
+    );
+    if (memory === BACK || memory === undefined) return memory ?? false;
+    draft.memory = memory;
+    return true;
+  },
+  async (draft) => {
+    const versions = DATABASE_VERSIONS[draft.type ?? "postgres"];
+    // "Other..." keeps the command usable when the platform rotates versions
+    // faster than the extension ships updates to the hardcoded list. The
+    // pencil sets it apart from the real versions above it.
+    const other = "";
+    for (;;) {
+      const picked = await pickStep(
+        4,
+        t("database.versionPrompt"),
+        [
+          ...versions.map((value) => ({ label: value, value })),
+          { label: `$(edit) ${t("database.customVersion")}`, value: other },
+        ],
+        draft.version,
+      );
+      if (picked === BACK || picked === undefined) return picked ?? false;
+      // Back from the typed version returns to the list, still step 4.
+      const version =
+        picked === other
+          ? await textStep(4, versions[0], draft.version)
+          : picked;
+      if (version === undefined) return false;
+      if (version === BACK) continue;
+      draft.version = version;
+      return true;
+    }
+  },
+];
+
 export const createDatabase = new Command(
   "createDatabase",
   async (extension) => {
     const api = await extension.api.getClient();
     if (!api) return extension.views.sidebar.signIn();
 
-    const name = await window.showInputBox({
-      title: t("database.createTitle"),
-      placeHolder: t("database.namePrompt"),
-      validateInput: (text) =>
-        text.length >= 1 && text.length <= 32
-          ? null
-          : t("database.invalidName"),
-    });
-    if (!name) return;
-
-    const type = (await window.showQuickPick(DATABASE_TYPES, {
-      title: t("database.typePrompt"),
-    })) as DatabaseType | undefined;
-    if (!type) return;
-
-    const memoryStr = await window.showInputBox({
-      title: t("database.memoryPrompt"),
-      placeHolder: "512",
-      validateInput: (text) => {
-        const n = Number(text);
-        return Number.isInteger(n) && n >= 256
-          ? null
-          : t("database.invalidMemory");
-      },
-    });
-    if (!memoryStr) return;
-
-    // "Other..." keeps the command usable when the platform rotates versions
-    // faster than the extension ships updates to the hardcoded list. The pencil
-    // sets it apart from the real versions above it.
-    const customVersion = `$(edit) ${t("database.customVersion")}`;
-    const picked = await window.showQuickPick(
-      [...DATABASE_VERSIONS[type], customVersion],
-      { title: t("database.versionPrompt") },
-    );
-    if (!picked) return;
-    const version =
-      picked === customVersion
-        ? await window.showInputBox({
-            title: t("database.versionPrompt"),
-            placeHolder: DATABASE_VERSIONS[type][0],
-          })
-        : picked;
-    if (!version) return;
+    const draft: DatabaseDraft = {};
+    for (let step = 0; step < CREATE_STEPS.length; ) {
+      const answer = await CREATE_STEPS[step](draft);
+      if (answer === false) return;
+      step += answer === BACK ? -1 : 1;
+    }
+    const { name, type, memory, version } = draft;
+    if (!name || !type || !memory || !version) return;
 
     // Progress in the status bar: the one notification is the toast after
     // it, which says the URL was copied and offers the password.
@@ -136,7 +274,7 @@ export const createDatabase = new Command(
       async () => {
         const result = await api.databases.create({
           name,
-          memory: Number(memoryStr),
+          memory,
           type,
           version,
         });

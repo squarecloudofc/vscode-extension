@@ -1,7 +1,8 @@
 import {
   type ComponentChildren,
   cloneElement,
-  type JSX,
+  createPortal,
+  type TargetedKeyboardEvent,
   type VNode,
 } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
@@ -11,6 +12,7 @@ import { cx } from "../lib/cx";
 import { Button, IconButton } from "./button";
 import { Input } from "./form";
 import { Icon } from "./icon";
+import { Loader } from "./status";
 
 // Overlays use the platform: the Popover API (top layer, light dismiss, Esc)
 // for tooltips and menus, and <dialog> (focus trap, Esc, backdrop) for
@@ -96,6 +98,8 @@ export type MenuEntry =
       onSelect: () => void;
       danger?: boolean;
       disabled?: boolean;
+      /** The choice in effect (a folded tab that is the open one). */
+      current?: boolean;
     }
   | { group: string }
   | "separator";
@@ -107,16 +111,17 @@ export type MenuEntry =
 export function Menu({
   items,
   label,
-  icon = "dots-three",
   text,
+  active,
   align = "end",
 }: {
   items: readonly MenuEntry[];
   /** The trigger's accessible name. */
   label: string;
-  icon?: IconName;
   /** A visible text trigger with a caret (a picker) instead of the icon. */
   text?: ComponentChildren;
+  /** The trigger stands for the current choice (`data-active`). */
+  active?: boolean;
   align?: "start" | "end";
 }) {
   const id = useId();
@@ -160,7 +165,7 @@ export function Menu({
     };
   }, [id, align]);
 
-  const onKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Tab") {
       menu.current?.hidePopover();
       return;
@@ -189,6 +194,7 @@ export function Menu({
   const triggerProps = {
     "aria-expanded": open,
     "aria-haspopup": "menu" as const,
+    "data-active": active ? "" : undefined,
     popovertarget: id,
   };
 
@@ -200,7 +206,7 @@ export function Menu({
           <Icon name="caret-down" />
         </Button>
       ) : (
-        <IconButton {...triggerProps} icon={icon} label={label} />
+        <IconButton {...triggerProps} icon="dots-three" label={label} />
       )}
       <div
         aria-label={label}
@@ -220,6 +226,7 @@ export function Menu({
             </div>
           ) : (
             <button
+              aria-current={entry.current ? "true" : undefined}
               class={cx("menu__item", entry.danger && "menu__item--danger")}
               disabled={entry.disabled}
               key={index}
@@ -293,7 +300,16 @@ export function Dialog({
     <dialog
       aria-labelledby={`${id}-title`}
       class="dialog"
-      onClose={onClose}
+      // While the request runs the dialog stays: its answer, a failure
+      // included, shows in here. A second Esc can close it past `cancel`,
+      // so it opens again.
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
+      onClose={() => {
+        if (busy && open) ref.current?.showModal();
+        else onClose();
+      }}
       ref={ref}
     >
       <form
@@ -324,7 +340,7 @@ export function Dialog({
           </div>
         )}
         <div class="dialog__footer">
-          <Button onClick={onClose} variant="ghost">
+          <Button disabled={busy} onClick={onClose} variant="ghost">
             {cancelLabel}
           </Button>
           <Button
@@ -339,4 +355,73 @@ export function Dialog({
       </form>
     </dialog>
   );
+}
+
+const TOAST_ICON = {
+  info: "info",
+  success: "check-circle",
+  danger: "warning-octagon",
+} as const satisfies Record<string, IconName>;
+
+/**
+ * An action's outcome in the panel's corner (inside <Toasts>), instead of
+ * an alert that pushes the page down. `busy` while the action runs: the
+ * loading squares, and squares marching along the top edge. A failure is
+ * an alert to screen readers; anything else a status.
+ */
+export function Toast({
+  intent = "info",
+  busy = false,
+  title,
+  children,
+  action,
+  dismiss,
+}: {
+  intent?: keyof typeof TOAST_ICON;
+  busy?: boolean;
+  title: ComponentChildren;
+  children?: ComponentChildren;
+  /** A button beside the text ("Open logs", "Try again"). */
+  action?: ComponentChildren;
+  /** The close button: its name and what it does. Leave out while busy. */
+  dismiss?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div
+      class={cx("toast", `toast--${busy ? "busy" : intent}`)}
+      role={intent === "danger" && !busy ? "alert" : "status"}
+    >
+      {busy ? <Loader compact /> : <Icon name={TOAST_ICON[intent]} />}
+      <p class="toast__title">{title}</p>
+      {action || dismiss ? (
+        <div class="toast__end">
+          {action}
+          {dismiss ? (
+            <IconButton
+              icon="x"
+              label={dismiss.label}
+              onClick={dismiss.onClick}
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {children ? <div class="toast__body">{children}</div> : null}
+    </div>
+  );
+}
+
+let toastStack: HTMLElement | undefined;
+
+/**
+ * Where a view's toasts stack: its bottom right corner, newest lowest. Every
+ * <Toasts> on the page draws into the one stack, so a tab's toasts and the
+ * panel's never cover each other.
+ */
+export function Toasts({ children }: { children: ComponentChildren }) {
+  if (!toastStack) {
+    toastStack = document.createElement("div");
+    toastStack.className = "toasts";
+    document.body.append(toastStack);
+  }
+  return createPortal(children, toastStack);
 }

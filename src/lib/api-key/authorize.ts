@@ -3,7 +3,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { SquareCloudAPIError } from "@squarecloud/api";
 import { CancellationError, type CancellationToken } from "vscode";
-import { t } from "vscode-ext-localisation";
+
+import { t } from "@/lib/l10n";
 
 import { LOGO_MARK } from "../../webview/lib/logos";
 

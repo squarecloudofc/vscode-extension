@@ -60,10 +60,7 @@
     "no": "否",
     "loading": "加载中...",
     "error": "出了点问题。",
-    "paste": "粘贴到这里...",
-    "choose": "选择一个选项...",
-    "file": "文件",
-    "folder": "文件夹"
+    "paste": "粘贴到这里..."
   },
   "setApiKey": {
     "tutorial": {
@@ -125,21 +122,7 @@
     "pending": "快照仍在生成中。请几分钟后重试。"
   },
   "envs": {
-    "title": "环境变量",
-    "placeholder": "已配置 {{COUNT}} 个变量",
-    "placeholderOne": "已配置 {{COUNT}} 个变量",
-    "addNew": "添加变量",
-    "removeAll": "移除所有变量",
-    "editValue": "编辑值",
-    "deleteOne": "删除此变量",
-    "keyPrompt": "变量名",
-    "valuePrompt": "值",
-    "invalidKey": "只能使用英文字母、数字和下划线，且不能以数字开头。",
-    "saving": "正在保存变量...",
-    "deleting": "正在移除...",
-    "confirmDelete": "要移除 {{KEY}} 吗？",
-    "confirmWipe": "要从此应用中移除所有环境变量吗？",
-    "loadError": "无法加载环境变量。"
+    "invalidKey": "只能使用英文字母、数字和下划线，且不能以数字开头。"
   },
   "githubApp": {
     "linkTitle": "关联 GitHub 仓库",
@@ -167,13 +150,13 @@
     "inviteCopied": "你的邀请代码 {{CODE}} 已复制。将它发送给工作区所有者，对方即可添加你。代码 5 分钟内有效。",
     "panel": {
       "group": {
-        "admin": "全部权限，包括快照、环境变量、自定义域名和部署 Webhook。危险区域、GitHub App 和工作区设置仍仅限所有者。",
-        "maintain": "包含“查看”的全部权限，并可启动、停止、重启应用，管理文件、网络标签页和常规设置（名称、描述、内存、启动命令和自动重启）。",
-        "manager": "包含“查看”的全部权限，并可启动、停止、重启应用以及查看部署信息。",
-        "view": "可查看应用、概览、日志和网络可观测性（分析、错误和性能）。"
+        "admin": "包含“开发”的全部权限，并可恢复快照、重置数据库凭据、使用自定义域名、配置部署 Webhook，以及处理 .env 和 squarecloud.app 文件。危险区域、GitHub App 和工作区管理仍仅限所有者。",
+        "maintain": "包含“经理”的全部权限，并可发布代码、管理文件、环境变量、创建和查看快照、DNS、缓存以及共享数据库的数据（连接和证书）。适合自由职业者和代理商。",
+        "manager": "包含“查看”的全部权限，并可启动、停止、重启，查看部署和出站连接。",
+        "view": "可查看应用和数据库、概览、日志，以及网络分析、错误和性能。"
       },
       "members": "成员",
-      "membersBody": "每位成员都有一个角色，决定其可以对此工作区的应用执行哪些操作。",
+      "membersBody": "每位成员都有一个角色，决定其可以对此工作区的应用和数据库执行哪些操作。",
       "ownerOnly": "只有工作区所有者可以添加和更改成员。",
       "removedUser": "已删除的用户",
       "you": "（你）",
@@ -182,20 +165,19 @@
       "memberAdd": "添加成员",
       "code": "邀请代码",
       "codePlaceholder": "粘贴收到的邀请代码",
-      "deleteConfirm": "{{NAME}} 将被永久删除，所有成员都将失去访问权限。应用不会被删除：它们仍保留在你的账户中，只是不再共享。",
-      "deleteBody": "所有成员都将失去访问权限。应用不会被删除：它们仍保留在你的账户中，只是不再共享。",
-      "leaveConfirm": "你将离开 {{NAME}}，并失去对其应用的访问权限。如需重新加入，需要所有者再次添加你。",
-      "leaveBody": "你将失去对此工作区应用的访问权限。这些应用仍归所有者和其他成员使用。",
+      "deleteConfirm": "{{NAME}} 将被永久删除，所有成员都将失去访问权限。应用和数据库不会被删除：它们仍保留在你的账户中，只是不再共享。",
+      "deleteBody": "所有成员都将失去访问权限。应用和数据库不会被删除：它们仍保留在你的账户中，只是不再共享。",
+      "leaveConfirm": "你将离开 {{NAME}}，并失去对其应用和数据库的访问权限。如需重新加入，需要所有者再次添加你。",
+      "leaveBody": "你将失去对此工作区应用和数据库的访问权限。它们仍归所有者和其他成员使用。",
       "add": "添加",
       "addApp": "添加应用",
-      "addAppBody": "将你的一个应用共享到此工作区。每位成员获得其角色允许的权限。",
+      "addAppBody": "将你的应用共享到此工作区，可一次选择多个。每位成员获得其角色允许的权限。",
       "added": "已以 {{ROLE}} 角色添加。",
       "apps": "应用",
       "appsEmpty": "这里还没有应用",
       "appsEmptyBody": "在下方添加你的应用，即可共享到此工作区。",
       "copied": "已复制你的邀请码 {{CODE}}。",
       "inviteBody": "将其发送给工作区所有者即可被添加。有效期 5 分钟。",
-      "joined": "加入时间",
       "leaveTitle": "离开 {{NAME}}？",
       "loadError": "无法加载此工作区",
       "memberAddBody": "请对方提供邀请码：可在 VS Code 或“我的账户 › 安全”中复制。有效期 5 分钟。",
@@ -204,11 +186,82 @@
       "roles": {
         "owner": "所有者",
         "admin": "管理员",
-        "maintain": "维护",
+        "maintain": "开发",
         "manager": "经理",
         "view": "查看"
       },
-      "role": "角色"
+      "role": "角色",
+      "roleOf": "{{NAME}} 的角色",
+      "can": {
+        "owner": "全部权限",
+        "admin": "“开发”的权限，外加恢复、域名和凭据",
+        "maintain": "代码、文件、环境变量、快照和数据库数据",
+        "manager": "监控、启动和停止",
+        "view": "只读"
+      },
+      "joinedOn": "加入于 {{DATE}}",
+      "accessUntil": "访问截止日期",
+      "noDeadline": "无期限",
+      "accessHint": "日期为可选项：访问权限在当天结束。最长 1 年。",
+      "deadline": "访问期限",
+      "deadlineBody": "到所选日期后，{{NAME}} 将失去对该工作区的访问权限。留空则不设期限。",
+      "deadlineEdit": "修改 {{NAME}} 的访问期限",
+      "alerts": "邮件提醒",
+      "alertsFor": "{{NAME}} 的邮件提醒",
+      "alertsOff": "提醒已关闭。只有所有者可以重新开启。",
+      "alertsBody": "邮件提醒会在内存不足、磁盘已满、CPU 过高或请求过多时发出警告。",
+      "addCount": "添加所选的 {{COUNT}} 项",
+      "shareMax": "每次最多 {{MAX}} 项。其余的请稍后再添加。",
+      "databases": "数据库",
+      "databasesBody": "每位成员都能看到此处共享的数据库的状态和指标。由角色决定谁可以启动和停止、连接、创建快照或恢复。",
+      "databasesEmpty": "这里还没有数据库",
+      "databasesEmptyBody": "在下方共享你的数据库，成员即可访问。",
+      "addDatabase": "共享数据库",
+      "addDatabaseBody": "将你的数据库共享到此工作区，可一次选择多个。它们仍归你所有：只有你可以重命名、调整大小或删除。",
+      "noYourDatabases": "你没有其他可共享的数据库。",
+      "status": "状态",
+      "name": "名称",
+      "nameBody": "成员在控制台和此处看到的名称。",
+      "icon": "图标",
+      "iconBody": "此工作区图块的图标和颜色，显示在控制台和此处。",
+      "iconColor": "颜色",
+      "iconNone": "无图标",
+      "icons": {
+        "briefcase": "公文包",
+        "buildings": "建筑",
+        "code": "代码",
+        "terminal": "终端",
+        "rocket": "火箭",
+        "robot": "机器人",
+        "game-controller": "游戏手柄",
+        "storefront": "店铺",
+        "shopping-cart": "购物车",
+        "globe": "地球",
+        "lightning": "闪电",
+        "flask": "烧瓶",
+        "graduation-cap": "学位帽",
+        "heart": "爱心",
+        "music-note": "音符",
+        "camera": "相机",
+        "palette": "调色板",
+        "chat-circle": "聊天气泡",
+        "users-three": "用户组",
+        "shield-check": "盾牌",
+        "database": "数据库",
+        "cpu": "处理器",
+        "leaf": "叶子",
+        "star": "星星"
+      },
+      "colors": {
+        "blue": "蓝色",
+        "violet": "紫罗兰色",
+        "pink": "粉色",
+        "red": "红色",
+        "orange": "橙色",
+        "amber": "琥珀色",
+        "green": "绿色",
+        "teal": "蓝绿色"
+      }
     },
     "none": "你还没有加入任何工作区。",
     "pick": "选择工作区"
@@ -220,8 +273,7 @@
     "namePrompt": "数据库名称（1-32 个字符）",
     "invalidName": "请使用 1 到 32 个字符。",
     "typePrompt": "选择数据库引擎",
-    "memoryPrompt": "分配的内存（MB，最少 256）",
-    "invalidMemory": "请输入大于或等于 256 的整数。",
+    "memoryPrompt": "选择内存",
     "versionPrompt": "选择版本",
     "customVersion": "其他版本...",
     "copyPassword": "复制密码",
@@ -286,7 +338,13 @@
       "restoring": "快照正在恢复。恢复结束后即可启动和停止。",
       "reveal": "显示",
       "url": "连接 URL",
-      "user": "用户"
+      "user": "用户",
+      "sharedIn": "共享于 {{WORKSPACE}} · 你的角色：{{ROLE}}",
+      "tls": "需要 TLS",
+      "noData": "你在此工作区的角色不包含此数据库的数据，因此这里没有连接 URL 或凭据。请向所有者申请“开发”或“管理员”角色。",
+      "held": "快照正在恢复。恢复结束后，内存、凭据和删除功能将重新可用。",
+      "memoryRestart": "保存后数据库会重启以应用新的内存，其连接会短暂断开。",
+      "memoryLive": "{{ENGINE}} 无需重启即可应用新的内存。"
     }
   },
   "serviceStatus": {
@@ -343,14 +401,21 @@
     "WORKSPACE_LIMIT_REACHED": "你已达到套餐的工作区数量上限。",
     "LOAD_BALANCER_LIMIT_REACHED": "你已达到套餐中每个自定义域名可绑定的应用数量上限。",
     "DAILY_SNAPSHOTS_LIMIT_REACHED": "你的套餐今日快照额度已用完。请明天再试。",
+    "DAILY_RESTORES_LIMIT_REACHED": "你的套餐今日恢复额度已用完。应用和数据库共用此额度，24 小时内会重新释放。",
     "SNAPSHOT_PROCESSING": "有快照仍在处理中。请等待完成后重试。",
-    "RESTORE_IN_PROGRESS": "此应用已有恢复操作正在进行。",
+    "RESTORE_IN_PROGRESS": "已有恢复操作正在进行。请等待完成后重试。",
+    "UPGRADE_IN_PROGRESS": "此数据库正在迁移到新版本。请等待完成后重试。",
     "UPLOAD_ABORTED": "上传已取消。",
     "FILE_TOO_LARGE": "文件过大。上传的 zip 文件不能超过 100 MB。",
     "INVALID_DOMAIN": "提供的域名无效。",
     "CANNOT_SET_SUBDOMAIN": "此类型的应用不支持子域名。",
+    "SUBDOMAIN_REQUIRED": "网站的配置文件必须保留 SUBDOMAIN。请将其加回后再次保存。",
     "RESERVED_DOMAIN": "此域名为保留域名，无法使用。",
     "DOMAIN_ALREADY_EXISTS": "此域名已被其他应用使用。",
+    "NOT_A_WEBSITE": "此应用不是网站，因此无法使用自定义域名。请先为它设置子域名。",
+    "NO_DOMAIN": "此应用没有域名，因此没有可清除的缓存。",
+    "OUTBOUND_UNAVAILABLE": "目前未记录此应用的出站连接。请稍后重试。",
+    "OUTBOUND_FAILED": "无法读取该应用的出站连接。请稍后重试。",
     "METRICS_NOT_SUPPORTED": "此应用不支持指标。",
     "REALTIME_MAX_CONNECTIONS": "实时连接数已达上限（每个账户 5 个）。请停止其他实时流后重试。",
     "CLUSTER_MAINTENANCE_TRY_LATER": "集群正在维护。请几分钟后重试。",
@@ -378,7 +443,9 @@
     "DATABASE_UNAVAILABLE": "Square Cloud 暂时不可用，请稍后重试。更改可能已经生效。",
     "SNAPSHOT_RESTORE_FAILED": "无法恢复快照，它可能已不存在。",
     "ENV_BUSY": "另一项环境变量更改正在进行中。请稍后重试。",
+    "ENV_FILE_UNPARSEABLE": "该应用的 .env 文件中有一个值的引号未闭合，因此无法单独添加或删除变量。请修复该文件，或一次性替换全部变量。",
     "SNAPSHOTS_UNAVAILABLE": "快照存储暂时没有响应。请在大约 30 秒后重试。",
+    "ANALYTICS_BUSY": "分析服务暂时繁忙。请稍后重试。",
     "SNAPSHOT_IN_PROGRESS": "当前正在创建快照。请等待其完成后重试。",
     "SNAPSHOT_CORRUPT": "此快照的文件已损坏，无法恢复。未做任何更改，请选择其他快照。",
     "RESTORE_INTERRUPTED": "服务器在恢复开始前重启了，未做任何更改。请重试。",
@@ -386,11 +453,12 @@
     "MEMBER_ALREADY_ADDED": "该成员已在工作区中。",
     "CANNOT_INVITE_OWNER": "你不能邀请自己加入自己的工作区。",
     "READ_FAILED": "请稍后重试。如果问题持续，请重置证书或联系支持。",
-    "STORAGE_QUOTA_EXCEEDED": "你已达到套餐的存储上限。请删除文件或升级套餐。",
+    "STORAGE_QUOTA_EXCEEDED": "你已达到存储上限。请删除文件，或在控制台中开启超额用量。",
     "OBJECT_NOT_FOUND": "未找到文件。它可能已被删除、移动或过期。",
     "FILE_TOO_SMALL": "文件小于最小限制 512 B。",
     "PREFIX_NOT_ALLOWED": "你没有访问此文件夹的权限。",
-    "PERMISSION_DENIED": "此操作需要有效套餐。",
+    "PERMISSION_DENIED": "你没有执行此操作的权限。在工作区中，请向所有者或管理员申请允许此操作的角色。",
+    "BLOB_PERMISSION_DENIED": "此操作需要有效套餐。",
     "STORAGE_UNAVAILABLE": "存储暂时不可用。请约 10 秒后重试。",
     "DATABASE_NOT_RUNNING": "数据库已停止。请启动后重试。",
     "RESET_FAILED": "无法重置凭据。请稍后重试。",
@@ -399,7 +467,11 @@
     "APP_ALREADY_IN_WORKSPACE": "此应用已在工作区中。",
     "CANNOT_LEAVE_OWNER": "所有者不能离开工作区。请改为删除它。",
     "CANNOT_EDIT_OWNER": "无法更改所有者的角色。",
-    "MEMBER_NOT_FOUND": "该成员已不在工作区中。"
+    "MEMBER_NOT_FOUND": "该成员已不在工作区中。",
+    "DATABASE_ALREADY_IN_WORKSPACE": "该数据库已在工作区中。",
+    "DATABASES_LIMIT_REACHED": "此工作区已共享 100 个数据库，已达上限。",
+    "SCOPE_NOT_GRANTABLE": "你的授权不包含此操作将授予成员的权限。请重新连接以更新授权。",
+    "INVALID_EXPIRES_AT": "日期必须是将来的日期，且在 1 年以内。"
   },
   "configFile": {
     "error": {
@@ -468,10 +540,7 @@
     "plan": {
       "title": "选择套餐，开始托管"
     },
-    "noDatabases": "还没有数据库。",
-    "page": "第 {{PAGE}} 页，共 {{PAGES}} 页",
-    "prevPage": "上一页",
-    "nextPage": "下一页"
+    "noDatabases": "还没有数据库。"
   },
   "command.commit": "提交",
   "command.snapshot": "下载快照",
@@ -486,32 +555,20 @@
   "walkthrough.connect.description": "点击 **连接账户**，将 8 位代码粘贴到浏览器打开的网页中，然后批准。VS Code 永远不会看到你的密码。授权保存在系统钥匙串中，有效期 90 天，你可以随时在“我的账户 › 安全”中撤销。\n[连接账户](command:squarecloud.setApiKey)",
   "walkthrough.connect.alt": "VS Code 显示一个 8 位代码，你将其粘贴到浏览器中的批准页面，然后批准。",
   "walkthrough.sidebar.title": "在侧边栏中找到一切",
-  "walkthrough.sidebar.description": "Square Cloud 侧边栏列出你的应用和数据库及其实时状态，以及你的 Blob 存储。在顶部选择工作区即可查看团队的应用，将最常用的应用添加到收藏，让它们排在最前，将鼠标悬停在某一行上即可启动、停止或重启。点击某一行可打开其面板；其余操作在 ⋯ 中。\n[打开侧边栏](command:workbench.view.extension.squarecloud-container)",
-  "walkthrough.sidebar.alt": "侧边栏显示账户的内存、工作区选择器和应用行；悬停在某一行上会显示启动、重启和停止。",
-  "walkthrough.config.title": "在 squarecloud.app 中描述你的应用",
-  "walkthrough.config.description": "要从 VS Code 上传，请在项目根目录放置一个 **squarecloud.app** 文件。它说明由哪个文件启动应用、预留多少内存、运行时版本，以及网站的子域名。\n在你输入时，扩展会补全每个键（Ctrl+Space），用快速修复标出无效值，并在你悬停时解释该键。\n[打开参考](https://docs.squarecloud.app/zh/getting-started/config-file)",
-  "walkthrough.config.alt": "编辑器中的 squarecloud.app 文件，悬停提示正在解释 MEMORY 键。",
+  "walkthrough.sidebar.description": "Square Cloud 侧边栏列出你的应用和数据库及其实时状态，以及你的 Blob 存储。**需要你处理** 只在确有需要时才出现在顶部：已停止的收藏应用（可直接启动），或即将到期的套餐。选择工作区即可查看团队的应用和数据库；将鼠标悬停在某一行上可启动、停止或重启，点击即可打开其面板；其余操作在 ⋯ 中。状态栏统计在线的应用数量，点击它可打开账户概览。\n[打开侧边栏](command:workbench.view.extension.squarecloud-container)\n[打开账户概览](command:squarecloud.openAccount)",
+  "walkthrough.sidebar.alt": "侧边栏以图块显示账户内存，带有一条含“启动”按钮的“需要你处理”栏，以及以状态方块开头的应用行；悬停在某一行上会显示启动、重启和停止。旁边是账户概览，每个应用对应一个方块。",
   "walkthrough.upload.title": "上传或提交",
-  "walkthrough.upload.description": "**上传** 会压缩项目文件夹（排除 squarecloud.ignore 中列出的内容），并据此创建新应用。完成后会打开它的面板。\n**提交** 会将文件或文件夹发送到你已有的应用，并保留其 ID 和地址。\n[上传应用](command:squarecloud.uploadApplication)\n[提交文件](command:squarecloud.commitEntry)",
-  "walkthrough.upload.alt": "项目文件夹被压缩并发送到 Square Cloud。",
+  "walkthrough.upload.description": "**上传** 会压缩项目文件夹（排除 squarecloud.ignore 中列出的内容），并据此创建新应用。完成后会打开它的面板。\n**提交** 会将文件或文件夹发送到你已有的应用，并保留其 ID 和地址。每个应用的 ⋯ 菜单中也有此操作。\n从 VS Code 上传时，会读取文件夹根目录下的 **squarecloud.app**：主文件、内存、运行时。扩展会补全其中的键、标记无效的值，并在悬停时解释每一项。不想自己编写？控制台中的部署表单会为你创建它。\n[上传应用](command:squarecloud.uploadApplication)\n[提交文件](command:squarecloud.commitEntry)\n[关于 squarecloud.app](https://docs.squarecloud.app/zh/getting-started/config-file)",
+  "walkthrough.upload.alt": "包含 squarecloud.app 文件的项目文件夹被压缩并发送到 Square Cloud，应用随即上线。",
   "walkthrough.panel.title": "打开应用",
-  "walkthrough.panel.description": "每个应用都在自己的面板中打开。**概览** 显示实时 CPU、内存和网络，并提供启动、停止和重启。**指标** 显示最近 24 小时的图表，在 Pro 和 Enterprise 套餐中，512 MB 及以上可查看 7 天。**部署** 关联 GitHub 仓库，让每次推送都自动部署；**环境变量** 用于编辑运行环境；网站还有 **网络** 标签页，显示流量、域名、错误和性能。\n[打开指标](command:squarecloud.metricsEntry)\n[重启应用](command:squarecloud.restartEntry)",
-  "walkthrough.panel.alt": "应用面板，包含各标签页、四项实时数据和一张指标图表。",
-  "walkthrough.logs.title": "实时跟踪日志",
-  "walkthrough.logs.description": "**日志** 标签页会加载最新的行，并在应用输出新内容时持续跟踪。你可以搜索、暂停、清空视图或下载屏幕上的内容。\n[打开日志](command:squarecloud.logsEntry)",
-  "walkthrough.logs.alt": "日志视图，最新一行标记为实时，并带有搜索框和暂停按钮。",
-  "walkthrough.files.title": "在 VS Code 中编辑文件",
-  "walkthrough.files.description": "**文件** 标签页列出应用的文件。每个文件都在普通的 VS Code 编辑器中打开，保存即写回 Square Cloud。你可以在这里创建、重命名、上传或删除文件，或选择 **作为文件夹打开**，将整个应用添加到你的工作区。\n[打开侧边栏](command:workbench.view.extension.squarecloud-container)",
-  "walkthrough.files.alt": "应用的文件树位于编辑器旁；保存会将文件发送回 Square Cloud。",
-  "walkthrough.snapshots.title": "用快照备份",
-  "walkthrough.snapshots.description": "快照是应用文件的副本。在进行有风险的更改前创建一个快照，将其下载为 .zip，或在 **快照** 标签页中恢复，并逐步跟踪恢复过程。\n[下载快照](command:squarecloud.snapshotEntry)\n[恢复快照](command:squarecloud.snapshotRestoreEntry)",
-  "walkthrough.snapshots.alt": "快照时间线，箭头将应用恢复到较早的快照。",
+  "walkthrough.panel.description": "点击应用即可打开其面板。标题栏中有 **启动**、**重启** 和 **停止**，网站还有 **打开网站**。**概览** 显示实时 CPU、内存和网络。**日志** 实时跟随新输出的行，并提供搜索和仅显示错误的筛选。**文件** 会在普通的 VS Code 编辑器中打开每个文件，保存即写回。**快照** 保存文件的副本，可供下载或恢复。\n其他标签页：**指标** 显示最近 24 小时（Pro 和 Enterprise 套餐中 512 MB 及以上可查看 7 天），**部署** 用于关联 GitHub 仓库，**环境变量** 用于运行环境，**网络** 显示出站连接以及网站的流量、域名、错误和性能。\n[打开日志](command:squarecloud.logsEntry)\n[打开指标](command:squarecloud.metricsEntry)\n[重启应用](command:squarecloud.restartEntry)",
+  "walkthrough.panel.alt": "应用面板：标题栏中的状态和操作、各标签页、以方块绘制的四项实时数据、一张阶梯图和最新日志。",
   "walkthrough.databases.title": "数据库和 Blob 存储",
-  "walkthrough.databases.description": "创建 MongoDB、MySQL、PostgreSQL 或 Redis 数据库：它的面板提供连接信息、TLS 证书、密码重置、指标和快照。**Blob** 通过公开或私有链接存储文件；在它的面板中上传、浏览和复制链接。\n[创建数据库](command:squarecloud.createDatabase)\n[打开 Blob 存储](command:squarecloud.openBlob)",
-  "walkthrough.databases.alt": "一个通过 TLS 证书连接到数据库的应用，旁边是 Blob 文件网格。",
+  "walkthrough.databases.description": "创建 MongoDB、MySQL、PostgreSQL 或 Redis 数据库：它的面板打开时显示连接 URL，此外还有 TLS 证书、密码重置、指标和快照。要与团队共享数据库，请在工作区的面板中将其添加到该工作区。**Blob** 通过公开或私有链接存储文件；在它的面板中上传、浏览和复制链接。\n[创建数据库](command:squarecloud.createDatabase)\n[打开 Blob 存储](command:squarecloud.openBlob)",
+  "walkthrough.databases.alt": "一个通过 TLS 连接到数据库的应用，该数据库的面板显示连接 URL，下方是 Blob 文件网格，其中部分文件为私有。",
   "walkthrough.agent.title": "在代理模式中使用 Square Cloud",
   "walkthrough.agent.description": "连接账户后，VS Code 的代理模式可以使用 Square Cloud 的工具：在聊天中询问应用的状态或日志，或让它重启应用，VS Code 会在每次更改前征求你的同意。扩展会自动添加 Square Cloud MCP 服务器。在 6.0 之前就已连接？请从侧边栏重新连接以允许此功能。\n[关于 MCP 服务器](https://docs.squarecloud.app/zh/mcp/overview)",
-  "walkthrough.agent.alt": "VS Code 中的聊天通过 mcp.squarecloud.app/mcp 调用 Square Cloud 工具。",
+  "walkthrough.agent.alt": "VS Code 中的聊天在调用 Square Cloud 工具前先征求确认，该工具返回应用的状态。",
   "auth": {
     "newHere": "初次使用？",
     "tour": "查看入门导览",
@@ -559,7 +616,8 @@
   },
   "statusBar": {
     "signIn": "Square Cloud：连接账户",
-    "online": "{{ONLINE}}/{{TOTAL}} 在线"
+    "online": "{{ONLINE}}/{{TOTAL}} 在线",
+    "count": "{{ONLINE}}/{{TOTAL}} 在线"
   },
   "sidebar": {
     "signIn": {
@@ -608,10 +666,12 @@
     },
     "mcp": {
       "action": "重新连接，在代理模式中使用 Square Cloud 工具"
-    }
+    },
+    "showAll": "显示全部 {{COUNT}} 项"
   },
   "panel": {
     "tabs": "分区",
+    "more": "更多",
     "tab": {
       "overview": "概览",
       "metrics": "指标",
@@ -695,8 +755,12 @@
         "lock": "正在预留环境",
         "stop": "正在停止环境",
         "wipe": "正在清除当前数据",
+        "pull": "正在准备数据库镜像",
         "unzip": "正在解压文件",
+        "init": "正在创建新的数据库",
+        "load": "正在加载快照数据",
         "start": "正在启动环境",
+        "cleanup": "正在删除旧版本",
         "recovery": "正在恢复管理员访问权限",
         "done": "正在完成",
         "interrupted": "恢复已中断"
@@ -711,8 +775,10 @@
   "app": {
     "copied": "已复制",
     "open": "打开",
+    "openSite": "打开网站",
     "static": "静态站点",
     "loadError": "无法打开此应用",
+    "role": "你的角色不包含此权限",
     "usage": "使用情况",
     "live": {
       "on": "实时",
@@ -747,6 +813,10 @@
       "saved": "已保存",
       "empty": "暂无日志",
       "noMatch": "没有与“{{QUERY}}”匹配的行。",
+      "count": "{{SHOWN}} / {{TOTAL}}",
+      "errorsOnly": "仅显示错误",
+      "noErrors": "暂无错误行",
+      "latest": "跳至最新",
       "label": "应用日志",
       "open": "打开日志"
     },
@@ -774,6 +844,7 @@
       "commit": "提交",
       "detail": "详情",
       "when": "时间",
+      "role": "在此工作区中，部署历史及其设置需要“经理”或更高的角色。请向所有者或管理员申请。",
       "empty": {
         "title": "暂无部署",
         "body": "来自 GitHub（App 或 Webhook）的部署会显示在这里。"
@@ -862,7 +933,8 @@
         "domains": "域名",
         "logs": "访问日志",
         "errors": "错误",
-        "performance": "性能"
+        "performance": "性能",
+        "outbound": "出站"
       },
       "analytics": {
         "description": "到达你网站地址的请求，在边缘节点统计。",
@@ -927,7 +999,7 @@
       "performance": {
         "description": "访客在边缘节点等待的时间，以及你的应用响应所用的时间。",
         "edge": "CDN（边缘）",
-        "edgeBody": "Cloudflare 边缘的首字节时间，也就是你的访客等待了多久。",
+        "edgeBody": "边缘的首字节时间，也就是你的访客等待了多久。",
         "origin": "服务器（源站）",
         "originBody": "你的容器响应时间，也就是应用处理花了多久。",
         "edgeP95": "边缘延迟（p95）",
@@ -936,7 +1008,7 @@
         "slowest": "最慢的路径",
         "slowestEmpty": "此时间段内没有路由收到请求。",
         "countries": "按请求数排名的国家/地区",
-        "sampling": "≈ 估计值；Cloudflare 在高流量下对这些数据进行采样。",
+        "sampling": "≈ 估计值；CDN 在高流量下对这些数据进行采样。",
         "empty": {
           "title": "暂无性能数据",
           "body": "此时间段内没有请求。当你的网站收到流量后，边缘和源站延迟将显示在这里。"
@@ -944,6 +1016,27 @@
         "paywall": {
           "title": "找出你的网站在哪里变慢",
           "body": "按百分位查看边缘和源站延迟、最慢的路由，以及各地区的响应时间。"
+        }
+      },
+      "outbound": {
+        "description": "此应用连接过的主机，即访问日志的反方向。",
+        "window": "最近 15 分钟",
+        "hosts": "目标",
+        "connections": "连接数",
+        "perMinute": "每分钟连接数",
+        "host": "主机",
+        "rate": "请求/秒",
+        "lastSeen": "最后出现",
+        "other": "另有 {{HOSTS}} 个目标（共 {{CONNECTIONS}} 个连接）未列出。",
+        "approx": "≈ 近似计数。",
+        "role": "在此工作区中，出站连接需要“经理”或更高的角色。请向所有者或管理员申请。",
+        "empty": {
+          "title": "没有出站连接",
+          "body": "此应用在过去 15 分钟内没有建立任何连接。已停止的应用不会有连接。"
+        },
+        "unavailable": {
+          "title": "当前未记录",
+          "body": "目前未记录此应用的出站连接。请稍后重试。"
         }
       },
       "group": {
@@ -982,6 +1075,7 @@
         "type": "类型",
         "status": "状态",
         "alternative": "备选",
+        "optional": "可选",
         "title": "DNS 配置",
         "active": "已生效",
         "pending": "待处理",
@@ -1001,7 +1095,13 @@
           "title": "记录尚未就绪",
           "body": "刚添加域名后出现这种情况是正常的：记录需要几分钟才能就绪。列表每分钟会自动刷新。"
         },
-        "reason": "Cloudflare 提供的原因："
+        "reason": "CDN 提供的原因：",
+        "observed": {
+          "match": "已在公共 DNS 中找到，只剩验证。",
+          "mismatch": "公共 DNS 中是另一个值。请将其替换为此值。",
+          "absent": "尚未出现在公共 DNS 中。"
+        },
+        "proxied": "此域名通过你自己的代理连接到 Square Cloud，该代理已为其提供 HTTPS。SSL 记录是可选的：只有关闭代理时才需要。"
       },
       "purge": {
         "body": "清除边缘节点保存的网站副本，让每位访客都能获取最新版本。部署后很实用。",
@@ -1072,9 +1172,8 @@
       "private": "私有",
       "drop": "拖放以上传到 {{FOLDER}}",
       "dropConfirm": "将这些文件上传到 {{FOLDER}}？",
-      "noPlanBody": "你的账户没有有效套餐。你仍可以查看、下载、删除文件，以及将文件设为私有。要上传新文件，请订阅一个套餐。",
       "empty": "上传你的第一个文件",
-      "emptyBody": "图片、视频、备份和静态资源，可使用公开或私有链接。你也可以把文件拖到此区域。",
+      "emptyBody": "图片、视频、归档文件和静态资源，可使用公开或私有链接。你也可以把文件拖到此区域。",
       "emptyFolder": "此文件夹为空",
       "emptyFolderBody": "上传文件到此文件夹，或把文件拖到这个区域。",
       "expires": "到期时间",
@@ -1088,14 +1187,16 @@
       "folder": "文件夹",
       "deleteBody": "没有回收站：已删除的文件无法恢复。",
       "files": "文件",
+      "downloads": "今日下载",
+      "downloadsHint": "{{COUNT}} / {{LIMIT}} 次下载 · {{TIME}} 重置",
       "included": "套餐 {{SIZE}} 中的 {{PERCENT}}",
+      "includedOverage": "上限 {{SIZE}} 中的 {{PERCENT}}（含超额用量）",
       "loadMore": "加载更多",
-      "noPlan": "没有有效套餐",
       "notInPlan": "Blob 随套餐提供",
-      "notInPlanBody": "通过公开或私有链接存储文件。订阅套餐即可上传第一个文件。",
+      "notInPlanBody": "通过公开或私有链接存储文件。Blob 需要有效套餐：订阅套餐即可使用。账户无套餐状态持续 30 天及以上，其文件将被删除。",
       "subtitle": "通过公开或私有链接访问的文件",
       "tempLinkBody": "任何拥有链接的人都可以在过期前下载该文件，且无法单独撤销。创建链接需要有效套餐；如果此 VS Code 连接被撤销，链接会提前失效。",
-      "tempLinkCopied": "链接已复制，有效期至 {{DATE}}。",
+      "tempLinkCopied": "链接已复制，有效期至 {{DATE}}。通过它的下载计入你的每日上限。",
       "tooBigToDrop": "超过 90 MiB 的文件无法拖放到这里。请用“上传文件”上传 {{NAMES}}。",
       "uploaded": "已上传 {{COUNT}}/{{TOTAL}}",
       "duration": {
@@ -1109,5 +1210,20 @@
     }
   },
   "command.openWorkspace": "打开工作区...",
-  "command.openBlob": "打开 Blob 存储"
+  "command.openBlob": "打开 Blob 存储",
+  "needs": {
+    "title": "需要你处理",
+    "one": "{{COUNT}} 项需要你处理",
+    "other": "{{COUNT}} 项需要你处理",
+    "plan": "你的套餐将于 {{WHEN}} 到期。",
+    "renew": "续订"
+  },
+  "account": {
+    "personal": "个人账户",
+    "allClear": "目前没有需要你处理的事项。",
+    "ofPlan": "套餐的 {{PERCENT}}",
+    "online": "/ {{TOTAL}} 在线",
+    "offline": "{{COUNT}} 个离线"
+  },
+  "command.openAccount": "打开账户概览"
 }

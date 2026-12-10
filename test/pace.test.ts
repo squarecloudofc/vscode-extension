@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { paced, pacer } from "../src/lib/utils/pace.ts";
+import { limiter, paced, pacer } from "../src/lib/utils/pace.ts";
 
 const busy = (e: unknown) => (e as { code?: string }).code === "KEEP_CALM";
 
@@ -100,4 +100,42 @@ test("pacer: a failure rejects its own call only", async () => {
   });
   await assert.rejects(failed, { code: "WRITE_FAILED" });
   assert.equal(await run(async () => "next"), "next");
+});
+
+test("a limiter runs at most its number at once, in order, past a failure", async () => {
+  const limit = limiter(4);
+  let running = 0;
+  let peak = 0;
+  const started: number[] = [];
+  const gates: (() => void)[] = [];
+  const calls = Array.from({ length: 10 }, (_, i) =>
+    limit(async () => {
+      started.push(i);
+      peak = Math.max(peak, ++running);
+      await new Promise<void>((open) => gates.push(open));
+      running--;
+      if (i === 1) throw new Error("refused");
+      return i;
+    }).catch((error: Error) => error.message),
+  );
+  // Each finished read frees one slot for the next in line.
+  for (let i = 0; i < 10; i++) {
+    await new Promise((tick) => setTimeout(tick));
+    assert.equal(running, Math.min(4, 10 - i), `in flight after ${i} done`);
+    gates[i]?.();
+  }
+  assert.deepEqual(await Promise.all(calls), [
+    0,
+    "refused",
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+  ]);
+  assert.equal(peak, 4);
+  assert.deepEqual(started, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });

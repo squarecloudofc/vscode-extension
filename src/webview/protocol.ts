@@ -9,16 +9,26 @@ export type ViewName =
   | "database"
   | "workspace"
   | "blob"
+  | "account"
   | "gallery";
 
-/** A resource that opens in its own editor panel. */
-export type ResourceKind = "app" | "database" | "workspace" | "blob";
+/**
+ * A resource that opens in its own editor panel. `account` is the account's
+ * overview: one panel, whose id is always "account" (as Blob's is).
+ */
+export type ResourceKind =
+  | "app"
+  | "database"
+  | "workspace"
+  | "blob"
+  | "account";
 
 export const RESOURCE_KINDS: readonly ResourceKind[] = [
   "app",
   "database",
   "workspace",
   "blob",
+  "account",
 ];
 
 /**
@@ -95,12 +105,25 @@ export type SidebarItem = {
   status: "online" | "offline" | "unknown";
   cpu?: string;
   ram?: string;
+  /** MB it was given, for the overview's meter. */
+  memory?: number;
   favorite?: boolean;
-  /** Serves a domain, so the edge actions apply. */
-  website?: boolean;
 };
 
-/** The sidebar view, sent whole on every change. */
+/**
+ * What needs the user (src/lib/needs.ts): favorites that stopped, and the
+ * days left on a plan about to end. The badge, the status bar and both
+ * "Needs you" strips count the same thing.
+ */
+export type NeedsYou = {
+  stopped: { id: string; name: string }[];
+  planDays?: number;
+};
+
+/**
+ * The sidebar view, sent whole on every change. The account overview panel
+ * gets the same thing for Personal, as `overview` (AccountPanelState).
+ */
 export type SidebarState = {
   /** Present while signed out or reconnecting: the sign-in screen shows. */
   signIn?: SignInState;
@@ -117,8 +140,14 @@ export type SidebarState = {
   workspace: string | null;
   apps: SidebarItem[];
   databases: SidebarItem[];
-  /** Bytes and objects; null when the key or the plan has no Blob. */
-  blob: { storage: number; objects: number } | null;
+  /**
+   * Bytes (in use, and what uploads can reach: what the plan includes, or
+   * the overage limit while it's on) and objects; null when the key or the
+   * plan has no Blob.
+   */
+  blob: { storage: number; objects: number; included?: number } | null;
+  /** Of the whole account, whatever workspace is on screen. */
+  needs?: NeedsYou;
   /**
    * The key can't reach Square Cloud's tools in agent mode (MCP): one
    * connected before 6.0, or pasted. Only with a plan, which MCP needs.
@@ -135,9 +164,14 @@ export type SidebarState = {
   updatedAt?: number;
 };
 
+/** What the host sends the account overview panel, merged into its PanelInit. */
+export type AccountPanelState = PanelInit & { overview?: SidebarState };
+
 /**
  * The sidebar's RPC methods (`call(name, params)`), handled by
- * src/views/sidebar. `run` takes an allow-listed command name.
+ * src/views/sidebar. `run` takes an allow-listed command name. The account
+ * overview panel has `refresh`, `open`, `run` and `link` of these, plus
+ * `watch`, which answers with its first state.
  */
 export type SidebarMethod =
   | "signIn.connect"
@@ -175,6 +209,7 @@ export const NETWORK_SECTIONS = [
   "logs",
   "errors",
   "performance",
+  "outbound",
 ] as const;
 export type NetworkSection = (typeof NETWORK_SECTIONS)[number];
 
@@ -290,7 +325,8 @@ export type AppMethod =
   | "network.performance"
   | "network.dns"
   | "network.domain"
-  | "network.purge";
+  | "network.purge"
+  | "network.outbound";
 
 /** A database panel's tabs (`openResource("database", id, tab)`). */
 export const DATABASE_TABS = [
@@ -313,7 +349,8 @@ export type DatabaseInfo = {
   type: string;
   /** MB. */
   ram: number;
-  port: number;
+  /** Absent for a workspace Viewer or Manager. */
+  port?: number;
   cluster: string;
   createdAt: string;
   host: string;
@@ -325,6 +362,12 @@ export type DatabaseInfo = {
   /** MB: the engine's least, and the most the plan leaves for it (null: unknown). */
   ramMin: number;
   ramMax: number | null;
+  /**
+   * Someone else's, opened as `<databaseId>-<workspaceId>`: the workspace's
+   * name and your role there, which sets what the panel offers
+   * (lib/workspace.ts `databaseReach`). Absent for your own database.
+   */
+  shared?: { workspace: string; role: WorkspaceGroup | "owner" };
 };
 
 /** `status`: a database's readings (`databases.status` with raw numbers). */
@@ -344,7 +387,12 @@ export type DatabaseStatus = {
 };
 
 /** A workspace panel's tabs. */
-export const WORKSPACE_TABS = ["members", "applications", "settings"] as const;
+export const WORKSPACE_TABS = [
+  "members",
+  "applications",
+  "databases",
+  "settings",
+] as const;
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
 /** What a member can do, from most to least (`owner` is never assigned). */
@@ -361,6 +409,8 @@ export type WorkspaceInfo = {
   id: string;
   name: string;
   createdAt: string;
+  /** The owner's pick (the API's icon and colour names); null without one. */
+  icon: { name: string; color: string } | null;
   /** You own it: you manage its members and can delete it. */
   owner: boolean;
   /** Your account's ID, to mark your own row. */
@@ -371,6 +421,10 @@ export type WorkspaceInfo = {
     name: string | null;
     group: WorkspaceGroup | "owner";
     joinedAt: string;
+    /** When the access ends on its own; null or absent: it doesn't. */
+    expiresAt?: string | null;
+    /** Gets the workspace's alerts. The API tells it of your own row and to the owner. */
+    alerts?: boolean;
   }[];
   apps: {
     id: string;
@@ -383,16 +437,46 @@ export type WorkspaceInfo = {
   }[];
   /** Your apps not in it yet, to add. */
   yours: { id: string; name: string; lang: string }[];
+  databases: {
+    id: string;
+    name: string;
+    /** The engine, for its logo and name. */
+    type: string;
+    /** MB. */
+    ram: number;
+    /** Absent when the statuses couldn't be read. */
+    running?: boolean;
+    /** One of yours: you can take it out. */
+    mine: boolean;
+  }[];
+  /** Your databases not in it yet, to share. */
+  yourDatabases: { id: string; name: string; type: string }[];
 };
 
 /** Blob's account numbers (`stats`). Bytes. */
 export type BlobStats = {
   storage: number;
   objects: number;
-  /** Storage the plan includes. */
-  included: number;
-  /** The account has an active plan: uploads and temporary links need one. */
-  plan: boolean;
+  /**
+   * What the usage fills against: the most uploads can reach with overage
+   * on, else what the plan includes (lib/blob.ts `usageCeiling`).
+   */
+  ceiling: number;
+  /** Overage is on: the ceiling is past what the plan includes. */
+  overage: boolean;
+  /**
+   * Today's downloads (UTC day) against the account's daily limit: temporary
+   * links and the S3 API count, public URLs never do. `limitBytes` is a
+   * multiple of what is stored, so 0 with nothing stored.
+   */
+  downloads: {
+    bytes: number;
+    count: number;
+    limitBytes: number;
+    limitCount: number;
+    /** ISO date: the next 00:00 UTC. */
+    resetsAt: string;
+  };
 };
 
 /** One object in a folder. `id` is opaque: the host gets it back as-is. */

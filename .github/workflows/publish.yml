@@ -7,6 +7,9 @@ on:
   # Retry a registry that failed without tagging again.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
@@ -27,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          # @vscode/vsce 4 and ovsx 1.2 need Node 22 or later.
+          # @vscode/vsce 4 and ovsx 1.4 need Node 22 or later.
           node-version: 24
           cache: "pnpm"
 
@@ -36,7 +39,8 @@ jobs:
 
       - name: Publish
         env:
-          VSCE_PAT: ${{ secrets.VSCODE_PERSONAL_TOKEN }}
-          OVSX_PAT: ${{ secrets.ECLIPSE_PERSONAL_TOKEN }}
+          # Each leg gets its own registry's token only.
+          VSCE_PAT: ${{ matrix.registry == 'vsce' && secrets.VSCODE_PERSONAL_TOKEN || '' }}
+          OVSX_PAT: ${{ matrix.registry == 'ovsx' && secrets.ECLIPSE_PERSONAL_TOKEN || '' }}
         # A rerun skips the registry that already has this version.
         run: pnpm run publish:${{ matrix.registry }} --skip-duplicate

@@ -51,6 +51,30 @@ export function pacer({
 }
 
 /**
+ * At most `max` calls in flight; the rest wait their turn in order. For
+ * reads the API counts while they run (file contents: 4 per account), where
+ * one too many is refused with the same 429 as the long block.
+ */
+export function limiter(
+  max: number,
+): <R>(work: () => Promise<R>) => Promise<R> {
+  let running = 0;
+  const waiting: (() => void)[] = [];
+  return async (work) => {
+    // A finished call hands its slot straight to the next in line.
+    if (running >= max) await new Promise<void>((go) => waiting.push(go));
+    else running++;
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else running--;
+    }
+  };
+}
+
+/**
  * Runs `work` on each item in order through one `pacer`. The first failure
  * stops the rest. Says how many went through, and what stopped the rest.
  */

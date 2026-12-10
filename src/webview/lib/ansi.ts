@@ -146,3 +146,38 @@ export function matchesLog(text: string, query: string): boolean {
   const q = query.trim().toLowerCase();
   return !q || plainText(text).toLowerCase().includes(q);
 }
+
+/** Words that name an error on a line with nothing else to tell. */
+const ERROR_WORD =
+  /\b(error|exception|fatal|panic|traceback|unhandled|uncaught)\b/i;
+
+/**
+ * The lines the Logs tab shows: those that match the search and, with
+ * `errorsOnly`, only the error lines. A live line is one when it came on
+ * stderr. A line from the history has no such flag: it is one when it names
+ * an error, and so is every indented line right under an error (its stack
+ * trace). Nothing to filter answers `lines` itself.
+ */
+// ponytail: a word list, not a parser; widen ERROR_WORD when a runtime's
+// errors slip through.
+export function filterLogs<T extends { text: string; stderr?: boolean }>(
+  lines: readonly T[],
+  query: string,
+  errorsOnly: boolean,
+): readonly T[] {
+  if (!query.trim() && !errorsOnly) return lines;
+  const out: T[] = [];
+  let under = false;
+  for (const line of lines) {
+    if (errorsOnly) {
+      const plain = plainText(line.text);
+      under =
+        Boolean(line.stderr) ||
+        ERROR_WORD.test(plain) ||
+        (under && /^\s+\S/.test(plain));
+      if (!under) continue;
+    }
+    if (matchesLog(line.text, query)) out.push(line);
+  }
+  return out;
+}

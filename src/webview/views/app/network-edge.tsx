@@ -24,9 +24,10 @@ import {
   formatTime,
 } from "../../lib/format";
 import { errorRows, statusClass } from "../../lib/network";
+import { ChartCell } from "../shared/metrics";
 import { Failure, useRpc } from "../shared/rpc";
 import { countryName, isUpgrade, Paywall, type Query } from "./network";
-import { ChartCell, HTTP_COLOR } from "./network-analytics";
+import { HTTP_COLOR } from "./network-analytics";
 
 // The site's other Analytics pages: access logs, errors and performance.
 // Logs and performance come with Pro and Enterprise (403 UPGRADE_REQUIRED).
@@ -303,7 +304,7 @@ export function ErrorsSection({ query }: { query: Query }) {
       key: "statuses",
       label: t("app.network.filter.status"),
       render: (r) => (
-        <span class="row row--tight http-list">
+        <span class="row row--tight">
           {Object.entries(r.by_status)
             .sort((a, b) => b[1] - a[1])
             .map(([code, n]) => (

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
-import type { SidebarItem, SidebarState } from "../protocol";
+import type { NeedsYou, SidebarItem, SidebarState } from "../protocol";
 import {
   Alert,
   Badge,
@@ -19,37 +19,36 @@ import {
 import { Icon, Logo } from "../components/icon";
 import { type IconName, NAV_ICON } from "../icons";
 import { locale, t } from "../l10n";
-import { formatBytes, formatBytesParts } from "../lib/format";
+import { cx } from "../lib/cx";
+import { formatBytes, formatBytesParts, formatTime } from "../lib/format";
 import { call, persist, persisted } from "../rpc";
 import { SignIn } from "./sign-in";
 
 // The sidebar: the index of the account. Each row opens its panel; the
 // lifecycle actions sit on the row, the rest in its ⋯ menu. Every action is
 // one of the extension's commands, run by name on the host (src/views/sidebar).
+// The account overview panel (views/account.tsx) draws the same state on a
+// whole tab, with the pieces this file exports.
 
-type Kind = "app" | "database";
+export type Kind = "app" | "database";
 type Action = "start" | "stop" | "restart";
 type Account = NonNullable<SidebarState["account"]>;
 
-/** Past ten rows a section pages instead of growing (kept from 5.x). */
-const PAGE_SIZE = 10;
+/**
+ * A section lists this many rows, then "Show all". It never pages: a
+ * stopped application on a second page was one nobody saw.
+ */
+const SHOWN = 20;
 
 const LIFECYCLE: Record<Kind, Partial<Record<Action, string>>> = {
   app: { start: "startEntry", stop: "stopEntry", restart: "restartEntry" },
   database: { start: "startDatabase", stop: "stopDatabase" },
 };
 
-/** The site's plan colours: Hobby grey, Standard blue, Pro red, Enterprise purple. */
-const PLAN_TONE: Record<string, "outline" | "primary" | "danger" | "purple"> = {
-  hobby: "outline",
-  standard: "primary",
-  pro: "danger",
-  enterprise: "purple",
-};
-
-const run = (command: string, id?: string) => call("run", { command, id });
+export const run = (command: string, id?: string) =>
+  call("run", { command, id });
 /** "1.2 / 4 GB": the unit once when both share it, as on the site. */
-function ramOf(used: number, limit: number): string {
+export function ramOf(used: number, limit: number): string {
   const [a, b] = [used, limit].map((mb) =>
     formatBytesParts(mb * 1024 ** 2, locale(), 1),
   );
@@ -57,11 +56,7 @@ function ramOf(used: number, limit: number): string {
     ? `${used ? a.value : 0} / ${b.value} ${b.unit}`
     : `${a.value} ${a.unit} / ${b.value} ${b.unit}`;
 }
-const clock = (ms: number) =>
-  new Date(ms).toLocaleTimeString(locale(), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export const clock = (ms: number) => formatTime(ms, locale());
 
 export function Sidebar({ state }: { state: SidebarState | undefined }) {
   if (state?.signIn) return <SignIn state={state.signIn} />;
@@ -97,6 +92,7 @@ function Overview({
         <Stale at={state.updatedAt} kind={state.problem.kind} />
       ) : null}
       <AccountHeader account={account} />
+      <Needs needs={state.needs} />
       {state.mcpReconnect ? <McpHint /> : null}
       <div class="side__tools">
         <Workspaces state={state} />
@@ -123,6 +119,14 @@ function Overview({
         <>
           {apps.length || !q ? (
             <Section
+              add={
+                personal
+                  ? {
+                      command: "uploadApplication",
+                      label: t("command.uploadApplication"),
+                    }
+                  : undefined
+              }
               icon={NAV_ICON.applications}
               items={apps}
               key={`apps:${q}`}
@@ -143,6 +147,10 @@ function Overview({
           ) : null}
           {personal && (databases.length || !q) ? (
             <Section
+              add={{
+                command: "createDatabase",
+                label: t("command.createDatabase"),
+              }}
               icon={NAV_ICON.databases}
               items={databases}
               key={`databases:${q}`}
@@ -175,15 +183,18 @@ function AccountHeader({ account }: { account: Account }) {
   return (
     <section class="side__account">
       <div class="side__who">
-        <strong class="side__user" title={account.name}>
+        {/* The name opens the account overview, as the status bar does. */}
+        <button
+          aria-label={`${account.name}. ${t("command.openAccount")}`}
+          class="side__user"
+          onClick={() => call("open", { kind: "account", id: "account" })}
+          title={t("command.openAccount")}
+          type="button"
+        >
           {account.name}
-        </strong>
+        </button>
         {account.plan ? (
-          <Badge
-            class="side__plan"
-            size="sm"
-            tone={PLAN_TONE[account.plan] ?? "outline"}
-          >
+          <Badge class="side__plan" size="sm" tier={account.plan}>
             {account.plan}
           </Badge>
         ) : null}
@@ -196,6 +207,79 @@ function AccountHeader({ account }: { account: Account }) {
       </div>
       {limit ? <UsageBar percent={(used / limit) * 100} /> : null}
     </section>
+  );
+}
+
+/**
+ * "Needs you": there only when something does. Your favorites that stopped,
+ * each with Start in place, then a plan about to end. The host counts them
+ * (src/lib/needs.ts), so the activity bar's badge and the status bar say
+ * the same number.
+ */
+export function Needs({ needs }: { needs: NeedsYou | undefined }) {
+  const plan = needs?.planDays;
+  const count = (needs?.stopped.length ?? 0) + (plan === undefined ? 0 : 1);
+  if (!needs || !count) return null;
+  return (
+    <section aria-label={t("needs.title")} class="needs">
+      <h2 class="label needs__title">
+        {t("needs.title")}
+        <span class="mono">{count}</span>
+      </h2>
+      <ul>
+        {needs.stopped.map((app) => (
+          <NeedsApp app={app} key={app.id} />
+        ))}
+        {plan === undefined ? null : (
+          <li>
+            <StatusDot label={null} pulse={false} tone="amber" />
+            <span class="needs__text">
+              {t("needs.plan", {
+                // "in 5 days", "tomorrow", "today".
+                WHEN: new Intl.RelativeTimeFormat(locale(), {
+                  numeric: "auto",
+                }).format(plan, "day"),
+              })}
+            </span>
+            <Button
+              onClick={() => call("link", { key: "dashboard" })}
+              size="xs"
+              variant="secondary"
+            >
+              {t("needs.renew")}
+              <Icon name="arrow-square-out" size={12} />
+            </Button>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+function NeedsApp({ app }: { app: NeedsYou["stopped"][number] }) {
+  const row = useLifecycle({ ...app, type: "", status: "offline" }, "app");
+  return (
+    <li>
+      <StatusDot label={null} tone={row.tone} />
+      <button
+        class="link-button needs__name"
+        onClick={() => call("open", { kind: "app", id: app.id })}
+        title={app.name}
+        type="button"
+      >
+        {app.name}
+      </button>
+      <span class="needs__text">{row.label}</span>
+      <Button
+        busy={row.pending}
+        icon="play"
+        onClick={row.act("start")}
+        size="xs"
+        variant="secondary"
+      >
+        {t("command.start")}
+      </Button>
+    </li>
   );
 }
 
@@ -306,60 +390,71 @@ function Section({
   title,
   icon,
   items,
+  add,
   children,
 }: {
   kind: Kind;
   title: string;
   icon: IconName;
   items: SidebarItem[];
+  /** The "+" beside the title: the command that makes one more. */
+  add?: { command: string; label: string };
   /** What an empty section says instead. */
   children: ComponentChildren;
 }) {
-  const [page, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const current = Math.min(page, pages - 1);
+  const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const shown = all ? items : items.slice(0, SHOWN);
+  // "Show all" is gone once pressed: focus goes on to the first new row.
+  useEffect(() => {
+    if (all)
+      list.current
+        ?.querySelectorAll<HTMLElement>(".side-row__open")
+        [SHOWN]?.focus();
+  }, [all]);
   return (
     <section class="side__section">
-      <h2 class="label side__heading">
-        <Icon name={icon} size={14} />
-        {title}
-        <span class="side__count mono">{items.length}</span>
-      </h2>
+      <div class="side__head">
+        <h2 class="label side__heading">
+          <Icon name={icon} size={14} />
+          {title}
+          <span class="side__count mono">{items.length}</span>
+        </h2>
+        {add ? (
+          <IconButton
+            icon="plus"
+            label={add.label}
+            onClick={() => run(add.command)}
+          />
+        ) : null}
+      </div>
       {items.length ? (
-        <ul class="side__list">
-          {items
-            .slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
-            .map((item) => (
-              <Row item={item} key={item.id} kind={kind} />
-            ))}
+        <ul class="side__list" ref={list}>
+          {shown.map((item) => (
+            <Row item={item} key={item.id} kind={kind} />
+          ))}
         </ul>
       ) : (
         children
       )}
-      {pages > 1 ? (
-        <nav class="side__pager">
-          <IconButton
-            disabled={current === 0}
-            icon="caret-left"
-            label={t("dashboard.prevPage")}
-            onClick={() => setPage(current - 1)}
-          />
-          <span class="mono" aria-live="polite">
-            {t("dashboard.page", { PAGE: current + 1, PAGES: pages })}
-          </span>
-          <IconButton
-            disabled={current >= pages - 1}
-            icon="caret-right"
-            label={t("dashboard.nextPage")}
-            onClick={() => setPage(current + 1)}
-          />
-        </nav>
+      {shown.length < items.length ? (
+        <button
+          class="link-button side__all"
+          onClick={() => setAll(true)}
+          type="button"
+        >
+          {t("sidebar.showAll", { COUNT: items.length })}
+        </button>
       ) : null}
     </section>
   );
 }
 
-function Row({ item, kind }: { item: SidebarItem; kind: Kind }) {
+/**
+ * A row's status in words and colour, the action it is waiting on, and the
+ * actions it offers now. The overview's tables and "Needs you" share it.
+ */
+export function useLifecycle(item: SidebarItem, kind: Kind) {
   // Clicked and not yet reflected by the status: amber, in words. It holds
   // until the status flips, or 3 s after the action answered (a restart
   // never flips; a refused start is reported by the host).
@@ -371,19 +466,20 @@ function Row({ item, kind }: { item: SidebarItem; kind: Kind }) {
   const act = (action: Action) => () => {
     const command = LIFECYCLE[kind][action];
     if (!command) return;
-    setPending({ action, from: item.status });
+    const mine = { action, from: item.status };
+    setPending(mine);
     void run(command, item.id).finally(() =>
-      setTimeout(() => setPending(undefined), action === "restart" ? 0 : 3000),
+      // Only its own: a second action clicked meanwhile keeps its state.
+      setTimeout(
+        () => setPending((now) => (now === mine ? undefined : now)),
+        action === "restart" ? 0 : 3000,
+      ),
     );
   };
 
   const [tone, label] = pending
     ? (["amber", PENDING[pending.action]()] as const)
     : STATUS[item.status]();
-  const usage =
-    !pending && item.status === "online" && item.cpu
-      ? `${item.cpu} · ${shortRam(item.ram)}`
-      : undefined;
 
   const quick: { action: Action; icon: IconName; label: string }[] =
     item.status === "online"
@@ -406,6 +502,44 @@ function Row({ item, kind }: { item: SidebarItem; kind: Kind }) {
             { action: "stop", icon: "square", label: t("command.stop") },
           ];
 
+  return { pending: Boolean(pending), act, tone, label, quick };
+}
+
+/** A row's quick actions and its ⋯ menu, as the sidebar and the overview draw them. */
+export function RowActions({
+  item,
+  kind,
+  row,
+}: {
+  item: SidebarItem;
+  kind: Kind;
+  row: ReturnType<typeof useLifecycle>;
+}) {
+  return (
+    <>
+      {row.quick.map((entry) => (
+        <IconButton
+          disabled={row.pending}
+          icon={entry.icon}
+          key={entry.action}
+          label={entry.label}
+          onClick={row.act(entry.action)}
+        />
+      ))}
+      <Menu
+        items={kind === "app" ? appMenu(item, row.act) : databaseMenu(item)}
+        label={t("dashboard.more")}
+      />
+    </>
+  );
+}
+
+function Row({ item, kind }: { item: SidebarItem; kind: Kind }) {
+  const row = useLifecycle(item, kind);
+  const usage =
+    !row.pending && item.status === "online" && item.cpu
+      ? `${item.cpu} · ${shortRam(item.ram)}`
+      : undefined;
   return (
     <li class="side-row">
       <button
@@ -414,6 +548,15 @@ function Row({ item, kind }: { item: SidebarItem; kind: Kind }) {
         title={item.name}
         type="button"
       >
+        {/* The square leads the row and never moves, so it reads while the
+            pointer is on the row. Its word is said once: hidden beside the
+            usage numbers, or in their place when there are none. */}
+        <StatusDot
+          label={
+            usage ? <span class="visually-hidden">{row.label}</span> : null
+          }
+          tone={row.tone}
+        />
         <Logo kind={kind} value={item.type} />
         <span class="side-row__name">
           <span class="side-row__label">{item.name}</span>
@@ -421,49 +564,31 @@ function Row({ item, kind }: { item: SidebarItem; kind: Kind }) {
             <Icon class="side-row__star" fill name="star" size={12} />
           ) : null}
         </span>
-        {/* Online with numbers: the dot and the usage say it. The word stays
-            for screen readers, and comes back where the usage has no room. */}
-        <StatusDot
-          class="side-row__meta"
-          label={
-            usage ? (
-              <>
-                <span class="side-row__word">{label}</span>
-                <span class="side-row__usage mono">{usage}</span>
-              </>
-            ) : (
-              label
-            )
-          }
-          tone={tone}
-        />
+        {usage ? (
+          <span class="side-row__meta mono">{usage}</span>
+        ) : (
+          <span class={cx("side-row__meta", "status", `status--${row.tone}`)}>
+            {row.label}
+          </span>
+        )}
       </button>
       <div class="side-row__actions">
-        {quick.map((entry) => (
-          <IconButton
-            disabled={Boolean(pending)}
-            icon={entry.icon}
-            key={entry.action}
-            label={entry.label}
-            onClick={act(entry.action)}
-          />
-        ))}
-        <Menu
-          items={kind === "app" ? appMenu(item, act) : databaseMenu(item)}
-          label={t("dashboard.more")}
-        />
+        <RowActions item={item} kind={kind} row={row} />
       </div>
     </li>
   );
 }
 
 /** "120.4MB" from the API as "120 MB" ("120 Mo" in fr): whole megabytes fit the row. */
-const shortRam = (ram = "") =>
+export const shortRam = (ram = "") =>
   ram.replace(/^([\d.]+)\s*MB$/i, (_, mb: string) =>
     formatBytes(Math.round(Number(mb)) * 1024 ** 2, locale(), 1),
   );
 
-const STATUS: Record<SidebarItem["status"], () => readonly [Tone, string]> = {
+export const STATUS: Record<
+  SidebarItem["status"],
+  () => readonly [Tone, string]
+> = {
   online: () => ["green", t("dashboard.online")],
   offline: () => ["red", t("dashboard.offline")],
   unknown: () => ["muted", t("serviceStatus.unknown")],
@@ -476,8 +601,10 @@ const PENDING: Record<Action, () => string> = {
 };
 
 /**
- * What a row's ⋯ offers: the lifecycle, the panel's main tabs, and the few
- * account-side actions. Everything else lives in the panel.
+ * What a row's ⋯ offers: the lifecycle, the two tabs people open most,
+ * Commit (the file picker, without opening the panel first), and the few
+ * account-side actions, with the way to the application in the dashboard.
+ * Everything else lives in the panel, which a click on the row opens.
  */
 function appMenu(
   item: SidebarItem,
@@ -524,14 +651,8 @@ function appMenu(
     ...lifecycle,
     "separator",
     tab("logs", t("panel.tab.logs"), NAV_ICON.logs),
-    tab("metrics", t("panel.tab.metrics"), NAV_ICON.metrics),
     tab("variables", t("panel.tab.variables"), NAV_ICON.env),
-    tab("snapshots", t("panel.tab.snapshots"), NAV_ICON.snapshots),
-    tab("deploys", t("panel.tab.deploys"), NAV_ICON.deploys),
-    tab("files", t("panel.tab.files"), NAV_ICON.files),
-    ...(item.website
-      ? [tab("network", t("panel.tab.network"), NAV_ICON.network)]
-      : []),
+    entry("commitEntry", t("command.commit"), "upload-simple"),
     "separator",
     entry("copyIdEntry", t("command.copyId"), "copy"),
     item.favorite
@@ -574,7 +695,7 @@ function Blob({ blob }: { blob: NonNullable<SidebarState["blob"]> }) {
         Blob
       </h2>
       {/* A row like the ones above: the count where the name goes, the size
-          under the usage column. */}
+          where the usage does. */}
       <ul class="side__list">
         <li class="side-row">
           <button
@@ -582,6 +703,7 @@ function Blob({ blob }: { blob: NonNullable<SidebarState["blob"]> }) {
             onClick={() => call("open", { kind: "blob", id: "account" })}
             type="button"
           >
+            <span class="side-row__blank" />
             <Icon name="folder" size={16} />
             <span class="side-row__name">
               <span class="side-row__label">
@@ -590,8 +712,8 @@ function Blob({ blob }: { blob: NonNullable<SidebarState["blob"]> }) {
                   : t("sidebar.blob.objects", { COUNT: objects })}
               </span>
             </span>
-            <span class="side-row__size mono">
-              {formatBytes(blob.storage, locale(), 1)}
+            <span class="side-row__meta mono">
+              {formatBytes(blob.storage, locale(), 1, 1000)}
             </span>
           </button>
         </li>
@@ -601,13 +723,19 @@ function Blob({ blob }: { blob: NonNullable<SidebarState["blob"]> }) {
 }
 
 /** Nothing to list yet: the one step that fixes it. */
-function Empty({ account, personal }: { account: Account; personal: boolean }) {
+export function Empty({
+  account,
+  personal,
+}: {
+  account: Account;
+  personal: boolean;
+}) {
   if (!personal)
     return (
       <EmptyState
         class="side__empty"
         description={t("sidebar.workspaceEmpty.body")}
-        icon={NAV_ICON.workspaces}
+        glyph="folder"
         title={t("sidebar.workspaceEmpty.title")}
       />
     );
@@ -621,7 +749,7 @@ function Empty({ account, personal }: { account: Account; personal: boolean }) {
         }
         class="side__empty"
         description={t("sidebar.plan.body")}
-        icon={NAV_ICON.applications}
+        glyph="mark"
         title={t("dashboard.plan.title")}
       />
     );
@@ -643,7 +771,7 @@ function Empty({ account, personal }: { account: Account; personal: boolean }) {
       }
       class="side__empty"
       description={t("sidebar.empty.body")}
-      icon={NAV_ICON.applications}
+      glyph="upload"
       title={t("sidebar.empty.title")}
     />
   );
@@ -671,8 +799,8 @@ const PROBLEMS: Record<string, () => [string, string]> = {
   error: () => [t("problem.error.title"), t("problem.error.body")],
 };
 
-/** The account never loaded: why, and what happens next. Calm, no art. */
-function Problem({
+/** The account never loaded: why, and what happens next. */
+export function Problem({
   problem,
 }: {
   problem: NonNullable<SidebarState["problem"]>;
@@ -715,14 +843,22 @@ function Problem({
           ) : null}
         </>
       }
-      icon={problem.kind === "offline" ? "cell-tower" : "warning-circle"}
+      glyph={problem.kind === "offline" ? "cloud" : "cross"}
       title={title}
     />
   );
 }
 
 /** Loaded before, but the last refresh did not: what's on screen is old. */
-function Stale({ at, kind }: { at?: number; kind: string }) {
+export function Stale({
+  at,
+  kind,
+  class: className = "side__stale",
+}: {
+  at?: number;
+  kind: string;
+  class?: string;
+}) {
   return (
     <Alert
       action={
@@ -734,7 +870,7 @@ function Stale({ at, kind }: { at?: number; kind: string }) {
           {t("setApiKey.panel.retry")}
         </button>
       }
-      class="side__stale"
+      class={className}
       intent={kind === "offline" ? "info" : "warning"}
     >
       {t("dashboard.stale", { TIME: at ? clock(at) : "—" })}
@@ -742,14 +878,14 @@ function Stale({ at, kind }: { at?: number; kind: string }) {
   );
 }
 
-const SUMMARY: Record<string, () => [Tone, string]> = {
+export const SUMMARY: Record<string, () => [Tone, string]> = {
   online: () => ["green", t("serviceStatus.summary.online")],
   maintenance: () => ["amber", t("serviceStatus.summary.maintenance")],
   degraded: () => ["amber", t("serviceStatus.summary.degraded")],
   unknown: () => ["muted", t("serviceStatus.summary.unknown")],
 };
 
-const INCIDENT_STATUS: Record<string, () => string> = {
+export const INCIDENT_STATUS: Record<string, () => string> = {
   maintenance: () => t("serviceStatus.maintenance"),
   degraded: () => t("serviceStatus.degraded"),
   outage: () => t("serviceStatus.outage"),
@@ -813,14 +949,14 @@ function Footer({ service }: { service: SidebarState["service"] }) {
   );
 }
 
-/** The first paint: the account's shape, swept twice, then still. */
+/** The first paint: the account's shape, pulsing for as long as it takes. */
 function Loading() {
   return (
     <main aria-busy="true" aria-label={t("generic.loading")} class="side">
       <div class="side__account">
         <Skeleton height={14} width="55%" />
         <Skeleton col={1} height={12} width="80%" />
-        <Skeleton col={2} height={4} />
+        <Skeleton col={2} height={8} />
       </div>
       <div class="side__tools">
         <Skeleton height={28} width={120} />

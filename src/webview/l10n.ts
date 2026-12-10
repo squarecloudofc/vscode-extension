@@ -1,6 +1,7 @@
-// The strings the host resolved for this view (`renderShell`'s `l10n`), read
-// the way vscode-ext-localisation reads them: `{{NAME}}` placeholders, and the
-// key itself when a string is missing.
+// The strings in use: in a webview, the ones the host resolved for the view
+// (`renderShell`'s `l10n`); on the host, the display language's whole file
+// (src/lib/l10n.ts). `{{NAME}}` placeholders, and the key itself when a
+// string is missing.
 
 let strings: Record<string, string> = {};
 

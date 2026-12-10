@@ -6,7 +6,7 @@
  *
  * Fails if a code lands in the wrong kind, if an unknown 429 or 5xx stops
  * being recognised, or if the table names a code that neither the SDK
- * declares nor the extension localises (`apiError.*`) — a typo there is a
+ * declares nor the extension localises (`apiError.*`): a typo there is a
  * code that silently never matches.
  */
 import assert from "node:assert/strict";
@@ -42,10 +42,6 @@ await esbuild.build({
       "vscode.mjs",
       "export const commands = {}, env = {}, Uri = {}, window = {};",
     ),
-    "vscode-ext-localisation": stub(
-      "i18n.mjs",
-      "export const t = (key) => key;",
-    ),
     "@squarecloud/api": stub(
       "sdk.mjs",
       `export class SquareCloudAPIError extends Error {
@@ -71,9 +67,11 @@ assert.equal(problemOf(api(429, "RATE_LIMITED")), "rateLimit");
 assert.equal(problemOf("KEEP_CALM"), "rateLimit");
 assert.equal(problemOf(api(429, "SOMETHING_NEW")), "rateLimit");
 assert.equal(problemOf("APIKEY_LIMIT_REACHED"), "keyLimit");
-assert.equal(problemOf(api(503, "UPLOAD_BUSY")), "outage");
+assert.equal(problemOf(api(503, "ANALYTICS_BUSY")), "outage");
 assert.equal(problemOf(api(502, "UNKNOWN_ERROR_502")), "outage");
 assert.equal(problemOf(api(403, "UPGRADE_REQUIRED")), "plan");
+// A 429 by status, but a daily quota: never "wait a moment".
+assert.equal(problemOf(api(429, "DAILY_RESTORES_LIMIT_REACHED")), "plan");
 assert.equal(problemOf(api(404, "APP_NOT_FOUND")), "notFound");
 assert.equal(problemOf(api(409, "CONTAINER_ALREADY_STARTED")), "error");
 assert.equal(problemOf(api(400, "VALIDATION_FAILED")), "error");

@@ -5,8 +5,10 @@ import {
   connection,
   engineName,
   isDatabaseName,
+  memoryChoices,
   memoryProblem,
   minRam,
+  restartsOnResize,
 } from "../src/webview/lib/database.ts";
 
 test("connection details follow the engine", () => {
@@ -20,10 +22,16 @@ test("connection details follow the engine", () => {
     "rediss://default:s3cret@square-cloud-db-abc.squareweb.app:6379",
   );
   assert.equal(connection("mongo", "abc", 27017).user, "default");
+  assert.ok(
+    connection("redis", "abc", undefined).url.endsWith(".squareweb.app"),
+  );
   assert.equal(engineName("mysql"), "MySQL");
   assert.equal(engineName("other"), "other");
   assert.equal(minRam("redis"), 512);
   assert.equal(minRam("postgres"), 1024);
+  assert.deepEqual(memoryChoices("redis").slice(0, 2), [512, 1024]);
+  assert.equal(memoryChoices("mongo")[0], 1024);
+  assert.equal(memoryChoices("mysql").at(-1), 32768);
 });
 
 test("names as the API takes them", () => {
@@ -44,4 +52,10 @@ test("memory is whole MB within the engine's least and the plan", () => {
   assert.equal(memoryProblem("-1", 512, 4096), "integer");
   assert.equal(memoryProblem("256", 512, 4096), "low");
   assert.equal(memoryProblem("8192", 512, 4096), "high");
+});
+
+test("only MongoDB takes a new memory size without restarting", () => {
+  assert.equal(restartsOnResize("mongo"), false);
+  for (const engine of ["postgres", "mysql", "redis", "other"])
+    assert.equal(restartsOnResize(engine), true, engine);
 });

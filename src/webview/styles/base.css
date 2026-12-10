@@ -1,10 +1,14 @@
 /*
- * Base styles and every component's look, after the site's packages/ui.
- * Rules: 8 px radius on controls, 12 px on cards, 1 px hairlines, 11 px
- * uppercase section labels, Fira Mono with tabular figures for numbers,
- * status as a 6 px dot plus its word. Motion is 120–240 ms on --sq-ease,
- * opacity and transform only, never looping except the amber "in progress"
- * dot, and nothing at all under prefers-reduced-motion. No gradients.
+ * Base styles and every component's look: the site's packages/ui in one
+ * material, squares, a little softened. Rules: 2 px radius on controls, 4 px
+ * on cards and overlays, none on status squares, meter tiles and pixel art;
+ * 1 px hairlines; 11 px uppercase section labels; Fira Mono with tabular
+ * figures for numbers; status as an 8 px square whose shape says the state,
+ * plus its word. Motion is 120–240 ms on --sq-ease, opacity and transform
+ * only. Three things loop, all in steps: loading (the squares, and the
+ * skeleton blocks that wait with them), the amber "in transition" blink and
+ * a busy toast's marching strip. Nothing moves under prefers-reduced-motion.
+ * No gradient as decoration (the few here draw hard-edged squares).
  */
 
 /* Fonts: copied to dist/fonts by esbuild.js, next to this file once built. */
@@ -147,6 +151,15 @@ p {
   color: var(--sq-text-muted);
 }
 
+/* A square marker before a card's title or a legend. */
+.label--mark::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--sq-brand);
+}
+
 /* IDs, numbers and logs. */
 .mono {
   font-family: var(--sq-mono);
@@ -159,6 +172,7 @@ p {
 /* ---- Button (buttons/button.tsx) ---- */
 
 .btn {
+  position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -167,7 +181,7 @@ p {
   height: 36px;
   padding: 0 12px;
   border: 1px solid var(--sq-control-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   font: 500 13px / 1 var(--sq-font);
   white-space: nowrap;
   cursor: pointer;
@@ -176,18 +190,29 @@ p {
   transition:
     background-color var(--sq-duration-fast) var(--sq-ease),
     color var(--sq-duration-fast) var(--sq-ease),
+    box-shadow var(--sq-duration-fast) var(--sq-ease),
     transform var(--sq-duration-fast) var(--sq-ease);
 }
-.btn:active {
-  transform: scale(0.97);
+/* :where() keeps a state at its class's weight, so a context's own rule for
+   the element (".tabs-bar > .btn") is never outranked by one it comes after. */
+.btn:active:where(:not(:disabled)) {
+  transform: translate(1px, 1px);
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
+/* In flight: the loading squares take the icon's place, or the label's when
+   there is no icon, so the button keeps its width. */
 .btn[aria-busy="true"] {
+  opacity: 0.75;
   cursor: progress;
+}
+.btn__label {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  opacity: 0;
 }
 .btn .icon {
   width: 16px;
@@ -214,19 +239,33 @@ p {
   width: 36px;
   height: 36px;
 }
+/* The one filled button: a short blue step under it, which it rises from on
+   hover and sinks into when pressed. */
 .btn--primary {
   color: var(--sq-primary-foreground);
   background: var(--sq-primary);
+  box-shadow: var(--sq-shadow-brand);
+}
+.btn--primary:disabled {
+  box-shadow: none;
 }
 .btn--primary:hover:not(:disabled) {
   background: var(--sq-primary-hover);
+  box-shadow: 3px 3px 0 var(--sq-step-brand);
+  transform: translate(-1px, -1px);
+}
+.btn--primary:active:not(:disabled) {
+  box-shadow: 1px 1px 0 var(--sq-step-brand);
+  transform: translate(1px, 1px);
 }
 .btn--secondary {
+  border-color: var(--sq-control-line);
   color: var(--sq-foreground);
-  background: var(--sq-secondary);
+  background: var(--sq-background);
 }
-.btn--secondary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--sq-secondary) 80%, transparent);
+.btn--secondary:hover:not(:disabled),
+.btn--secondary[aria-expanded="true"] {
+  background: var(--sq-muted);
 }
 .btn--ghost {
   color: var(--sq-text-secondary);
@@ -236,20 +275,81 @@ p {
   color: var(--sq-foreground);
   background: var(--sq-accent);
 }
+/* Destructive: outlined in red, never a red block. */
 .btn--danger {
-  color: var(--sq-danger-foreground);
-  background: var(--sq-danger);
+  border-color: var(--sq-red);
+  color: var(--sq-red-text);
+  background: var(--sq-background);
 }
 .btn--danger:hover:not(:disabled) {
-  background: var(--sq-danger-hover);
+  background: color-mix(
+    in oklab,
+    var(--sq-red) var(--sq-tint-strong),
+    var(--sq-background)
+  );
 }
 
-/* ---- Status dot (entity-status-badge.tsx, status-tone.ts) ---- */
+/* ---- Loader: the loading squares (components/status.tsx) ---- */
 
+.loader {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 3px;
+  height: 12px;
+  color: var(--sq-brand);
+  forced-color-adjust: none;
+}
+.btn .loader {
+  color: currentColor;
+}
+.btn--wait > .loader {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  align-items: center;
+  justify-content: center;
+}
+.loader > i {
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  animation: sq-wave 0.9s steps(4) infinite;
+}
+.loader > i:where(:nth-child(2)) {
+  animation-delay: 0.12s;
+}
+.loader > i:where(:nth-child(3)) {
+  animation-delay: 0.24s;
+}
+.loader > i:where(:nth-child(4)) {
+  animation-delay: 0.36s;
+}
+.loader > i:where(:nth-child(5)) {
+  animation-delay: 0.48s;
+}
+/* Three squares in an icon's 16 px box. */
+.loader--compact {
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 16px;
+  height: 16px;
+}
+.loader--compact > i {
+  width: 4px;
+  height: 4px;
+}
+
+/* ---- Status square (entity-status-badge.tsx, status-tone.ts) ---- */
+
+/* The shape says the state too, never the colour alone: full is running,
+   hollow is stopped, blinking is in transition, half is unknown. */
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -258,13 +358,21 @@ p {
 }
 .status__dot {
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 8px;
+  height: 8px;
   background: var(--tone-dot);
+  forced-color-adjust: none;
+}
+.status--red > .status__dot {
+  border: 2px solid var(--tone-dot);
+  background: none;
+}
+.status--muted > .status__dot {
+  border: 1px solid var(--tone-dot);
+  background: linear-gradient(135deg, var(--tone-dot) 50%, transparent 50%);
 }
 .status__dot--pulse {
-  animation: sq-pulse 2.4s ease-in-out infinite;
+  animation: sq-blink 1s steps(2, jump-none) infinite;
 }
 .status--green {
   --tone-dot: var(--sq-green);
@@ -283,7 +391,7 @@ p {
   --tone-text: var(--sq-blue-text);
 }
 .status--muted {
-  --tone-dot: color-mix(in oklab, var(--sq-text-muted) 50%, transparent);
+  --tone-dot: var(--sq-text-muted);
   --tone-text: var(--sq-text-muted);
 }
 
@@ -295,7 +403,7 @@ p {
   align-items: center;
   gap: 6px;
   height: 20px;
-  padding: 0 8px;
+  padding: 0 7px;
   border: 1px solid var(--badge-border, var(--sq-badge-border));
   border-radius: var(--sq-radius-sm);
   font-size: 12px;
@@ -338,13 +446,36 @@ p {
   --badge-fill: transparent;
   --badge-border: var(--sq-border);
 }
+/* A plan: its name in plain text after a square in the tier's colour, so a
+   Pro account never reads as an error. */
+.badge--tier {
+  --badge-text: var(--sq-foreground);
+  --badge-fill: transparent;
+  --badge-border: var(--sq-mark);
+}
+.badge--tier::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--tier, var(--sq-text-muted));
+  forced-color-adjust: none;
+}
+.badge[data-tier="standard"] {
+  --tier: var(--sq-tier-standard);
+}
+.badge[data-tier="pro"] {
+  --tier: var(--sq-tier-pro);
+}
+.badge[data-tier="enterprise"] {
+  --tier: var(--sq-tier-enterprise);
+}
 
 /* ---- Card and stat grid (card.tsx, status-tiles.tsx) ---- */
 
 .card {
   min-width: 0;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
   background: var(--sq-card);
 }
 .card__header {
@@ -365,6 +496,24 @@ p {
 .card__body {
   padding: 16px 20px;
 }
+/* The site's frame: a faint square in each corner. On the stat grid and on
+   a card that asks for it (`marks`), not on everything. */
+.marks {
+  position: relative;
+}
+.marks::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  background:
+    linear-gradient(var(--sq-off), var(--sq-off)) 0 0,
+    linear-gradient(var(--sq-off), var(--sq-off)) 100% 0,
+    linear-gradient(var(--sq-off), var(--sq-off)) 0 100%,
+    linear-gradient(var(--sq-off), var(--sq-off)) 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 3px 3px;
+  pointer-events: none;
+}
 
 /* gap-px over the border colour: the hairlines between cells. Two columns
    in a narrow panel, one in a very narrow one; an odd last cell spans the
@@ -376,9 +525,11 @@ p {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 1px;
+  /* A <dl> comes with margins: the corner marks sit in the grid's corners. */
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
   background: var(--sq-border);
 }
 @container (max-width: 560px) {
@@ -435,7 +586,8 @@ p {
 
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
   overflow-x: auto;
   /* The hairline is a shadow, not a border: the scroller would clip an
      active indicator drawn over a border. */
@@ -448,19 +600,22 @@ p {
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--sq-radius-sm) var(--sq-radius-sm) 0 0;
   background: none;
   font: 500 13px / 1 var(--sq-font);
   white-space: nowrap;
   cursor: pointer;
   color: var(--sq-text-muted);
-  transition: color var(--sq-duration-fast) var(--sq-ease);
+  transition:
+    color var(--sq-duration-fast) var(--sq-ease),
+    background-color var(--sq-duration-fast) var(--sq-ease);
 }
-.tab:hover:not(:disabled) {
-  color: var(--sq-text-primary);
+.tab:hover:where(:not(:disabled)) {
+  color: var(--sq-foreground);
+  background: var(--sq-muted);
 }
 .tab:disabled {
   opacity: 0.5;
@@ -469,17 +624,18 @@ p {
 .tab:focus-visible {
   outline-offset: -2px;
 }
+/* The active tab is a block with a blue bar under it: the bar is the cue
+   that doesn't depend on the block's shade (high contrast has no shade). */
 .tab[aria-selected="true"] {
   color: var(--sq-foreground);
+  background: var(--sq-muted);
 }
 .tab::after {
   content: "";
   position: absolute;
-  right: 10px;
-  bottom: 0;
-  left: 10px;
-  height: 1px;
-  background: var(--sq-foreground);
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--sq-brand);
   opacity: 0;
   transition: opacity var(--sq-duration-fast) var(--sq-ease);
 }
@@ -491,14 +647,52 @@ p {
   height: 16px;
 }
 
-/* Segmented control: the site's TabsList (bg-muted, p-0.75, h-9). */
+/* A panel's sections with room to fold: tabs that don't fit go to "More"
+   (components/tabs.tsx measures them), and the icons leave first. */
+.tabs-bar {
+  display: flex;
+  min-width: 0;
+  box-shadow: inset 0 -1px 0 var(--sq-border);
+  container-type: inline-size;
+}
+.tabs-bar > .tabs {
+  /* Holds the folded tabs, which stay measurable out of the flow. */
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  box-shadow: none;
+}
+.tab--over {
+  position: absolute;
+  visibility: hidden;
+}
+/* "More" sits where the tabs end and reads as one of them; it carries the
+   active tab's name, and its bar, while that tab is folded away. */
+.tabs-bar > .btn {
+  height: 36px;
+  border-radius: var(--sq-radius-sm) var(--sq-radius-sm) 0 0;
+  color: var(--sq-text-muted);
+}
+.tabs-bar > .btn[data-active] {
+  color: var(--sq-foreground);
+  background: var(--sq-muted);
+  box-shadow: inset 0 -2px 0 var(--sq-brand);
+}
+@container (max-width: 980px) {
+  .tabs-bar .tab > .icon:first-child {
+    display: none;
+  }
+}
+
+/* Segmented control (24 h / 7 d): a track with the active item raised. */
 .tabs--pill {
   display: inline-flex;
   gap: 0;
   height: 32px;
-  padding: 3px;
-  border: 0;
-  border-radius: var(--sq-radius-lg);
+  padding: 2px;
+  overflow: visible;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-muted);
   box-shadow: none;
 }
@@ -506,15 +700,18 @@ p {
   height: 100%;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: var(--sq-radius);
+  border-radius: 1px;
   font-size: 12px;
 }
 .tabs--pill .tab::after {
   display: none;
 }
+.tabs--pill .tab:hover:where(:not(:disabled)) {
+  background: none;
+}
 .tabs--pill .tab[aria-selected="true"] {
+  border-color: var(--sq-mark);
   background: var(--sq-background);
-  border-color: var(--sq-border);
 }
 
 /* ---- Table (data-display/table.tsx) ---- */
@@ -522,7 +719,7 @@ p {
 .table-wrap {
   overflow: auto;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
 }
 .table {
   width: 100%;
@@ -554,9 +751,6 @@ p {
 .table tbody tr:hover {
   background: var(--sq-accent);
 }
-.table tr[data-clickable] {
-  cursor: pointer;
-}
 .table .end {
   text-align: right;
 }
@@ -571,6 +765,8 @@ p {
 
 /* ---- Input and select (inputs/input.tsx, select-trigger-class.ts) ---- */
 
+/* The outline of a field is 3:1 on its background; focus doubles it in the
+   ring colour (an outline, which forced colours keep; a shadow they drop). */
 .field {
   display: flex;
   align-items: center;
@@ -579,17 +775,15 @@ p {
   min-width: 0;
   padding: 0 12px;
   border: 1px solid var(--sq-input-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-input);
   color: var(--sq-text-muted);
   cursor: text;
-  transition:
-    border-color var(--sq-duration-fast) var(--sq-ease),
-    box-shadow var(--sq-duration-fast) var(--sq-ease);
+  transition: border-color var(--sq-duration-fast) var(--sq-ease);
 }
 .field:focus-within {
   border-color: var(--sq-ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sq-ring) 50%, transparent);
+  outline: 1px solid var(--sq-ring);
 }
 .field[data-invalid] {
   border-color: var(--sq-red);
@@ -614,7 +808,7 @@ p {
 .field input::placeholder {
   color: var(--sq-text-muted);
 }
-.field input:disabled {
+.field input:where(:disabled) {
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -633,7 +827,7 @@ p {
   height: 36px;
   padding: 0 36px 0 12px;
   border: 1px solid var(--sq-input-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-input);
   font: inherit;
   font-size: 13px;
@@ -643,9 +837,9 @@ p {
   transition: border-color var(--sq-duration-fast) var(--sq-ease);
 }
 .select select:focus-visible {
-  outline: none;
   border-color: var(--sq-ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sq-ring) 50%, transparent);
+  outline: 1px solid var(--sq-ring);
+  outline-offset: 0;
 }
 .select select:disabled {
   opacity: 0.5;
@@ -657,12 +851,12 @@ p {
   right: 12px;
   width: 16px;
   height: 16px;
-  opacity: 0.5;
+  color: var(--sq-text-muted);
   pointer-events: none;
   transform: translateY(-50%);
 }
 
-/* ---- Overlays: tooltip, menu, dialog (overlays/*, dropdown-menu.tsx) ---- */
+/* ---- Overlays: tooltip, menu, dialog, toast (overlays/*, dropdown-menu.tsx) ---- */
 
 .tooltip {
   position: fixed;
@@ -670,10 +864,10 @@ p {
   margin: 0;
   max-width: 280px;
   padding: 6px 10px;
-  border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border: 1px solid var(--sq-mark);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-md);
+  box-shadow: var(--sq-shadow-sm);
   font-size: 12px;
   line-height: 1.4;
   color: var(--sq-text-secondary);
@@ -691,7 +885,7 @@ p {
   max-height: min(400px, calc(100vh - 16px));
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid var(--sq-border);
+  border: 1px solid var(--sq-mark);
   border-radius: var(--sq-radius);
   background: var(--sq-popover);
   box-shadow: var(--sq-shadow-md);
@@ -715,11 +909,13 @@ p {
   color: inherit;
   cursor: default;
 }
+/* The item under the pointer or the arrow keys: a blue bar on its left. */
 .menu__item:focus,
 .menu__item:hover {
   outline: none;
   color: var(--sq-foreground);
   background: var(--sq-accent);
+  box-shadow: inset 2px 0 0 var(--sq-brand);
 }
 .menu__item .icon {
   width: 16px;
@@ -736,6 +932,10 @@ p {
   opacity: 0.5;
   pointer-events: none;
 }
+.menu__item[aria-current="true"] {
+  color: var(--sq-foreground);
+  font-weight: 600;
+}
 .menu__item--danger,
 .menu__item--danger .icon {
   color: var(--sq-red-text);
@@ -744,6 +944,7 @@ p {
 .menu__item--danger:hover {
   color: var(--sq-red-text);
   background: color-mix(in oklab, var(--sq-red) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--sq-red);
 }
 .menu__group {
   padding: 8px 8px 4px;
@@ -759,10 +960,10 @@ p {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100vh - 32px);
   padding: 0;
-  border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border: 1px solid var(--sq-mark);
+  border-radius: var(--sq-radius);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-md);
+  box-shadow: var(--sq-shadow-lg);
   color: var(--sq-text-secondary);
 }
 .dialog[open] {
@@ -803,7 +1004,85 @@ p {
   margin-top: 8px;
 }
 
-/* ---- Empty state, skeleton, alert (feedback/*, utilities/alert.tsx) ---- */
+/* An action's outcome, in the panel's bottom corner instead of pushing the
+   page down. While the action runs, squares march along its top edge. */
+.toasts {
+  position: fixed;
+  z-index: 20;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  width: min(360px, calc(100vw - 40px));
+  pointer-events: none;
+}
+.toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 12px;
+  overflow: hidden;
+  padding: 14px 10px 14px 14px;
+  border: 1px solid var(--sq-mark);
+  border-radius: var(--sq-radius);
+  background: var(--sq-popover);
+  box-shadow: var(--sq-shadow-lg);
+  font-size: 13px;
+  color: var(--sq-text-secondary);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  animation: sq-toast 500ms var(--sq-spring) both;
+}
+.toast > .icon,
+.toast > .loader {
+  grid-row: span 2;
+  margin-top: 2px;
+  color: var(--tone, var(--sq-text-muted));
+}
+.toast__title {
+  font-weight: 500;
+  color: var(--sq-foreground);
+}
+.toast__body {
+  grid-column: 2;
+}
+.toast__body:empty {
+  display: none;
+}
+.toast__end {
+  display: flex;
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  align-items: center;
+  gap: 2px;
+  margin: -5px 0;
+}
+.toast--busy::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--sq-brand) 0 8px,
+    transparent 8px 16px
+  );
+  animation: sq-march 0.8s steps(4) infinite;
+}
+.toast--busy {
+  --tone: var(--sq-brand);
+}
+.toast--success {
+  --tone: var(--sq-green-text);
+}
+.toast--danger {
+  --tone: var(--sq-red-text);
+  border-color: var(--sq-red);
+}
+
+/* ---- Empty state, pixel art, skeleton, alert (feedback/*, utilities/alert.tsx) ---- */
 
 .empty {
   display: flex;
@@ -812,8 +1091,8 @@ p {
   justify-content: center;
   gap: 16px;
   padding: 40px 24px;
-  border: 1px dashed var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border: 1px dashed var(--sq-mark);
+  border-radius: var(--sq-radius);
   text-align: center;
   text-wrap: balance;
 }
@@ -823,7 +1102,7 @@ p {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-muted);
   color: var(--sq-foreground);
 }
@@ -849,24 +1128,24 @@ p {
   color: var(--sq-text-muted);
 }
 
-.skeleton {
-  position: relative;
+/* Pixel art drawn with the same squares (components/icon.tsx PixelGlyph). */
+.glyph {
   display: block;
-  overflow: hidden;
-  border-radius: var(--sq-radius);
-  background: color-mix(in oklab, var(--sq-foreground) 10%, transparent);
+  flex: none;
+  color: var(--sq-brand);
+  forced-color-adjust: none;
 }
-/* Two soft sweeps, then rest; each column starts 120 ms after the last. */
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 40%;
+.glyph--muted {
+  color: var(--sq-text-muted);
+}
+
+/* A block that pulses in steps for as long as the wait lasts; each column
+   starts 120 ms after the last. */
+.skeleton {
+  display: block;
+  border-radius: var(--sq-radius-sm);
   background: color-mix(in oklab, var(--sq-foreground) 10%, transparent);
-  filter: blur(12px);
-  transform: translateX(-150%);
-  animation: sq-shimmer 1.6s var(--sq-ease) calc(var(--sk-col, 0) * 120ms) 2
-    both;
+  animation: sq-wait 1.2s steps(4) calc(var(--sk-col, 0) * 120ms) infinite;
 }
 
 .alert {
@@ -874,13 +1153,14 @@ p {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 14px;
   padding: 12px 16px;
-  border: 1px solid var(--edge);
+  border: 1px solid color-mix(in oklab, var(--edge) 55%, var(--sq-background));
   border-radius: var(--sq-radius);
   background: color-mix(
     in oklab,
     var(--edge) var(--sq-tint),
     var(--sq-background)
   );
+  box-shadow: inset 2px 0 0 var(--edge);
   font-size: 13px;
   color: var(--sq-text-secondary);
   overflow-wrap: anywhere;
@@ -917,10 +1197,11 @@ p {
   --tone: var(--sq-danger-text);
 }
 
-/* ---- Chart, sparkline, usage bar (data-display/chart.tsx, usage-bar.tsx) ---- */
+/* ---- Chart, square columns, tile meter (data-display/chart.tsx, usage-bar.tsx) ---- */
 
 .chart {
   position: relative;
+  margin: 0;
   outline: none;
   font-size: 10px;
 }
@@ -965,10 +1246,10 @@ p {
   width: max-content;
   min-width: 160px;
   padding: 8px 12px;
-  border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border: 1px solid var(--sq-mark);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-md);
+  box-shadow: var(--sq-shadow-sm);
   font-size: 12px;
   color: var(--sq-text-secondary);
   pointer-events: none;
@@ -985,7 +1266,6 @@ p {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
 }
 .chart__tip-value {
   margin-left: auto;
@@ -996,34 +1276,47 @@ p {
   color: var(--sq-foreground);
 }
 
-.sparkline {
+/* A small trend as columns of squares; the window's peak stands out. */
+.spark {
   display: block;
-  width: 100%;
-  height: 32px;
-  overflow: visible;
+  max-width: 100%;
+  overflow: hidden;
+  fill: var(--series, var(--sq-brand));
+  forced-color-adjust: none;
+}
+.spark .spark__peak {
+  fill: var(--sq-foreground);
+  opacity: 1;
+}
+.spark .spark__rest {
+  fill: var(--sq-text-muted);
+  opacity: 0.4;
 }
 
-.usage {
-  position: relative;
+/* How full a limit is, in tiles: blue, amber from 80 %, red from 95 %. The
+   border only shows in high contrast, where an unlit tile has no fill. */
+.tiles {
+  display: flex;
+  gap: 2px;
   width: 100%;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: var(--sq-muted);
+  forced-color-adjust: none;
 }
-.usage__fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: var(--sq-blue);
-  transform-origin: left;
-  animation: sq-grow var(--sq-duration-slow) var(--sq-ease) both;
+.tiles > i {
+  flex: 1;
+  min-width: 2px;
+  height: 8px;
+  border: 1px solid var(--sq-control-border);
+  background: var(--sq-off);
 }
-.usage__fill--near {
-  background: var(--sq-amber);
+.tiles > i[data-on] {
+  background: var(--meter, var(--sq-brand));
+  animation: sq-tile 300ms steps(3) calc(var(--i, 0) * 18ms) both;
 }
-.usage__fill--full {
-  background: var(--sq-red);
+.tiles--near {
+  --meter: var(--sq-amber);
+}
+.tiles--full {
+  --meter: var(--sq-red);
 }
 
 /* ---- Console (common/console) ---- */
@@ -1044,8 +1337,10 @@ p {
 .console__line:hover {
   background: var(--sq-accent);
 }
+/* An error line: a red bar on its left as well as the wash. */
 .console__line--err {
   background: color-mix(in oklab, var(--sq-red) var(--sq-tint), transparent);
+  box-shadow: inset 2px 0 0 var(--sq-red);
 }
 .console__time {
   flex: none;
@@ -1065,6 +1360,17 @@ p {
   font-family: var(--sq-font);
   text-align: center;
   color: var(--sq-text-muted);
+}
+/* The way back to the newest line, over the bottom edge while the reader
+   is scrolled up. No height of its own: it never moves a line. */
+.console__jump {
+  position: sticky;
+  bottom: 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 0;
+  font-family: var(--sq-font);
 }
 
 /* ---- Layout ---- */
@@ -1117,13 +1423,16 @@ p {
   display: inline-flex;
 }
 .stat dt,
-.stat dd,
-.chart {
+.stat dd {
   margin: 0;
 }
 .card > .table-wrap--flush {
   border: 0;
-  border-radius: 0 0 var(--sq-radius-lg) var(--sq-radius-lg);
+  border-radius: 0 0 var(--sq-radius) var(--sq-radius);
+}
+/* The blueprint band draws past the page's column. */
+body.surface-editor {
+  overflow-x: clip;
 }
 
 /* A panel: header (identity, actions), section tabs, then the section. */
@@ -1137,12 +1446,30 @@ p {
   padding: 24px 32px 48px;
 }
 .page__head {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: -4px;
+  isolation: isolate;
+}
+/* The site's blueprint grid behind the panel's identity, across the whole
+   editor and fading out before the content. Still: it never animates. */
+.page__head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -24px auto -44px 50%;
+  width: 100vw;
+  background-image:
+    linear-gradient(var(--sq-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sq-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(#000 35%, transparent);
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 .page__identity {
   display: flex;
@@ -1157,9 +1484,10 @@ p {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border: 1px solid var(--sq-mark);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-card);
+  box-shadow: var(--sq-shadow-sm);
   font-size: 12px;
   color: var(--sq-text-secondary);
 }
@@ -1170,10 +1498,10 @@ p {
   min-width: 0;
 }
 .page__title {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: -0.01em;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.015em;
   color: var(--sq-foreground);
 }
 .page__meta {
@@ -1182,20 +1510,24 @@ p {
   font-size: 12px;
   color: var(--sq-text-muted);
 }
+/* Facts apart by a small square, not a dot. */
 .page__meta > * + *::before {
-  content: "·";
-  padding: 0 8px;
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 8px;
+  vertical-align: middle;
+  background: var(--sq-mark);
 }
 
 /* ---- App panel (views/app, views/shared) ---- */
 
 .page__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-}
-.page__actions > .btn--secondary {
-  margin: 0 6px 0 8px;
+  gap: 8px;
 }
 /* The ID copies itself; the domain opens the site. Both read as meta. */
 .page__id,
@@ -1271,7 +1603,7 @@ p {
   gap: 1px;
   overflow: hidden;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
   background: var(--sq-border);
 }
 .metrics-cell {
@@ -1354,7 +1686,7 @@ p {
   color: var(--sq-text-secondary);
 }
 .console--flush {
-  border-radius: 0 0 var(--sq-radius-lg) var(--sq-radius-lg);
+  border-radius: 0 0 var(--sq-radius) var(--sq-radius);
 }
 .net-pair {
   display: flex;
@@ -1366,7 +1698,20 @@ p {
   font-size: 12px;
 }
 
-/* Logs: a toolbar over a console that fills the panel. */
+/* Logs: a toolbar over a console that takes the room the panel has left,
+   whatever the header and the toolbar wrap to. Nothing is computed: the
+   page is as tall as the editor and the console is its flexible row. */
+.page--fill {
+  height: 100vh;
+  padding-bottom: 24px;
+}
+.logs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
 .logs__bar {
   display: flex;
   flex-wrap: wrap;
@@ -1380,12 +1725,20 @@ p {
 .logs__search input::-webkit-search-cancel-button {
   filter: grayscale(1);
 }
+.logs__count {
+  flex: none;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.logs__count:empty {
+  display: none;
+}
 .logs__state {
   flex: 1;
   min-width: max-content;
 }
 .logs__console {
-  height: calc(100vh - 230px);
+  flex: 1 1 0;
   min-height: 240px;
   border: 1px solid var(--sq-border);
 }
@@ -1419,7 +1772,7 @@ p {
   min-height: 160px;
   padding: 10px 12px;
   border: 1px solid var(--sq-input-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-input);
   font-size: 12px;
   line-height: 1.6;
@@ -1461,7 +1814,7 @@ p {
 .webhook-url {
   padding: 8px 12px;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-muted);
   font-size: 12px;
   overflow-wrap: anywhere;
@@ -1508,7 +1861,7 @@ button.bar-list__row {
   z-index: -1;
   inset: 4px auto 4px 8px;
   max-width: calc(100% - 16px);
-  border-radius: 5px;
+  border-radius: 1px;
   background: color-mix(
     in srgb,
     var(--bar, var(--sq-foreground)) var(--bar-mix, 7%),
@@ -1564,7 +1917,7 @@ button.bar-list__row:focus-visible {
 .tree-wrap {
   overflow: hidden;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
   background: var(--sq-card);
 }
 .tree__bar {
@@ -1710,9 +2063,15 @@ button.bar-list__row:focus-visible {
   justify-content: space-between;
   gap: 12px 16px;
 }
+/* Six sections: in a split editor they wrap to a second row, so none
+   scrolls out of sight. */
 .net-head > .tabs--pill {
+  flex-wrap: wrap;
   max-width: 100%;
-  overflow-x: auto;
+  height: auto;
+}
+.net-head > .tabs--pill .tab {
+  height: 26px;
 }
 .net-lede {
   max-width: 72ch;
@@ -1771,7 +2130,7 @@ button.bar-list__row:focus-visible {
 .net-domain {
   padding: 8px 12px;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-muted);
   color: var(--sq-foreground);
 }
@@ -1797,7 +2156,7 @@ button.bar-list__row:focus-visible {
   height: 26px;
   padding: 0 4px 0 10px;
   border: 1px solid color-mix(in srgb, var(--sq-blue) 25%, var(--sq-border));
-  border-radius: 999px;
+  border-radius: var(--sq-radius-sm);
   background: color-mix(
     in srgb,
     var(--sq-blue) calc(var(--sq-tint-strong) / 2),
@@ -1823,7 +2182,7 @@ button.bar-list__row:focus-visible {
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--sq-radius-sm);
   background: none;
   color: var(--sq-text-muted);
   cursor: pointer;
@@ -1848,7 +2207,6 @@ button.bar-list__row:focus-visible {
   gap: 2px;
   height: 8px;
   overflow: hidden;
-  border-radius: 4px;
 }
 .class-strip__bar > span {
   min-width: 2px;
@@ -1872,7 +2230,6 @@ button.bar-list__row:focus-visible {
   flex: none;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
 }
 .metrics-cell--flush {
   padding: 16px 0 0;
@@ -1988,13 +2345,24 @@ button.bar-list__row:focus-visible {
   gap: 8px;
   min-width: 0;
 }
+/* The name opens the account overview. */
 .side__user {
   min-width: 0;
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
   color: var(--sq-foreground);
+  cursor: pointer;
+}
+.side__user:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 /* The site's PlanTag: the tier's name, capitalised, on its colour. */
 .side__plan {
@@ -2039,6 +2407,18 @@ button.bar-list__row:focus-visible {
 .side__section {
   padding-top: 8px;
 }
+/* A section's title, and the "+" that makes one more of what it lists. */
+.side__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  padding-right: 12px;
+}
+.side__head .btn--icon {
+  width: 24px;
+  height: 24px;
+}
 .side__heading {
   padding: 4px 20px;
 }
@@ -2049,54 +2429,46 @@ button.bar-list__row:focus-visible {
   content: "·";
   margin-right: 6px;
 }
-/* The rows of a list share three columns: logo, name, then the status dot
-   with the usage or the status word. The last one has the same least width in
-   every list, so applications, databases and Blob line up. */
+
+.logo {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+.logo--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius-sm);
+  color: var(--sq-text-muted);
+}
+
+/* The rows of a list share four columns: the status square, the logo, the
+   name, then the usage (or the status word when there are no numbers). The
+   first and last are `auto` because a row's own padding counts in them. */
 .side__list {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(7.5em, auto);
+  grid-template-columns: auto 16px minmax(0, 1fr) auto;
   column-gap: 8px;
   margin: 0;
   padding: 0 8px;
   list-style: none;
-}
-/* Too narrow for the usage: the name keeps the room, and the word is back. */
-@media (max-width: 279px) {
-  .side__list {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .side-row__usage {
-    display: none;
-  }
-  .side-row .side-row__word {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-  }
 }
 .side__note {
   padding: 2px 20px 4px;
   font-size: 12px;
   color: var(--sq-text-muted);
 }
-.side__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 2px 8px 0;
-  font-size: 11px;
-  color: var(--sq-text-muted);
-}
-.side__pager .btn--icon {
-  width: 24px;
-  height: 24px;
+/* Past 20 rows: the rest, on request. */
+.side__all {
+  margin: 2px 20px 0;
+  font-size: 12px;
 }
 
-/* A row: logo, name, then status and usage; actions take the right on hover. */
+/* A row: status square, logo, name, usage. The square leads and never
+   moves, so the status reads while the pointer is on the row. */
 .side-row {
-  position: relative;
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -2110,6 +2482,7 @@ button.bar-list__row:focus-visible {
 /* Text sits on one baseline, whatever its font and size; the logo centres. */
 .side-row__open {
   display: grid;
+  grid-row: 1;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: baseline;
@@ -2128,11 +2501,17 @@ button.bar-list__row:focus-visible {
 .side-row__open:focus-visible {
   outline-offset: -2px;
 }
-.side-row__open > :first-child {
+.side-row__open > .status,
+.side-row__open > .logo {
   align-self: center;
 }
-/* An icon in the logo column (the Blob row) is muted, like a fallback logo. */
+/* The Blob row has no status: an empty square keeps its icon in the logo
+   column, muted like a fallback logo. */
+.side-row__blank {
+  width: 8px;
+}
 .side-row__open > .icon {
+  align-self: center;
   color: var(--sq-text-muted);
 }
 .side-row__name {
@@ -2144,13 +2523,6 @@ button.bar-list__row:focus-visible {
 .side-row__name > .icon {
   align-self: center;
 }
-/* The dot centres on the word, and the word gives the row its baseline. */
-.side-row .status {
-  align-items: baseline;
-}
-.side-row .status__dot {
-  align-self: center;
-}
 .side-row__label {
   min-width: 0;
   overflow: hidden;
@@ -2160,29 +2532,25 @@ button.bar-list__row:focus-visible {
 .side-row__star {
   color: var(--sq-amber);
 }
-.side-row__usage {
+/* The last column, at the row's right edge: CPU and memory in mono, or the
+   status word in its colour (Offline, Checking, Starting). */
+.side-row__meta {
+  grid-column: 4;
+  justify-self: end;
   font-size: 11px;
-  color: var(--sq-text-muted);
-}
-.side-row__word {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
 }
-/* The Blob row's size, where the usage starts in the rows above (after the
-   6 px dot and its 6 px gap). */
-.side-row__size {
-  grid-column: 3;
-  padding-left: 12px;
-  font-size: 11px;
+.side-row__meta.mono {
   color: var(--sq-text-muted);
 }
+/* The actions come up over the end of the name, beside the usage, which
+   stays readable. They are opaque, so the name ends where they start. */
 .side-row__actions {
-  position: absolute;
-  inset: 0 4px 0 auto;
+  grid-row: 1;
+  grid-column: 3;
+  /* Its own height, so the row's focus ring shows above and below it. */
+  align-self: center;
+  justify-self: end;
   display: flex;
   align-items: center;
   padding-left: 8px;
@@ -2198,10 +2566,24 @@ button.bar-list__row:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
-.side-row:hover .side-row__meta,
-.side-row:focus-within .side-row__meta,
-.side-row:has([aria-expanded="true"]) .side-row__meta {
-  visibility: hidden;
+/* A sidebar at its default width has no room for the name, the actions and
+   the usage: there the actions take the usage's place. The square stays. */
+@media (max-width: 339px) {
+  .side-row__actions {
+    grid-column: 3 / -1;
+    margin-right: 4px;
+  }
+  .side-row:hover .side-row__meta,
+  .side-row:focus-within .side-row__meta,
+  .side-row:has([aria-expanded="true"]) .side-row__meta {
+    visibility: hidden;
+  }
+}
+/* Narrower still: the numbers go, the square and the word say the status. */
+@media (max-width: 239px) {
+  .side-row__meta.mono {
+    display: none;
+  }
 }
 .side-row__actions .btn--icon {
   width: 24px;
@@ -2210,20 +2592,6 @@ button.bar-list__row:focus-visible {
 .side-row__actions .btn--ghost:hover:not(:disabled),
 .side-row__actions .btn--ghost[aria-expanded="true"] {
   background: color-mix(in srgb, var(--sq-foreground) 10%, transparent);
-}
-
-.logo {
-  display: block;
-  flex: none;
-  object-fit: contain;
-}
-.logo--fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-sm);
-  color: var(--sq-text-muted);
 }
 
 .side__empty {
@@ -2333,6 +2701,199 @@ button.bar-list__row:focus-visible {
   padding: 16px 20px;
 }
 
+/* ---- "Needs you" and the account overview (views/sidebar.tsx, views/account.tsx) ---- */
+
+/* There only when something needs the user: favorites that stopped, a plan
+   about to end. An amber edge, as a warning alert has. */
+.needs {
+  border: 1px solid
+    color-mix(in oklab, var(--sq-warning-edge) 55%, var(--sq-background));
+  border-radius: var(--sq-radius);
+  background: color-mix(
+    in oklab,
+    var(--sq-warning-edge) var(--sq-tint),
+    var(--sq-background)
+  );
+  box-shadow: inset 2px 0 0 var(--sq-warning-edge);
+}
+.side > .needs {
+  margin: 0 12px 8px;
+}
+.needs__title {
+  padding: 8px 12px 2px;
+}
+.needs__title::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--sq-amber);
+}
+.needs__title > .mono {
+  letter-spacing: 0;
+  color: var(--sq-foreground);
+}
+.needs ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.needs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 6px 4px 12px;
+  font-size: 12px;
+}
+.needs li:where(:not(:first-child)) {
+  border-top: 1px solid var(--sq-border);
+}
+.needs__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--sq-foreground);
+}
+.needs__text {
+  flex: 1;
+  min-width: 0;
+  color: var(--sq-text-secondary);
+}
+.needs .btn {
+  height: 26px;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+/* The sidebar's empty and problem states, on the page's own column. */
+.page > .side__empty {
+  margin: 0;
+}
+/* A quiet line of the overview: nothing needs you; the platform's status. */
+.account__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius);
+  font-size: 12px;
+}
+.account__service ul {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sq-text-secondary);
+}
+.account__service li > .muted {
+  margin-left: 8px;
+}
+.account__service > .link-button {
+  margin-left: auto;
+}
+/* One square for each application or database, shaped as its status square
+   is: full runs, hollow is stopped, half is unknown. Each opens its panel. */
+.fleet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fleet__cell {
+  display: block;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: var(--tone-dot);
+  cursor: pointer;
+  forced-color-adjust: none;
+}
+.fleet__cell.status--red {
+  border: 2px solid var(--tone-dot);
+  background: none;
+}
+.fleet__cell.status--muted {
+  border: 1px solid var(--tone-dot);
+  background: linear-gradient(135deg, var(--tone-dot) 50%, transparent 50%);
+}
+.fleet__cell:hover {
+  outline: 1px solid var(--sq-foreground);
+  outline-offset: 1px;
+}
+/* The same shares in both tables, so their columns line up. */
+.account__table th:first-child {
+  width: 128px;
+}
+.account__table th:nth-child(2) {
+  width: 36%;
+}
+.account__table th:nth-child(3) {
+  width: 12%;
+}
+.account__table th:last-child {
+  width: 1%;
+}
+.account__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.account__name > .link-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--sq-foreground);
+}
+.account__ram {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.account__ram > .tiles {
+  flex: none;
+  width: 72px;
+}
+.account__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+/* A split editor: the meter goes first, then the CPU column; the status,
+   the name, the memory and the actions stay, without a sideways scroll. */
+@media (max-width: 760px) {
+  .account__ram > .tiles {
+    display: none;
+  }
+  .account__table :is(th, td) {
+    padding-inline: 10px;
+  }
+  .account__table th:nth-child(-n + 3) {
+    width: auto;
+  }
+}
+@media (max-width: 640px) {
+  .account__table :is(th, td):nth-child(3) {
+    display: none;
+  }
+}
+
 /* Sign-in: the code, one button, a short list of what VS Code gets. */
 .sign-in {
   display: flex;
@@ -2417,7 +2978,7 @@ button.bar-list__row:focus-visible {
   gap: 8px;
   padding: 12px 8px 12px 16px;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
 }
 .sign-in__code {
   display: flex;
@@ -2440,9 +3001,50 @@ button.bar-list__row:focus-visible {
 
 /* ---- Motion ---- */
 
-@keyframes sq-pulse {
+/* The three loops, all in steps: loading (the squares, and the skeleton
+   blocks waiting with them), in transition, a busy toast. */
+@keyframes sq-wave {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-70%);
+  }
+}
+@keyframes sq-wait {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
   50% {
-    opacity: 0.35;
+    opacity: 1;
+  }
+}
+@keyframes sq-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+@keyframes sq-march {
+  to {
+    background-position-x: 16px;
+  }
+}
+/* Once, on the way in. */
+@keyframes sq-tile {
+  from {
+    opacity: 0.3;
+    transform: scale(0.3);
+  }
+}
+@keyframes sq-toast {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
   }
 }
 @keyframes sq-enter {
@@ -2467,8 +3069,7 @@ button.bar-list__row:focus-visible {
   gap: 8px 16px;
 }
 .setting-row + .setting-row,
-.fresh + .setting-row,
-.alert + .setting-row {
+.fresh + .setting-row {
   padding-top: 16px;
   border-top: 1px solid var(--sq-border);
 }
@@ -2494,7 +3095,7 @@ button.bar-list__row:focus-visible {
   min-width: 0;
   padding: 2px 2px 2px 12px;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-muted);
 }
 .secret__value {
@@ -2511,7 +3112,17 @@ button.bar-list__row:focus-visible {
   user-select: all;
 }
 .secret__hint {
+  font-size: 12px;
   font-weight: 400;
+}
+/* The connection URL leading the overview: room for its labelled button. */
+.secret--lead {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+}
+.secret--lead .secret__value {
+  flex: 1 1 280px;
 }
 
 /* The password just reset: set apart until it's saved. */
@@ -2521,7 +3132,7 @@ button.bar-list__row:focus-visible {
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--sq-success-edge);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   background: var(--sq-tint);
   font-size: 13px;
 }
@@ -2532,19 +3143,121 @@ button.bar-list__row:focus-visible {
   gap: 6px;
   align-items: flex-start;
   font-size: 12px;
+  /* A long one wraps without leaving a word alone on the last line. */
+  text-wrap: pretty;
 }
 .role-hint > svg {
   flex: none;
   margin-top: 2px;
 }
 
-.blob-actions {
-  gap: 8px;
+/* A member's cell: the value, then a quiet line under it (joined, what the
+   role can do). */
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.blob-actions > .btn--primary,
-.blob-actions > .btn--secondary {
+.member__note {
+  font-size: 12px;
+  line-height: 16px;
+}
+.check-box {
+  display: block;
+  width: 16px;
+  height: 16px;
   margin: 0;
+  accent-color: var(--sq-primary);
 }
+/* High contrast: the button colour is the page's, a ticked box would vanish. */
+body[class*="vscode-high-contrast"] :is(.check input, .check-box) {
+  accent-color: var(--sq-foreground);
+}
+/* The native date picker's icon follows the scheme, not the theme's colours. */
+body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
+  input[type="date"] {
+  color-scheme: dark;
+}
+
+/* What can still be shared, to tick: a framed list that scrolls past ten. */
+.share-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 322px;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius-sm);
+}
+.share-list > .check {
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--sq-text-primary);
+}
+.share-list > .check:hover {
+  background: var(--sq-accent);
+}
+.share-list__name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A workspace's icon: white on its colour's two stops, as the site draws
+   it. The same in every theme: it is the owner's pick, not a status. */
+.ws-avatar,
+.swatch {
+  background: linear-gradient(
+    135deg,
+    oklch(0.62 0.16 var(--hue)),
+    oklch(0.48 0.17 calc(var(--hue) + 40))
+  );
+  color: #fff;
+}
+.ws-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.icon-picker:disabled {
+  opacity: 0.5;
+}
+/* The picked colour carries a check, not only a ring. */
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--sq-mark);
+  border-radius: var(--sq-radius-sm);
+  cursor: pointer;
+}
+.swatch:disabled {
+  cursor: default;
+}
+.swatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--sq-background),
+    0 0 0 3px var(--sq-foreground);
+}
+
 .blob-legend {
   display: flex;
   flex-wrap: wrap;
@@ -2627,10 +3340,6 @@ button.bar-list__row:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.blob-name__lock {
-  flex: none;
-  color: var(--sq-amber-text);
-}
 
 /* The listing is the drop target; a dashed blue edge while a file is over it. */
 .blob-drop {
@@ -2648,7 +3357,7 @@ button.bar-list__row:focus-visible {
   justify-content: center;
   gap: 8px;
   border: 1px dashed var(--sq-blue);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
   background: color-mix(in oklab, var(--sq-blue) 6%, transparent);
   font-size: 13px;
   font-weight: 500;
@@ -2664,7 +3373,7 @@ button.bar-list__row:focus-visible {
   margin: 0 12px;
   padding: 8px 4px 8px 10px;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius);
+  border-radius: var(--sq-radius-sm);
   font-size: 12px;
   color: var(--sq-text-secondary);
 }
@@ -2683,7 +3392,7 @@ button.bar-list__row:focus-visible {
 /* The last uploads, one line each. */
 .uploads {
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-lg);
+  border-radius: var(--sq-radius);
   background: var(--sq-card);
 }
 .uploads__head {
@@ -2744,16 +3453,14 @@ button.bar-list__row:focus-visible {
   height: 4px;
   overflow: hidden;
   border: 0;
-  border-radius: 9999px;
-  background: var(--sq-muted);
+  background: var(--sq-off);
   appearance: none;
 }
 .uploads__bar::-webkit-progress-bar {
-  background: var(--sq-muted);
+  background: var(--sq-off);
 }
 .uploads__bar::-webkit-progress-value {
-  border-radius: 9999px;
-  background: var(--sq-blue);
+  background: var(--sq-brand);
   transition: width var(--sq-duration) var(--sq-ease);
 }
 
@@ -2767,7 +3474,7 @@ button.bar-list__row:focus-visible {
   border: 0;
   border-left: 1px solid var(--sq-border);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-md);
+  box-shadow: var(--sq-shadow-lg);
   color: var(--sq-text-secondary);
 }
 .drawer[open] {
@@ -2811,16 +3518,6 @@ button.bar-list__row:focus-visible {
     transform: scale(0.95);
   }
 }
-@keyframes sq-shimmer {
-  to {
-    transform: translateX(350%);
-  }
-}
-@keyframes sq-grow {
-  from {
-    transform: scaleX(0);
-  }
-}
 @keyframes sq-reveal {
   from {
     clip-path: inset(0 100% 0 0);
@@ -2839,8 +3536,5 @@ button.bar-list__row:focus-visible {
     animation: none !important;
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion beats every component */
     transition: none !important;
-  }
-  .skeleton::after {
-    display: none;
   }
 }

@@ -1,10 +1,10 @@
 import { existsSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import * as vscode from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { ConfigFileKeys, ConfigFileParameter } from "@/types/config-file";
 import { AllowedExtensions } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { createDiagnostic } from "@/lib/utils/diagnostic";
 
 const notAllowedFolders = ["/node_modules", "/__pycache__", "/."];
@@ -36,6 +36,9 @@ export const MAIN = {
       return;
     }
 
+    // An application's own file (squarecloud:) has no folder on this disk.
+    if (document.uri.scheme !== "file") return;
+
     // Validate if the file exists, is a file, and is inside config file root path
     if (
       !stats?.isFile() ||
@@ -56,8 +59,12 @@ export const MAIN = {
      * This function maps all project files relative to the config file
      * and provides them as completion items.
      */
+    if (document.uri.scheme !== "file") return [];
     const configFilePath = dirname(document.uri.fsPath);
-    const files = vscode.workspace.findFiles(`**/*.{${AllowedExtensions}}`);
+    const files = vscode.workspace.findFiles(
+      `**/*.{${AllowedExtensions}}`,
+      "**/{node_modules,__pycache__}/**",
+    );
 
     return files.then((uris) =>
       uris

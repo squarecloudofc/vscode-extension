@@ -2,13 +2,14 @@ import type { VNode } from "preact";
 import { useCallback, useEffect, useState } from "preact/hooks";
 
 import {
-  Alert,
   Button,
   Dialog,
   EmptyState,
   IconButton,
   Input,
   Skeleton,
+  Toast,
+  Toasts,
 } from "../../components";
 import { Icon } from "../../components/icon";
 import { NAV_ICON } from "../../icons";
@@ -23,7 +24,7 @@ import {
 } from "../../lib/files";
 import { formatBytes, formatDateTime } from "../../lib/format";
 import { call, RpcError } from "../../rpc";
-import { Canceled, Failure, useTask } from "../shared/rpc";
+import { Canceled, Failure, TaskToast, useTask } from "../shared/rpc";
 
 // The Files tab: the app's tree, read a folder at a time as it opens. A
 // file opens in a normal VS Code editor on its `squarecloud:` URI, so
@@ -132,7 +133,8 @@ export function FilesTab() {
           ? t("app.files.uploadedOne", { COUNT: count })
           : t("app.files.uploaded", { COUNT: count }),
       );
-      if (dir !== "/" && !open.has(dir)) setOpen(new Set(open).add(dir));
+      // Folders toggled while the picker was open stay as they are.
+      if (dir !== "/") setOpen((now) => new Set(now).add(dir));
       load(dir);
     });
 
@@ -350,9 +352,6 @@ export function FilesTab() {
         </div>
       </header>
 
-      {large ? <Alert intent="info" title={t("app.files.tooLarge")} /> : null}
-      {action.error ? <Failure error={action.error} /> : null}
-
       {root?.error && !root.entries ? (
         <Failure error={root.error} onRetry={() => load("/")} />
       ) : root?.entries && !root.entries.length ? (
@@ -450,6 +449,18 @@ export function FilesTab() {
           {edit.error ? <Failure error={edit.error} /> : null}
         </div>
       </Dialog>
+      <Toasts>
+        <TaskToast task={action} />
+        {large ? (
+          <Toast
+            dismiss={{
+              label: t("panel.dismiss"),
+              onClick: () => setLarge(false),
+            }}
+            title={t("app.files.tooLarge")}
+          />
+        ) : null}
+      </Toasts>
     </section>
   );
 }

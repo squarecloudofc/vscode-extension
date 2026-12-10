@@ -1,9 +1,9 @@
 import type { Snapshot, SquareCloudAPI } from "@squarecloud/api";
 import { join } from "node:path";
 import { window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import { saveSnapshot } from "@/commands/applications/tools/snapshot";
+import { t } from "@/lib/l10n";
 import { describeCode } from "@/lib/utils/errors";
 
 import type { Handlers } from "./panel-manager";
@@ -22,11 +22,14 @@ export type SnapshotRow = Pick<
   "name" | "size" | "modified" | "version_id" | "runtime" | "origin"
 >;
 
+/** One field of what a webview sent, which may be anything: check its type. */
+export const field = (params: unknown, key: string): unknown =>
+  typeof params === "object" && params !== null
+    ? (params as Record<string, unknown>)[key]
+    : undefined;
+
 const text = (params: unknown, key: string): string | undefined => {
-  const value =
-    typeof params === "object" && params !== null
-      ? (params as Record<string, unknown>)[key]
-      : undefined;
+  const value = field(params, key);
   return typeof value === "string" && value ? value : undefined;
 };
 

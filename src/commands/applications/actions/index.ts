@@ -1,6 +1,6 @@
 import { ProgressLocation, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
+import { t } from "@/lib/l10n";
 import { isInformational } from "@/lib/utils/errors";
 import { ApplicationCommand } from "@/structures/application/command";
 

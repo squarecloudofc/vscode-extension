@@ -15,12 +15,13 @@
 </p>
 
 <p align="center">
-  <img alt="An application panel in VS Code: the header with start, restart and stop, the tabs, live CPU, RAM, network and storage, the application's details and its latest logs." src="resources/readme/overview.png" width="900">
+  <img alt="An application panel in VS Code: the header with Restart, Stop and Open site, the tabs, live CPU, RAM, network and storage, the application's details and its latest logs." src="resources/readme/overview.png" width="900">
 </p>
 
 ## What it does
 
-- **A sidebar for your whole account.** Applications and databases with their live status, your Blob storage, a workspace picker, favorites and the platform's status.
+- **A sidebar for your whole account.** Applications and databases with their live status, what needs you at the top, your Blob storage, a workspace picker, favorites and the platform's status.
+- **An account overview.** Your plan's RAM, every application and database with its status, CPU and memory, and what needs you, in one editor tab.
 - **A panel for each resource.** An application, a database, a workspace or your Blob storage opens in an editor tab with everything you'd do on the website: metrics, logs, deploys, variables, files, snapshots, network and settings.
 - **Your application's files in VS Code.** Open them in regular editors, and saving writes them back.
 - **Upload and commit** a project folder, with the same ignore rules as the Square Cloud CLI.
@@ -33,7 +34,7 @@
 2. Click **Connect account**. VS Code shows an 8-character code and opens the approval page in your browser: paste the code there and approve.
 3. Your applications and databases show up in the sidebar. Click one to open its panel.
 
-`Square Cloud: Get started` opens a ten-step walkthrough on the Welcome page with a button for each step.
+`Square Cloud: Get started` opens a six-step walkthrough on the Welcome page with a button for each step.
 
 ## Sign-in and permissions
 
@@ -47,11 +48,11 @@ The authorization asks for these permissions:
 
 | What VS Code can do | Scopes |
 |---|---|
-| See your account, applications and databases | `account:read`, `apps:read`, `databases:read`, `snapshots:read`, `envs:read` |
-| Start, stop, deploy and configure them when you ask | `apps:control`, `apps:write`, `apps:deploy`, `snapshots:write`, `databases:write`, `databases:credentials`, `envs:write` |
-| Read and edit application files and Blob objects | `files:read`, `files:write`, `blob:read`, `blob:write` |
+| See your account, applications and databases | `account:read`, `apps:read`, `databases:read`, `snapshots:read` |
+| Start, stop, deploy and configure them when you ask | `apps:control`, `apps:write`, `apps:deploy`, `snapshots:write`, `databases:write`, `databases:credentials` |
+| Read and edit app files, variables and Blob objects | `files:read`, `files:write`, `envs:read`, `envs:write`, `blob:read`, `blob:write` |
 | Create workspaces and invite people to them | `workspaces:manage` |
-| Let agent mode use Square Cloud tools | `mcp` |
+| Let agent mode use Square Cloud tools for you | `mcp` |
 
 **Connected with 5.x?** That authorization doesn't cover files, Blob or agent mode. The Files tab offers **Reconnect**, the sidebar offers it for agent mode, and Blob shows up once you reconnect. Everything else keeps working.
 
@@ -60,29 +61,40 @@ The authorization asks for these permissions:
 ## The sidebar
 
 <p align="center">
-  <img alt="The Square Cloud sidebar: the account with its plan and RAM, the workspace picker, a filter, applications with their status and usage, databases, Blob storage and the platform status." src="resources/readme/sidebar.png" width="320">
+  <img alt="The Square Cloud sidebar: the account with its plan and RAM, Needs you with an offline application and a plan about to end, the workspace picker, a filter, applications with their status and usage, databases, Blob storage and the platform status." src="resources/readme/sidebar.png" width="320">
 </p>
 
-- **Account:** your plan and the RAM in use.
+- **Account:** your plan and the RAM in use. Click it to open the account overview.
+- **Needs you:** what's waiting for you, each with its next step: a favorite application that's offline, or a plan that ends within 3 days. The activity bar's badge counts the same items. With nothing waiting, it isn't there.
 - **Workspace picker:** your own applications, or a workspace's. The menu also copies your invite code and opens the workspace's panel.
-- **Applications and databases:** a status dot (Online, Offline, or amber while a start, stop or restart is on its way), CPU and RAM. Hover over a row to start, stop or restart it, click it to open its panel, and use ⋯ for the rest. Favorites stay at the top, a filter finds an application or database by name or ID, and long lists page 10 at a time.
+- **Applications and databases:** a status square (green for Online, a red outline for Offline, amber while a start, stop or restart is on its way), CPU and RAM. Hover over a row to start, stop or restart it, click it to open its panel, and use ⋯ for the rest: logs, variables, commit, copy the ID, favorites, open in the dashboard, delete. Favorites stay at the top, a filter finds an application or database by name or ID, and a list longer than 20 has **Show all**.
 - **Blob:** your storage use and object count, with a link to its panel.
-- **Status:** the platform's status and any incidents or maintenance at the bottom, and a status bar item with your applications online.
+- **Status:** the platform's status and any incidents or maintenance at the bottom. The status bar shows your applications online, such as `8/12 online`, and how many need you; click it for the account overview.
 
 The toolbar refreshes, uploads a new application and, under ⋯, creates a database or a workspace.
 
+## Account overview
+
+<p align="center">
+  <img alt="The account overview: Needs you, the plan's RAM, applications and databases online, Blob storage, and every application and database with its status, CPU and memory." src="resources/readme/account.png" width="900">
+</p>
+
+`Square Cloud: Open account overview`, the account's name in the sidebar or the status bar item opens the whole account in an editor tab: what needs you, the RAM your plan has in use, how many applications and databases are online, your Blob storage, and a table of every application and database with its status, CPU and memory. Start, restart or stop from a row, or click it to open its panel.
+
 ## Application panel
+
+The header has the application's status and its next action: **Start** when it's stopped, **Restart** and **Stop** when it's running, and **Open site** for a website. Its ⋯ menu commits files, copies the ID, opens the dashboard, refreshes, and deletes the application. On a narrow editor, the tabs that don't fit fold into **More**.
 
 | Tab | What you can do |
 |---|---|
 | **Overview** | Live CPU, RAM, network and storage, the application's details, its latest logs, and start, restart and stop. |
+| **Logs** | The latest lines, then new ones as they arrive. Search, show errors only, pause, clear the view, reload or download, and jump back to the latest line after scrolling up. |
 | **Metrics** | CPU, RAM, network, disk and storage charts for the last 24 hours, or 7 days on Pro and Enterprise from 512 MB. |
-| **Logs** | The latest lines, then new ones as they arrive. Search, pause, clear the view, reload or download. |
-| **Deploys** | Link a GitHub repository and branch so every push deploys, or set a deploy webhook. The deploy history. |
 | **Variables** | Environment variables with hidden values: reveal, add, edit, delete, paste a whole `.env` or import one from a file. |
 | **Files** | Browse, open, create, rename, upload and delete files. **Open as folder** adds the application to your workspace. |
+| **Deploys** | Link a GitHub repository and branch so every push deploys, or set a deploy webhook. The deploy history. |
 | **Snapshots** | Create, download as a `.zip` or restore a snapshot, and follow a restore step by step. |
-| **Network** | For websites: traffic analytics with filters, domains and DNS records, access logs, errors, performance and cache purge. |
+| **Network** | Outbound connections for every application: the hosts it connected to in the last 15 minutes. For websites, also traffic analytics with filters, domains and DNS records (what public DNS holds today, and which records are optional), access logs, errors, performance and cache purge. |
 | **Settings** | Commit files or a folder, and delete the application (a recovery snapshot is taken first). |
 
 <p align="center">
@@ -90,7 +102,7 @@ The toolbar refreshes, uploads a new application and, under ⋯, creates a datab
 </p>
 
 <p align="center">
-  <img alt="The Logs tab: a console with timestamps, colors, search, pause and download." src="resources/readme/logs.png" width="900">
+  <img alt="The Logs tab: a console with timestamps and colors, and a toolbar with search, errors only, pause, reload, clear and download." src="resources/readme/logs.png" width="900">
 </p>
 
 <p align="center">
@@ -110,19 +122,19 @@ The Files tab and **Open as folder** use a file system of their own (`squareclou
 ## Databases, workspaces and Blob
 
 <p align="center">
-  <img alt="A database panel: live usage, the connection details with copy buttons, password reset and the TLS certificate." src="resources/readme/database.png" width="900">
+  <img alt="A database panel: the connection URL with its copy button, live usage, the connection details, password reset and the TLS certificate." src="resources/readme/database.png" width="900">
 </p>
 
-- **Database panel:** live usage, start and stop, the connection details and URL, the TLS certificate (download or reset), a new password, metrics, snapshots, the name and memory, and delete. `Square Cloud: Create database` creates a MongoDB, MySQL, PostgreSQL or Redis database and copies its connection URL once.
-- **Workspace panel:** members and their roles, adding a member with their invite code, the shared applications, and leaving or deleting the workspace.
-- **Blob panel:** browse by folder, upload as public or private with a picker or by dragging files in, copy a public link or a temporary one, delete, and see your storage use.
+- **Database panel:** the connection URL first, live usage, start and stop, the connection details, the TLS certificate (download or reset), a new password, metrics, snapshots, the name and memory, and delete. A database shared with you in a workspace shows what your role includes. `Square Cloud: Create database` asks for the name, the engine (MongoDB, MySQL, PostgreSQL or Redis), the memory and the version in four steps you can go back through, and copies the connection URL once.
+- **Workspace panel:** members with their role, an optional date their access ends and their email alerts, adding a member with their invite code, the shared applications and databases (share several at once), the workspace's name, icon and color, and leaving or deleting the workspace.
+- **Blob panel:** browse by folder, upload as public or private with a picker or by dragging files in, copy a public link or a temporary one, delete, and see your storage use against your plan's limit and today's downloads against your daily limit.
 
 <p align="center">
-  <img alt="The Blob panel: storage use, folders and files with their size and visibility." src="resources/readme/blob.png" width="900">
+  <img alt="The Blob panel: storage use, today's downloads against the daily limit, folders and files with their size and visibility." src="resources/readme/blob.png" width="900">
 </p>
 
 <p align="center">
-  <img alt="A workspace panel: the members with their roles, and the shared applications." src="resources/readme/workspace.png" width="900">
+  <img alt="A workspace panel: the members with their role, access deadline and email alerts, and the form to add a member." src="resources/readme/workspace.png" width="900">
 </p>
 
 ## Agent mode
@@ -138,7 +150,7 @@ With an account connected, the extension adds the [Square Cloud MCP server](http
 3. Confirm, and the folder is zipped (up to 100 MB) without what the ignore rules leave out, then sent. You can cancel at any point.
 4. The new application's panel opens.
 
-**Commit** (the ⋯ menu, the palette or the Settings tab) sends files or a folder to an application you already have, keeping its ID, address and settings, and can restart it afterwards.
+**Commit** (the ⋯ menu of a sidebar row or of the panel's header, the palette or the Settings tab) sends files or a folder to an application you already have, keeping its ID, address and settings, and can restart it afterwards.
 
 **Ignore rules.** `node_modules`, `.git`, `.github`, `.vscode` and the lockfiles `package-lock.json`, `pnpm-lock.yaml` and `yarn.lock` are left out by default. A `squarecloud.ignore` file at the folder's root adds rules with the `.gitignore` syntax, and a `!` rule brings a default back. `.gitignore` itself is not read: it often lists what the application needs, like `.env`. The Square Cloud CLI reads the same file the same way.
 
@@ -158,12 +170,13 @@ Every command is under **Square Cloud:** in the command palette. The ones that e
 | Connect account / Disconnect account | Sign in or out. |
 | Get started | Opens the walkthrough. |
 | Upload new application | Creates an application from a folder. |
+| Open account overview | The whole account in an editor tab. |
 | Refresh | Reloads the account now. |
 | Start, Stop, Restart application... | Lifecycle. |
 | Open application logs... / Follow application logs live... / Open application metrics... | Open the panel on that tab. |
 | Commit files to application... | Sends files or a folder. |
 | Download application snapshot... / Restore application snapshot... | Saves a new snapshot as a `.zip`, or opens the Snapshots tab. |
-| Edit application environment variables... | Adds, edits or removes variables from a quick pick. |
+| Edit application environment variables... | Opens the panel on the Variables tab. |
 | Link application to a GitHub repository... / Unlink application from its GitHub repository... | GitHub deploys. |
 | Open website access logs... / errors... / performance... / Clear website cache... | The Network tab of a website. |
 | Copy application ID... / Open application in the dashboard... / Delete application... | |
@@ -181,7 +194,7 @@ Every command is under **Square Cloud:** in the command palette. The ones that e
 
 ## Languages
 
-English, Português (Brasil), Español, Deutsch, Français, Italiano, 日本語 and 简体中文, the languages of the Square Cloud website. VS Code picks one from its display language, and links to the website and the docs open in the same language.
+English, Português (Brasil), Español, Deutsch, Français, Italiano, 日本語 and 简体中文, the languages of the Square Cloud website. VS Code picks one from its display language, and links to the docs open in the same language.
 
 ## Requirements
 

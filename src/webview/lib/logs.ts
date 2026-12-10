@@ -37,6 +37,22 @@ export function mergeLogs<T>(
   return [...buffer, ...incoming];
 }
 
+/**
+ * A history read and what is on screen, whichever is ahead: the screen when
+ * the stream is live, the history when it isn't (Reload with the stream
+ * off). The order that finds the overlap wins; with none, history first.
+ */
+export function mergeHistory<T>(
+  history: readonly T[],
+  screen: readonly T[],
+  text: (line: T) => string,
+): T[] {
+  const behind = mergeLogs(history, screen, text);
+  if (behind.length < history.length + screen.length) return behind;
+  const ahead = mergeLogs(screen, history, text);
+  return ahead.length < behind.length ? ahead : behind;
+}
+
 /** The newest `max` lines. */
 export const capLines = <T>(lines: T[], max: number): T[] =>
   lines.length > max ? lines.slice(-max) : lines;

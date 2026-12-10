@@ -1,5 +1,6 @@
 import { type MessageItem, window } from "vscode";
-import { t } from "vscode-ext-localisation";
+
+import { t } from "@/lib/l10n";
 
 type ConfirmItem = MessageItem & { id: "yes" | "no" };
 

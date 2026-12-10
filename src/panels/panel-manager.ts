@@ -2,6 +2,7 @@ import { type SquareCloudAPI, SquareCloudAPIError } from "@squarecloud/api";
 import { SquareCloudBlobError } from "@squarecloud/blob";
 import {
   type Disposable,
+  env,
   Uri,
   ViewColumn,
   type Webview,
@@ -9,9 +10,9 @@ import {
   window,
   workspace,
 } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { SquareCloudExtension } from "@/managers/extension";
+import { t } from "@/lib/l10n";
 import { describeError, isApiError } from "@/lib/utils/errors";
 import { FILES_SCHEME } from "@/webview/lib/files";
 import {
@@ -26,10 +27,12 @@ import {
   type ViewName,
 } from "@/webview/protocol";
 
+import { ACCOUNT_STRINGS, accountPanel } from "./account";
 import { APP_STRINGS, appPanel, stopAllStreams } from "./app";
 import { BLOB_STRINGS, blobPanel } from "./blob";
 import { DATABASE_STRINGS, databasePanel } from "./database";
 import { renderShell, shellOptions } from "./html";
+import { field } from "./resource";
 import { WORKSPACE_STRINGS, workspacePanel } from "./workspace";
 
 /** A view's RPC methods, called by `call(method, params)` in the webview. */
@@ -38,7 +41,6 @@ export type Handlers = Record<string, (params: unknown) => Promise<unknown>>;
 /** What a panel's handlers get: the resource it shows and a way to talk. */
 export type PanelContext = {
   extension: SquareCloudExtension;
-  kind: ResourceKind;
   id: string;
   panel: WebviewPanel;
   /** Sends state, merged shallowly into the view's. Held until it's ready. */
@@ -62,6 +64,7 @@ const PANELS: Record<
   database: { handlers: databasePanel, strings: DATABASE_STRINGS },
   workspace: { handlers: workspacePanel, strings: WORKSPACE_STRINGS },
   blob: { handlers: blobPanel, strings: BLOB_STRINGS },
+  account: { handlers: accountPanel, strings: ACCOUNT_STRINGS },
 };
 
 const viewType = (kind: ResourceKind) => `squarecloud.${kind}`;
@@ -141,8 +144,9 @@ export function bindWebview(
 }
 
 /**
- * One editor panel per resource (app, database, workspace, Blob), reused
- * when it's already open and restored after a reload.
+ * One editor panel per resource (app, database, workspace, Blob, the
+ * account's overview), reused when it's already open and restored after a
+ * reload.
  */
 export class PanelManager implements Disposable {
   private readonly open = new Map<
@@ -187,30 +191,48 @@ export class PanelManager implements Disposable {
       id,
       ViewColumn.Active,
       // Logs and live stats keep running in a background tab.
-      { ...shellOptions(), retainContextWhenHidden: true },
+      {
+        ...shellOptions(this.extension.context.extensionUri),
+        retainContextWhenHidden: true,
+      },
     );
     this.attach(panel, kind, { id, tab });
   }
 
   private attach(panel: WebviewPanel, kind: ResourceKind, init: PanelInit) {
     const key = `${kind}:${init.id}`;
-    const resources = Uri.joinPath(
-      this.extension.context.extensionUri,
-      "resources",
-    );
-    panel.webview.options = shellOptions();
+    const existing = this.open.get(key);
+    if (existing) {
+      // A tab restored only now, for a resource opened again meanwhile.
+      panel.dispose();
+      existing.panel.reveal();
+      return;
+    }
+    const { extensionUri } = this.extension.context;
+    const resources = Uri.joinPath(extensionUri, "resources");
+    panel.webview.options = shellOptions(extensionUri);
+    // The icon its section has in the sidebar, so open tabs tell each other
+    // apart; the account's overview keeps the mark.
+    const icon = kind === "account" ? "squarecloud.svg" : `panel-${kind}.svg`;
     panel.iconPath = {
-      light: Uri.joinPath(resources, "light", "squarecloud.svg"),
-      dark: Uri.joinPath(resources, "dark", "squarecloud.svg"),
+      light: Uri.joinPath(resources, "light", icon),
+      dark: Uri.joinPath(resources, "dark", icon),
     };
 
     const handlers: Handlers = {};
     const binding = bindWebview(panel.webview, kind, handlers);
     Object.assign(
       handlers,
+      {
+        /** Copies what the webview shows. */
+        copy: async (params: unknown) => {
+          const text = field(params, "text");
+          if (typeof text === "string") await env.clipboard.writeText(text);
+        },
+        reconnect: () => this.extension.views.sidebar.signIn(),
+      },
       PANELS[kind].handlers({
         extension: this.extension,
-        kind,
         id: init.id,
         panel,
         post: binding.post,
@@ -226,6 +248,7 @@ export class PanelManager implements Disposable {
       // The page keeps its tab across this: it's persisted in the webview.
       panel.webview.html = renderShell(
         panel.webview,
+        extensionUri,
         kind,
         Object.fromEntries(PANELS[kind].strings.map((key) => [key, t(key)])),
         init,

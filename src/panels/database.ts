@@ -1,29 +1,29 @@
 import { env, Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { DatabaseInfo, DatabaseStatus } from "@/webview/protocol";
 import { writeCertificate } from "@/commands/databases";
+import { t } from "@/lib/l10n";
 import {
   connection,
   isDatabaseName,
   memoryProblem,
   minRam,
 } from "@/webview/lib/database";
+import { sharedId } from "@/webview/lib/workspace";
 
 import type { Handlers, PanelContext } from "./panel-manager";
 import { PANEL_STRINGS } from "./app/strings";
-import { resourceHandlers } from "./resource";
-
-const field = (params: unknown, key: string): unknown =>
-  typeof params === "object" && params !== null
-    ? (params as Record<string, unknown>)[key]
-    : undefined;
+import { field, resourceHandlers } from "./resource";
 
 /**
  * The database panel's host side. Besides `info`, `status` and the
  * lifecycle, it shares `metrics` and `snapshots*` with the app panel
  * (src/panels/resource.ts). A password just reset stays here, never logged
  * and never sent until the user reveals or copies it (`secret`).
+ *
+ * A member opens a workspace's database as `<databaseId>-<workspaceId>`:
+ * every call takes that id and the API holds each to the member's role,
+ * which `info` reports so the panel offers only what the role reaches.
  */
 export function databasePanel({
   extension,
@@ -32,7 +32,15 @@ export function databasePanel({
   post,
   client,
 }: PanelContext): Handlers {
-  panel.title = extension.store.value.databases.get(id)?.name ?? id;
+  // Its address, its certificate's file names and the owner's own routes
+  // (rename, memory, delete) take the database's id alone.
+  const { id: plain, workspace: workspaceId } = sharedId(id);
+  const listed = () =>
+    extension.store.value.workspaces.find((w) => w.id === workspaceId);
+  panel.title =
+    extension.store.value.databases.get(plain)?.name ??
+    listed()?.databases?.find((db) => db.id === plain)?.name ??
+    plain;
 
   let info: DatabaseInfo | undefined;
   let fresh: string | undefined;
@@ -55,8 +63,19 @@ export function databasePanel({
     ...resourceHandlers(id, client, (api) => api.databases),
 
     info: async (): Promise<DatabaseInfo> => {
-      const db = await (await client()).databases.get(id);
+      const api = await client();
+      const db = await api.databases.get(id);
       const { user } = extension.store.value;
+      // A panel restored before the first refresh has no user yet: the
+      // stored account tells who this is (a pasted key has none).
+      const me =
+        user?.id ??
+        (await extension.config.apiKey.getAccount().catch(() => undefined))?.id;
+      const foreign = workspaceId !== undefined && db.owner !== me;
+      const workspace = foreign
+        ? (listed() ??
+          (await api.workspaces.get(workspaceId).catch(() => undefined)))
+        : undefined;
       panel.title = db.name;
       info = {
         id,
@@ -66,12 +85,23 @@ export function databasePanel({
         port: db.port,
         cluster: db.cluster,
         createdAt: db.created_at,
-        ...connection(db.type, id, db.port),
-        // A database is always its owner's: the plan alone decides.
+        ...connection(db.type, plain, db.port),
+        // Your own: your plan decides. Someone else's has its owner's plan,
+        // unknown here: the answer tells (a 24-hour one).
         week:
-          user && !/^(pro|enterprise)-/.test(user.plan.name) ? "plan" : "on",
+          !foreign && user && !/^(pro|enterprise)-/.test(user.plan.name)
+            ? "plan"
+            : "on",
         ramMin: minRam(db.type),
-        ramMax: user ? user.plan.memory.available + db.ram : null,
+        ramMax: !foreign && user ? user.plan.memory.available + db.ram : null,
+        // A role that can't be read counts as the least one.
+        shared: foreign
+          ? {
+              workspace: workspace?.name ?? workspaceId,
+              role:
+                workspace?.members.find((m) => m.id === me)?.group ?? "view",
+            }
+          : undefined,
       };
       return info;
     },
@@ -110,14 +140,6 @@ export function databasePanel({
       }
     },
 
-    /** Copies what the webview shows (the ID, the host, the URL without the password). */
-    copy: async (params) => {
-      const text = field(params, "text");
-      if (typeof text === "string") await env.clipboard.writeText(text);
-    },
-
-    reconnect: () => extension.views.sidebar.signIn(),
-
     /** The TLS certificate into a folder the user picks; what went where, or null. */
     certificate: async () => {
       const [folder] =
@@ -130,7 +152,7 @@ export function databasePanel({
       if (!folder) return null;
       const files = await writeCertificate(
         folder.fsPath,
-        id,
+        plain,
         await (await client()).databases.certificate(id),
       );
       savedTo = folder.fsPath;
@@ -165,7 +187,8 @@ export function databasePanel({
       if (!fresh || !info) return null;
       const value =
         field(params, "what") === "url"
-          ? connection(info.type, id, info.port, encodeURIComponent(fresh)).url
+          ? connection(info.type, plain, info.port, encodeURIComponent(fresh))
+              .url
           : fresh;
       if (mode !== "copy") return value;
       await env.clipboard.writeText(value);
@@ -176,7 +199,7 @@ export function databasePanel({
       const name = field(params, "name");
       if (typeof name !== "string" || !isDatabaseName(name.trim()))
         throw new Error(t("database.panel.nameInvalid"));
-      await (await client()).databases.update(id, { name: name.trim() });
+      await (await client()).databases.update(plain, { name: name.trim() });
       panel.title = name.trim();
       refreshList();
     },
@@ -189,13 +212,15 @@ export function databasePanel({
         memoryProblem(ram, info.ramMin, info.ramMax)
       )
         throw new Error(t("database.panel.memoryInvalid"));
-      await (await client()).databases.update(id, { ram: Number(ram.trim()) });
+      await (await client()).databases.update(plain, {
+        ram: Number(ram.trim()),
+      });
       refreshList();
     },
 
     /** Deletes it, then the panel closes. */
     delete: async () => {
-      await (await client()).databases.delete(id);
+      await (await client()).databases.delete(plain);
       refreshList();
       // After this answer is sent.
       setTimeout(() => panel.dispose(), 0);
@@ -247,6 +272,7 @@ export const DATABASE_STRINGS = [
   "database.panel.deleteBody",
   "database.panel.deleteConfirm",
   "database.panel.engine",
+  "database.panel.held",
   "database.panel.hide",
   "database.panel.host",
   "database.panel.loadError",
@@ -254,13 +280,16 @@ export const DATABASE_STRINGS = [
   "database.panel.memoryBody",
   "database.panel.memoryHigh",
   "database.panel.memoryInteger",
+  "database.panel.memoryLive",
   "database.panel.memoryLow",
   "database.panel.memoryRange",
+  "database.panel.memoryRestart",
   "database.panel.name",
   "database.panel.nameBody",
   "database.panel.nameInvalid",
   "database.panel.newPassword",
   "database.panel.newPasswordBody",
+  "database.panel.noData",
   "database.panel.passwordAck",
   "database.panel.passwordBody",
   "database.panel.passwordReset",
@@ -274,6 +303,8 @@ export const DATABASE_STRINGS = [
   "database.panel.stopStarting",
   "database.panel.restoring",
   "database.panel.reveal",
+  "database.panel.sharedIn",
+  "database.panel.tls",
   "database.panel.url",
   "database.panel.user",
   "panel.metrics.cpu",
@@ -286,4 +317,9 @@ export const DATABASE_STRINGS = [
   "panel.tab.settings",
   "panel.tab.snapshots",
   "panel.tabs",
+  "workspace.panel.roles.admin",
+  "workspace.panel.roles.maintain",
+  "workspace.panel.roles.manager",
+  "workspace.panel.roles.owner",
+  "workspace.panel.roles.view",
 ];

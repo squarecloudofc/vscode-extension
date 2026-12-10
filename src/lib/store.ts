@@ -8,7 +8,6 @@ import type {
   Workspace,
 } from "@squarecloud/api";
 import type { Disposable } from "vscode";
-import { atom } from "xoid";
 
 import type { ProblemKind } from "@/lib/utils/errors";
 
@@ -44,121 +43,80 @@ export interface ExtensionStore {
   lastUpdated?: number;
 }
 
-export interface ExtensionStoreActions {
-  setApplications(applications: AppSummary[]): void;
-  setStatuses(statuses: AppStatus[]): void;
-  setStatus(status: AppStatus): void;
-  setFavorited(applicationsId: string[]): void;
-  toggleFavorite(applicationId: string, value?: boolean): void;
+let state: ExtensionStore = {
+  applications: new Map(),
+  statuses: new Map(),
+  favorited: new Set(),
+  workspaces: [],
+  databases: new Map(),
+  databaseStatuses: new Map(),
+  appsLoaded: false,
+};
+const listeners = new Set<(state: ExtensionStore) => void>();
 
-  setWorkspaces(workspaces: Workspace[]): void;
-  setDatabases(databases: DatabaseSummary[]): void;
-  setDatabaseStatuses(statuses: StatusListItem[]): void;
-  setServiceStatus(status?: ServiceStatus): void;
-
-  getStatus(applicationId: string): AppStatus | undefined;
-  isFavorited(applicationId: string): boolean;
-
-  setUser(user?: User): void;
-  setAppsLoaded(value: boolean): void;
-  setProblem(problem?: Problem): void;
-  setLastUpdated(at?: number): void;
+/**
+ * Every write replaces the slice it touches (a new Map, Set or array), since
+ * `selectAndSubscribe` compares slices with `===`.
+ */
+function update(patch: Partial<ExtensionStore>): void {
+  state = { ...state, ...patch };
+  for (const listener of listeners) listener(state);
 }
 
-export const $extensionStore = atom<ExtensionStore, ExtensionStoreActions>(
-  {
-    applications: new Map(),
-    statuses: new Map(),
-    favorited: new Set(),
-    workspaces: [],
-    databases: new Map(),
-    databaseStatuses: new Map(),
-    serviceStatus: undefined,
-    user: undefined,
-    appsLoaded: false,
-  },
-  (atom) => ({
-    setApplications: (applications) => {
-      const map = new Map(applications.map((app) => [app.id, app]));
+const byId = <T extends { id: string }>(items: T[]) =>
+  new Map(items.map((item) => [item.id, item]));
 
-      atom.update((value) => ({ ...value, applications: map }));
-    },
-    setStatus: (status) => {
-      // Build a new Map so the reference changes — `selectAndSubscribe`
-      // compares slices with `===`, and mutating in place left the reference
-      // stable, which meant tree views never refreshed on status updates.
-      const map = new Map(atom.value.statuses);
-      map.set(status.id, status);
-      atom.update((value) => ({ ...value, statuses: map }));
-    },
-    setStatuses: (statuses) => {
+export const $extensionStore = {
+  get value(): ExtensionStore {
+    return state;
+  },
+  actions: {
+    setApplications: (applications: AppSummary[]) =>
+      update({ applications: byId(applications) }),
+    setStatus: (status: AppStatus) =>
+      update({ statuses: new Map(state.statuses).set(status.id, status) }),
+    setStatuses: (statuses: AppStatus[]) => {
       // The list carries running, CPU and RAM only. An opened row's full
       // status (uptime, storage, network) survives the poll while the app
       // keeps running; the poll then re-reads opened rows, which catches a
       // restart made somewhere else.
-      const previous = atom.value.statuses;
-      const map = new Map(
-        statuses.map((status) => {
-          const full = previous.get(status.id);
-          const kept = full?.running && status.running;
-          return [status.id, kept ? { ...full, ...status } : status];
-        }),
-      );
-
-      atom.update((value) => ({ ...value, statuses: map }));
+      const previous = state.statuses;
+      update({
+        statuses: byId(
+          statuses.map((status) => {
+            const full = previous.get(status.id);
+            return full?.running && status.running
+              ? { ...full, ...status }
+              : status;
+          }),
+        ),
+      });
     },
 
-    setFavorited: (applicationsId) => {
-      atom.update((value) => ({
-        ...value,
-        favorited: new Set(applicationsId),
-      }));
-    },
-    toggleFavorite: (applicationId, value) => {
-      // Clone the Set so selectAndSubscribe sees a new reference.
-      const favorited = new Set(atom.value.favorited);
-      const isFavorited = favorited.has(applicationId);
-      const toFavorite = value !== undefined ? value : !isFavorited;
+    setFavorited: (ids: string[]) => update({ favorited: new Set(ids) }),
+    toggleFavorite: (applicationId: string, value?: boolean) => {
+      const favorited = new Set(state.favorited);
+      const toFavorite = value ?? !favorited.has(applicationId);
       favorited[toFavorite ? "add" : "delete"](applicationId);
-      atom.update((value) => ({ ...value, favorited }));
+      update({ favorited });
     },
 
-    setWorkspaces: (workspaces) => {
-      atom.update((value) => ({ ...value, workspaces }));
-    },
-    setDatabases: (databases) => {
-      const map = new Map(databases.map((db) => [db.id, db]));
-      atom.update((value) => ({ ...value, databases: map }));
-    },
-    setDatabaseStatuses: (statuses) => {
-      const map = new Map(statuses.map((status) => [status.id, status]));
-      atom.update((value) => ({ ...value, databaseStatuses: map }));
-    },
-    setServiceStatus: (status) => {
-      atom.update((value) => ({ ...value, serviceStatus: status }));
-    },
+    setWorkspaces: (workspaces: Workspace[]) => update({ workspaces }),
+    setDatabases: (databases: DatabaseSummary[]) =>
+      update({ databases: byId(databases) }),
+    setDatabaseStatuses: (statuses: StatusListItem[]) =>
+      update({ databaseStatuses: byId(statuses) }),
+    setServiceStatus: (serviceStatus?: ServiceStatus) =>
+      update({ serviceStatus }),
 
-    getStatus: (applicationId) => {
-      return atom.value.statuses.get(applicationId);
-    },
-    isFavorited: (applicationId) => {
-      return atom.value.favorited.has(applicationId);
-    },
+    getStatus: (applicationId: string) => state.statuses.get(applicationId),
 
-    setUser: (user) => {
-      atom.update((value) => ({ ...value, user }));
-    },
-    setAppsLoaded: (value) => {
-      atom.update((store) => ({ ...store, appsLoaded: value }));
-    },
-    setProblem: (problem) => {
-      atom.update((store) => ({ ...store, problem }));
-    },
-    setLastUpdated: (lastUpdated) => {
-      atom.update((store) => ({ ...store, lastUpdated }));
-    },
-  }),
-);
+    setUser: (user?: User) => update({ user }),
+    setAppsLoaded: (appsLoaded: boolean) => update({ appsLoaded }),
+    setProblem: (problem?: Problem) => update({ problem }),
+    setLastUpdated: (lastUpdated?: number) => update({ lastUpdated }),
+  },
+};
 
 /**
  * Subscribes only to the selected slice of the store. The listener fires once
@@ -170,13 +128,14 @@ export function selectAndSubscribe<T>(
   selector: (state: ExtensionStore) => T,
   listener: (value: T) => void,
 ): Disposable {
-  let previous = selector($extensionStore.value);
+  let previous = selector(state);
   listener(previous);
-  const unsubscribe = $extensionStore.subscribe((state) => {
-    const next = selector(state);
-    if (next === previous) return;
-    previous = next;
-    listener(next);
-  });
-  return { dispose: unsubscribe };
+  const onChange = (next: ExtensionStore) => {
+    const value = selector(next);
+    if (value === previous) return;
+    previous = value;
+    listener(value);
+  };
+  listeners.add(onChange);
+  return { dispose: () => listeners.delete(onChange) };
 }

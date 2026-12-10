@@ -60,10 +60,7 @@
     "no": "Non",
     "loading": "Chargement...",
     "error": "Une erreur est survenue.",
-    "paste": "Collez ici...",
-    "choose": "Choisissez une option...",
-    "file": "Fichier",
-    "folder": "Dossier"
+    "paste": "Collez ici..."
   },
   "setApiKey": {
     "tutorial": {
@@ -125,21 +122,7 @@
     "pending": "Le snapshot est encore en cours de génération. Réessayez dans quelques minutes."
   },
   "envs": {
-    "title": "Variables d’environnement",
-    "placeholder": "{{COUNT}} variables configurées",
-    "placeholderOne": "{{COUNT}} variable configurée",
-    "addNew": "Ajouter une variable",
-    "removeAll": "Supprimer toutes les variables",
-    "editValue": "Modifier la valeur",
-    "deleteOne": "Supprimer cette variable",
-    "keyPrompt": "Nom de la variable",
-    "valuePrompt": "Valeur",
-    "invalidKey": "Utilisez uniquement les lettres de A à Z, des chiffres et des tirets bas. Le nom ne peut pas commencer par un chiffre.",
-    "saving": "Enregistrement de la variable...",
-    "deleting": "Suppression...",
-    "confirmDelete": "Supprimer {{KEY}} ?",
-    "confirmWipe": "Supprimer toutes les variables d’environnement de cette application ?",
-    "loadError": "Impossible de charger les variables d’environnement."
+    "invalidKey": "Utilisez uniquement les lettres de A à Z, des chiffres et des tirets bas. Le nom ne peut pas commencer par un chiffre."
   },
   "githubApp": {
     "linkTitle": "Lier un dépôt GitHub",
@@ -167,13 +150,13 @@
     "inviteCopied": "Votre code d’invitation {{CODE}} a été copié. Envoyez-le au propriétaire d’un espace de travail pour qu’il vous ajoute. Il est valable 5 minutes.",
     "panel": {
       "group": {
-        "admin": "Tout, y compris les snapshots, les variables d’environnement, le domaine personnalisé et le webhook de déploiement. Seuls la zone de danger, la GitHub App et les paramètres de l’espace de travail restent au propriétaire.",
-        "maintain": "Tout ce que permet Lecture, plus démarrer, arrêter et redémarrer, les fichiers, l’onglet réseau et les paramètres généraux (nom, description, mémoire, commande de démarrage et redémarrage automatique).",
-        "manager": "Tout ce que permet Lecture, plus démarrer, arrêter et redémarrer, et voir les informations de déploiement.",
-        "view": "Voit les applications, la vue d’ensemble, les logs et l’observabilité réseau (analyses, erreurs et performances)."
+        "admin": "Tout ce que permet Développement, plus restaurer un snapshot, réinitialiser les identifiants des bases de données, le domaine personnalisé, le webhook de déploiement et les fichiers .env et squarecloud.app. Seuls la zone de danger, la GitHub App et la gestion de l’espace de travail restent au propriétaire.",
+        "maintain": "Tout ce que permet Gestionnaire, plus publier du code, les fichiers, les variables d’environnement, créer et lister les snapshots, le DNS, le cache et les données des bases de données partagées (connexion et certificat). Pour les freelances et les agences.",
+        "manager": "Tout ce que permet Lecture, plus démarrer, arrêter et redémarrer, et voir les déploiements et les connexions sortantes.",
+        "view": "Voit les applications et les bases de données, la vue d’ensemble, les logs et les analyses, erreurs et performances réseau."
       },
       "members": "Membres",
-      "membersBody": "Chaque membre a un rôle qui définit ce qu’il peut faire avec les applications de cet espace de travail.",
+      "membersBody": "Chaque membre a un rôle qui définit ce qu’il peut faire avec les applications et les bases de données de cet espace de travail.",
       "ownerOnly": "Seul le propriétaire de l’espace de travail peut ajouter et modifier des membres.",
       "removedUser": "Utilisateur supprimé",
       "you": "(vous)",
@@ -182,20 +165,19 @@
       "memberAdd": "Ajouter un membre",
       "code": "Code d’invitation",
       "codePlaceholder": "Collez le code d’invitation reçu",
-      "deleteConfirm": "{{NAME}} sera supprimé définitivement et tous les membres perdront l’accès. Les applications ne sont pas supprimées : elles restent dans votre compte, elles ne sont simplement plus partagées.",
-      "deleteBody": "Tous les membres perdent l’accès. Les applications ne sont pas supprimées : elles restent dans votre compte, elles ne sont simplement plus partagées.",
-      "leaveConfirm": "Vous allez quitter {{NAME}} et perdre l’accès à ses applications. Pour revenir, le propriétaire devra vous ajouter à nouveau.",
-      "leaveBody": "Vous perdez l’accès aux applications de cet espace de travail. Elles restent au propriétaire et aux autres membres.",
+      "deleteConfirm": "{{NAME}} sera supprimé définitivement et tous les membres perdront l’accès. Les applications et les bases de données ne sont pas supprimées : elles restent dans votre compte, elles ne sont simplement plus partagées.",
+      "deleteBody": "Tous les membres perdent l’accès. Les applications et les bases de données ne sont pas supprimées : elles restent dans votre compte, elles ne sont simplement plus partagées.",
+      "leaveConfirm": "Vous allez quitter {{NAME}} et perdre l’accès à ses applications et à ses bases de données. Pour revenir, le propriétaire devra vous ajouter à nouveau.",
+      "leaveBody": "Vous perdez l’accès aux applications et aux bases de données de cet espace de travail. Elles restent au propriétaire et aux autres membres.",
       "add": "Ajouter",
       "addApp": "Ajouter une application",
-      "addAppBody": "Partagez une de vos applications avec cet espace de travail. Chaque membre obtient ce que son rôle permet.",
+      "addAppBody": "Partagez vos applications avec cet espace de travail, plusieurs à la fois. Chaque membre obtient ce que son rôle permet.",
       "added": "Ajouté avec le rôle {{ROLE}}.",
       "apps": "Applications",
       "appsEmpty": "Aucune application ici pour l’instant",
       "appsEmptyBody": "Ajoutez ci-dessous une de vos applications pour la partager avec cet espace de travail.",
       "copied": "Votre code d’invitation {{CODE}} a été copié.",
       "inviteBody": "Envoyez-le au propriétaire d’un espace de travail pour qu’il vous ajoute. Il est valable 5 minutes.",
-      "joined": "Arrivé le",
       "leaveTitle": "Quitter {{NAME}} ?",
       "loadError": "Impossible de charger cet espace de travail",
       "memberAddBody": "Demandez son code d’invitation à la personne : elle le copie dans VS Code ou dans Mon compte › Sécurité. Il est valable 5 minutes.",
@@ -204,11 +186,82 @@
       "roles": {
         "owner": "Propriétaire",
         "admin": "Admin",
-        "maintain": "Maintenance",
+        "maintain": "Développement",
         "manager": "Gestionnaire",
         "view": "Lecture"
       },
-      "role": "Rôle"
+      "role": "Rôle",
+      "roleOf": "Rôle de {{NAME}}",
+      "can": {
+        "owner": "Tout",
+        "admin": "Développement, plus les restaurations, les domaines et les identifiants",
+        "maintain": "Code, fichiers, variables, snapshots et données des bases de données",
+        "manager": "Surveiller, démarrer et arrêter",
+        "view": "Lecture seule"
+      },
+      "joinedOn": "A rejoint le {{DATE}}",
+      "accessUntil": "Accès jusqu’au",
+      "noDeadline": "Sans échéance",
+      "accessHint": "La date est facultative : l’accès prend fin ce jour-là. 1 an maximum.",
+      "deadline": "Échéance de l’accès",
+      "deadlineBody": "{{NAME}} perd l’accès à l’espace de travail à la date choisie. Laissez-la vide pour ne fixer aucune échéance.",
+      "deadlineEdit": "Modifier l’échéance de l’accès de {{NAME}}",
+      "alerts": "Alertes par e-mail",
+      "alertsFor": "Alertes par e-mail pour {{NAME}}",
+      "alertsOff": "Les alertes sont désactivées. Seul le propriétaire peut les réactiver.",
+      "alertsBody": "Les alertes par e-mail signalent une mémoire faible, un disque plein, un CPU élevé ou trop de requêtes.",
+      "addCount": "Ajouter la sélection ({{COUNT}})",
+      "shareMax": "Jusqu’à {{MAX}} à la fois. Ajoutez le reste ensuite.",
+      "databases": "Bases de données",
+      "databasesBody": "Tous les membres voient le statut et les métriques des bases de données partagées ici. Le rôle définit qui les démarre et les arrête, s’y connecte, crée des snapshots ou restaure.",
+      "databasesEmpty": "Aucune base de données ici pour l’instant",
+      "databasesEmptyBody": "Partagez ci-dessous une de vos bases de données pour que les membres puissent y accéder.",
+      "addDatabase": "Partager une base de données",
+      "addDatabaseBody": "Partagez vos bases de données avec cet espace de travail, plusieurs à la fois. Elles restent à vous : vous seul pouvez les renommer, les redimensionner ou les supprimer.",
+      "noYourDatabases": "Vous n’avez pas d’autre base de données à partager.",
+      "status": "Statut",
+      "name": "Nom",
+      "nameBody": "Le nom que voient les membres, dans le tableau de bord et ici.",
+      "icon": "Icône",
+      "iconBody": "L’icône et la couleur de la vignette de cet espace de travail, dans le tableau de bord et ici.",
+      "iconColor": "Couleur",
+      "iconNone": "Aucune icône",
+      "icons": {
+        "briefcase": "Mallette",
+        "buildings": "Immeubles",
+        "code": "Code",
+        "terminal": "Terminal",
+        "rocket": "Fusée",
+        "robot": "Robot",
+        "game-controller": "Manette de jeu",
+        "storefront": "Boutique",
+        "shopping-cart": "Panier",
+        "globe": "Globe",
+        "lightning": "Éclair",
+        "flask": "Fiole",
+        "graduation-cap": "Chapeau de diplômé",
+        "heart": "Cœur",
+        "music-note": "Note de musique",
+        "camera": "Appareil photo",
+        "palette": "Palette",
+        "chat-circle": "Bulle de discussion",
+        "users-three": "Personnes",
+        "shield-check": "Bouclier",
+        "database": "Base de données",
+        "cpu": "Processeur",
+        "leaf": "Feuille",
+        "star": "Étoile"
+      },
+      "colors": {
+        "blue": "Bleu",
+        "violet": "Violet",
+        "pink": "Rose",
+        "red": "Rouge",
+        "orange": "Orange",
+        "amber": "Ambre",
+        "green": "Vert",
+        "teal": "Bleu canard"
+      }
     },
     "none": "Vous ne faites encore partie d’aucun espace de travail.",
     "pick": "Choisissez un espace de travail"
@@ -220,8 +273,7 @@
     "namePrompt": "Nom de la base de données (1 à 32 caractères)",
     "invalidName": "Utilisez entre 1 et 32 caractères.",
     "typePrompt": "Choisissez un moteur de base de données",
-    "memoryPrompt": "Mémoire allouée en Mo (min. 256)",
-    "invalidMemory": "Saisissez un nombre entier supérieur ou égal à 256.",
+    "memoryPrompt": "Choisissez la mémoire",
     "versionPrompt": "Choisissez une version",
     "customVersion": "Autre version...",
     "copyPassword": "Copier le mot de passe",
@@ -286,7 +338,13 @@
       "restoring": "Une restauration de snapshot est en cours. Démarrer et Arrêter seront de nouveau disponibles une fois qu’elle sera terminée.",
       "reveal": "Afficher",
       "url": "URL de connexion",
-      "user": "Utilisateur"
+      "user": "Utilisateur",
+      "sharedIn": "Partagée dans {{WORKSPACE}} · votre rôle : {{ROLE}}",
+      "tls": "TLS obligatoire",
+      "noData": "Votre rôle dans cet espace de travail n’inclut pas les données de cette base de données : il n’y a donc ici ni URL de connexion ni identifiants. Demandez au propriétaire le rôle Développement ou Admin.",
+      "held": "Une restauration de snapshot est en cours. La mémoire, les identifiants et la suppression seront de nouveau disponibles une fois qu’elle sera terminée.",
+      "memoryRestart": "L’enregistrement redémarre la base de données pour appliquer la nouvelle mémoire. Ses connexions sont coupées un instant.",
+      "memoryLive": "{{ENGINE}} applique la nouvelle mémoire sans redémarrer."
     }
   },
   "serviceStatus": {
@@ -343,14 +401,21 @@
     "WORKSPACE_LIMIT_REACHED": "Vous avez atteint la limite d’espaces de travail de votre plan.",
     "LOAD_BALANCER_LIMIT_REACHED": "Vous avez atteint la limite d’applications par domaine personnalisé de votre plan.",
     "DAILY_SNAPSHOTS_LIMIT_REACHED": "Le quota quotidien de snapshots de votre plan est épuisé. Réessayez demain.",
+    "DAILY_RESTORES_LIMIT_REACHED": "Le quota quotidien de restaurations de votre plan est épuisé. Les applications et les bases de données le partagent, et il se libère sous 24 heures.",
     "SNAPSHOT_PROCESSING": "Un snapshot est encore en cours de traitement. Attendez qu’il se termine, puis réessayez.",
-    "RESTORE_IN_PROGRESS": "Une restauration est déjà en cours pour cette application.",
+    "RESTORE_IN_PROGRESS": "Une restauration est déjà en cours. Attendez qu’elle se termine, puis réessayez.",
+    "UPGRADE_IN_PROGRESS": "Cette base de données est en cours de passage à une nouvelle version. Attendez que l’opération se termine, puis réessayez.",
     "UPLOAD_ABORTED": "Le téléversement a été annulé.",
     "FILE_TOO_LARGE": "Le fichier est trop volumineux. Les archives zip sont limitées à 100 Mo.",
     "INVALID_DOMAIN": "Le domaine indiqué n’est pas valide.",
     "CANNOT_SET_SUBDOMAIN": "Ce type d’application n’accepte pas de sous-domaine.",
+    "SUBDOMAIN_REQUIRED": "Le fichier de configuration d’un site web doit conserver son SUBDOMAIN. Rajoutez-le et enregistrez de nouveau.",
     "RESERVED_DOMAIN": "Ce domaine est réservé et ne peut pas être utilisé.",
     "DOMAIN_ALREADY_EXISTS": "Ce domaine est déjà utilisé par une autre application.",
+    "NOT_A_WEBSITE": "Cette application n’est pas un site web, elle ne peut donc pas avoir de domaine personnalisé. Donnez-lui d’abord un sous-domaine.",
+    "NO_DOMAIN": "Cette application n’a pas de domaine, il n’y a donc aucun cache à vider.",
+    "OUTBOUND_UNAVAILABLE": "Les connexions sortantes de cette application ne sont pas enregistrées en ce moment. Réessayez plus tard.",
+    "OUTBOUND_FAILED": "Impossible de lire les connexions sortantes de l’application. Réessayez dans un instant.",
     "METRICS_NOT_SUPPORTED": "Cette application ne prend pas en charge les métriques.",
     "REALTIME_MAX_CONNECTIONS": "Limite de connexions en temps réel atteinte (5 par compte). Arrêtez un autre flux et réessayez.",
     "CLUSTER_MAINTENANCE_TRY_LATER": "Le cluster est en maintenance. Réessayez dans quelques minutes.",
@@ -378,7 +443,9 @@
     "DATABASE_UNAVAILABLE": "Square Cloud est temporairement indisponible. Réessayez dans un instant (la modification a peut-être déjà été appliquée).",
     "SNAPSHOT_RESTORE_FAILED": "Impossible de restaurer le snapshot. Il n’existe peut-être plus.",
     "ENV_BUSY": "Une autre modification des variables est en cours. Réessayez dans un instant.",
+    "ENV_FILE_UNPARSEABLE": "Le fichier .env de l’application contient une valeur dont les guillemets ne se ferment jamais : impossible d’ajouter ou de retirer une seule variable. Corrigez le fichier, ou remplacez toutes les variables d’un coup.",
     "SNAPSHOTS_UNAVAILABLE": "Le stockage des snapshots ne répond pas pour le moment. Réessayez dans environ 30 secondes.",
+    "ANALYTICS_BUSY": "Les analyses sont occupées pour le moment. Réessayez dans un instant.",
     "SNAPSHOT_IN_PROGRESS": "Un snapshot est en cours de création. Attendez qu’il se termine, puis réessayez.",
     "SNAPSHOT_CORRUPT": "Le fichier de ce snapshot est corrompu et ne peut pas être restauré. Rien n’a été modifié ; choisissez un autre snapshot.",
     "RESTORE_INTERRUPTED": "Le serveur a redémarré avant le début de la restauration, et rien n’a été modifié. Réessayez.",
@@ -386,11 +453,12 @@
     "MEMBER_ALREADY_ADDED": "Ce membre fait déjà partie de l’espace de travail.",
     "CANNOT_INVITE_OWNER": "Vous ne pouvez pas vous inviter dans votre propre espace de travail.",
     "READ_FAILED": "Réessayez dans quelques instants. Si le problème persiste, réinitialisez le certificat ou contactez le support.",
-    "STORAGE_QUOTA_EXCEEDED": "Vous avez atteint la limite de stockage de votre plan. Supprimez des fichiers ou passez à un plan supérieur.",
+    "STORAGE_QUOTA_EXCEEDED": "Vous avez atteint votre limite de stockage. Supprimez des fichiers ou activez le dépassement dans le tableau de bord.",
     "OBJECT_NOT_FOUND": "Fichier introuvable. Il a peut-être été supprimé, déplacé ou a expiré.",
     "FILE_TOO_SMALL": "Le fichier est plus petit que le minimum de 512 B.",
     "PREFIX_NOT_ALLOWED": "Vous n’avez pas accès à ce dossier.",
-    "PERMISSION_DENIED": "Cette action nécessite un plan actif.",
+    "PERMISSION_DENIED": "Vous n’avez pas l’autorisation de faire cela. Dans un espace de travail, demandez au propriétaire ou à un admin un rôle qui le permet.",
+    "BLOB_PERMISSION_DENIED": "Cette action nécessite un plan actif.",
     "STORAGE_UNAVAILABLE": "Le stockage est brièvement indisponible. Réessayez dans une dizaine de secondes.",
     "DATABASE_NOT_RUNNING": "La base de données est arrêtée. Démarrez-la et réessayez.",
     "RESET_FAILED": "Les identifiants n’ont pas pu être réinitialisés. Réessayez dans un instant.",
@@ -399,7 +467,11 @@
     "APP_ALREADY_IN_WORKSPACE": "Cette application est déjà dans l’espace de travail.",
     "CANNOT_LEAVE_OWNER": "Le propriétaire ne peut pas quitter l’espace de travail. Supprimez-le plutôt.",
     "CANNOT_EDIT_OWNER": "Le rôle du propriétaire ne peut pas être modifié.",
-    "MEMBER_NOT_FOUND": "Ce membre ne fait plus partie de l’espace de travail."
+    "MEMBER_NOT_FOUND": "Ce membre ne fait plus partie de l’espace de travail.",
+    "DATABASE_ALREADY_IN_WORKSPACE": "Cette base de données est déjà dans l’espace de travail.",
+    "DATABASES_LIMIT_REACHED": "Cet espace de travail partage déjà 100 bases de données, le maximum possible.",
+    "SCOPE_NOT_GRANTABLE": "Votre autorisation ne détient pas les permissions que cela donnerait aux membres. Reconnectez-vous pour la renouveler.",
+    "INVALID_EXPIRES_AT": "La date doit être dans le futur et dans un délai d’un an maximum."
   },
   "configFile": {
     "error": {
@@ -468,10 +540,7 @@
     "plan": {
       "title": "Choisissez un plan pour commencer à héberger"
     },
-    "noDatabases": "Aucune base de données pour l’instant.",
-    "page": "Page {{PAGE}} sur {{PAGES}}",
-    "prevPage": "Page précédente",
-    "nextPage": "Page suivante"
+    "noDatabases": "Aucune base de données pour l’instant."
   },
   "command.commit": "Commit",
   "command.snapshot": "Télécharger le snapshot",
@@ -486,32 +555,20 @@
   "walkthrough.connect.description": "Cliquez sur **Connecter un compte**, collez le code à 8 caractères sur la page qui s’ouvre dans votre navigateur, puis approuvez. VS Code ne voit jamais votre mot de passe. L’autorisation reste dans le trousseau de votre système pendant 90 jours, et vous pouvez la révoquer à tout moment dans Mon compte › Sécurité.\n[Connecter un compte](command:squarecloud.setApiKey)",
   "walkthrough.connect.alt": "VS Code affiche un code à 8 caractères, vous le collez sur la page d’approbation dans votre navigateur, puis vous approuvez.",
   "walkthrough.sidebar.title": "Retrouvez tout dans la barre latérale",
-  "walkthrough.sidebar.description": "La barre latérale Square Cloud liste vos applications et bases de données avec leur statut en direct, ainsi que votre stockage Blob. Choisissez un espace de travail en haut pour voir les applications d’une équipe, ajoutez celles que vous utilisez le plus aux favoris pour les garder en tête de liste, et survolez une ligne pour la démarrer, l’arrêter ou la redémarrer. Cliquez sur une ligne pour ouvrir son panneau ; ⋯ propose le reste.\n[Ouvrir la barre latérale](command:workbench.view.extension.squarecloud-container)",
-  "walkthrough.sidebar.alt": "La barre latérale avec la mémoire du compte, un sélecteur d’espace de travail et des lignes d’applications ; le survol de l’une d’elles affiche démarrer, redémarrer et arrêter.",
-  "walkthrough.config.title": "Décrivez votre application dans squarecloud.app",
-  "walkthrough.config.description": "Pour téléverser depuis VS Code, placez un fichier **squarecloud.app** à la racine de votre projet. Il indique quel fichier démarre l’application, la quantité de mémoire à réserver, la version du runtime et, pour un site web, son sous-domaine.\nPendant la saisie, l’extension complète chaque clé (Ctrl+Space), signale les valeurs invalides avec une correction rapide et explique une clé quand vous la survolez.\n[Ouvrir la référence](https://docs.squarecloud.app/fr/getting-started/config-file)",
-  "walkthrough.config.alt": "Un fichier squarecloud.app dans l’éditeur, avec une infobulle qui explique la clé MEMORY.",
+  "walkthrough.sidebar.description": "La barre latérale Square Cloud liste vos applications et bases de données avec leur statut en direct, ainsi que votre stockage Blob. **Requiert votre attention** n’apparaît en haut que lorsque c’est le cas : un favori qui s’est arrêté, avec Démarrer juste à côté, ou un plan sur le point de se terminer. Choisissez un espace de travail pour voir les applications et bases de données d’une équipe, survolez une ligne pour la démarrer, l’arrêter ou la redémarrer, et cliquez dessus pour ouvrir son panneau ; ⋯ propose le reste. La barre d’état compte vos applications en ligne, et un clic dessus ouvre la vue d’ensemble du compte.\n[Ouvrir la barre latérale](command:workbench.view.extension.squarecloud-container)\n[Ouvrir la vue d’ensemble du compte](command:squarecloud.openAccount)",
+  "walkthrough.sidebar.alt": "La barre latérale avec la mémoire du compte en tuiles, un bandeau Requiert votre attention avec Démarrer, et des lignes d’applications précédées de carrés de statut ; le survol de l’une d’elles affiche démarrer, redémarrer et arrêter. À côté, la vue d’ensemble du compte avec un carré par application.",
   "walkthrough.upload.title": "Téléversez ou faites un commit",
-  "walkthrough.upload.description": "**Téléverser** compresse le dossier d’un projet, en laissant de côté ce que liste squarecloud.ignore, et crée une nouvelle application à partir de celui-ci. Son panneau s’ouvre une fois l’opération terminée.\n**Commit** envoie des fichiers ou un dossier à une application que vous avez déjà, en conservant son ID et son adresse.\n[Téléverser une application](command:squarecloud.uploadApplication)\n[Envoyer des fichiers (commit)](command:squarecloud.commitEntry)",
-  "walkthrough.upload.alt": "Le dossier d’un projet est compressé et envoyé à Square Cloud.",
+  "walkthrough.upload.description": "**Téléverser** compresse le dossier d’un projet, en laissant de côté ce que liste squarecloud.ignore, et crée une nouvelle application à partir de celui-ci. Son panneau s’ouvre une fois l’opération terminée.\n**Commit** envoie des fichiers ou un dossier à une application que vous avez déjà, en conservant son ID et son adresse. Il se trouve aussi dans le menu ⋯ de chaque application.\nUn téléversement depuis VS Code lit **squarecloud.app** à la racine du dossier : le fichier principal, la mémoire, le runtime. L’extension complète ses clés, signale les valeurs invalides et explique chacune d’elles au survol. Vous préférez ne pas l’écrire ? Le formulaire de déploiement du tableau de bord le crée pour vous.\n[Téléverser une application](command:squarecloud.uploadApplication)\n[Envoyer des fichiers (commit)](command:squarecloud.commitEntry)\n[À propos de squarecloud.app](https://docs.squarecloud.app/fr/getting-started/config-file)",
+  "walkthrough.upload.alt": "Le dossier d’un projet avec son fichier squarecloud.app est compressé et envoyé à Square Cloud, où l’application passe en ligne.",
   "walkthrough.panel.title": "Ouvrez une application",
-  "walkthrough.panel.description": "Chaque application s’ouvre dans son propre panneau. **Vue d’ensemble** affiche le CPU, la mémoire et le réseau en direct, avec démarrer, arrêter et redémarrer. **Métriques** trace les dernières 24 heures, ou 7 jours avec Pro et Enterprise à partir de 512 Mo. **Déploiements** lie un dépôt GitHub pour que chaque push déploie, **Variables** modifie l’environnement, et un site web dispose d’un onglet **Réseau** avec son trafic, ses domaines, ses erreurs et ses performances.\n[Ouvrir les métriques](command:squarecloud.metricsEntry)\n[Redémarrer une application](command:squarecloud.restartEntry)",
-  "walkthrough.panel.alt": "Un panneau d’application avec ses onglets, quatre statistiques en direct et un graphique de métriques.",
-  "walkthrough.logs.title": "Suivez les logs en direct",
-  "walkthrough.logs.description": "L’onglet **Logs** charge les dernières lignes et continue de suivre les nouvelles à mesure que votre application les affiche. Recherchez, mettez en pause, videz l’affichage ou téléchargez ce qui est à l’écran.\n[Ouvrir les logs](command:squarecloud.logsEntry)",
-  "walkthrough.logs.alt": "Une console dont la ligne la plus récente est marquée comme en direct, un champ de recherche et un bouton de pause.",
-  "walkthrough.files.title": "Modifiez les fichiers dans VS Code",
-  "walkthrough.files.description": "L’onglet **Fichiers** liste les fichiers de votre application. Chacun s’ouvre dans un éditeur VS Code classique, et l’enregistrer le réécrit sur Square Cloud. Créez, renommez, téléversez ou supprimez des fichiers depuis cet onglet, ou choisissez **Ouvrir comme dossier** pour ajouter toute l’application à votre espace de travail.\n[Ouvrir la barre latérale](command:workbench.view.extension.squarecloud-container)",
-  "walkthrough.files.alt": "L’arborescence des fichiers d’une application à côté d’un éditeur ; l’enregistrement renvoie le fichier à Square Cloud.",
-  "walkthrough.snapshots.title": "Sauvegardez avec les snapshots",
-  "walkthrough.snapshots.description": "Un snapshot est une copie des fichiers de votre application. Créez-en un avant une modification risquée, téléchargez-le en .zip, ou restaurez-le depuis l’onglet **Snapshots** et suivez la restauration étape par étape.\n[Télécharger un snapshot](command:squarecloud.snapshotEntry)\n[Restaurer un snapshot](command:squarecloud.snapshotRestoreEntry)",
-  "walkthrough.snapshots.alt": "Une chronologie de snapshots, avec une flèche qui restaure l’application à un snapshot antérieur.",
+  "walkthrough.panel.description": "Cliquez sur une application pour ouvrir son panneau. L’en-tête propose **Démarrer**, **Redémarrer** et **Arrêter**, ainsi que **Ouvrir le site** pour un site web. **Vue d’ensemble** affiche le CPU, la mémoire et le réseau en direct. **Logs** suit les nouvelles lignes à mesure qu’elles arrivent, avec une recherche et un filtre pour n’afficher que les erreurs. **Fichiers** ouvre chaque fichier dans un éditeur VS Code classique, et l’enregistrer le renvoie à l’application. **Snapshots** garde des copies des fichiers, à télécharger ou à restaurer.\nLes autres onglets : **Métriques** pour les dernières 24 heures, ou 7 jours avec Pro et Enterprise à partir de 512 Mo, **Déploiements** pour lier un dépôt GitHub, **Variables** pour l’environnement, et **Réseau** pour les connexions sortantes ainsi que le trafic, les domaines, les erreurs et les performances d’un site web.\n[Ouvrir les logs](command:squarecloud.logsEntry)\n[Ouvrir les métriques](command:squarecloud.metricsEntry)\n[Redémarrer une application](command:squarecloud.restartEntry)",
+  "walkthrough.panel.alt": "Un panneau d’application : son statut et ses actions dans l’en-tête, les onglets, quatre statistiques en direct dessinées en carrés, un graphique en escalier et les derniers logs.",
   "walkthrough.databases.title": "Bases de données et stockage Blob",
-  "walkthrough.databases.description": "Créez une base de données MongoDB, MySQL, PostgreSQL ou Redis : son panneau contient les informations de connexion, le certificat TLS, la réinitialisation du mot de passe, les métriques et les snapshots. **Blob** garde des fichiers derrière des liens publics ou privés ; téléversez, parcourez et copiez des liens depuis son panneau.\n[Créer une base de données](command:squarecloud.createDatabase)\n[Ouvrir le stockage Blob](command:squarecloud.openBlob)",
-  "walkthrough.databases.alt": "Une application connectée à une base de données avec un certificat TLS, à côté d’une grille de fichiers Blob.",
+  "walkthrough.databases.description": "Créez une base de données MongoDB, MySQL, PostgreSQL ou Redis : son panneau s’ouvre sur l’URL de connexion, puis propose le certificat TLS, la réinitialisation du mot de passe, les métriques et les snapshots. Pour en partager une avec une équipe, ajoutez-la à un espace de travail depuis le panneau de celui-ci. **Blob** garde des fichiers derrière des liens publics ou privés ; téléversez, parcourez et copiez des liens depuis son panneau.\n[Créer une base de données](command:squarecloud.createDatabase)\n[Ouvrir le stockage Blob](command:squarecloud.openBlob)",
+  "walkthrough.databases.alt": "Une application connectée en TLS à une base de données dont le panneau s’ouvre sur l’URL de connexion, au-dessus d’une grille de fichiers Blob, dont certains sont privés.",
   "walkthrough.agent.title": "Utilisez Square Cloud en mode agent",
   "walkthrough.agent.description": "Une fois votre compte connecté, le mode agent de VS Code peut utiliser les outils de Square Cloud : demandez dans le chat le statut ou les logs d’une application, ou de la redémarrer, et VS Code vous demande votre accord avant chaque modification. L’extension ajoute d’elle-même le serveur MCP Square Cloud. Connecté avant la 6.0 ? Reconnectez-vous depuis la barre latérale pour l’autoriser.\n[À propos du serveur MCP](https://docs.squarecloud.app/fr/mcp/overview)",
-  "walkthrough.agent.alt": "Un chat dans VS Code qui appelle un outil Square Cloud via mcp.squarecloud.app/mcp.",
+  "walkthrough.agent.alt": "Un chat dans VS Code qui demande votre accord avant d’appeler un outil Square Cloud, lequel répond avec le statut des applications.",
   "auth": {
     "newHere": "Première fois ici ?",
     "tour": "Suivre le guide",
@@ -559,7 +616,8 @@
   },
   "statusBar": {
     "signIn": "Square Cloud : connecter un compte",
-    "online": "{{ONLINE}} sur {{TOTAL}} en ligne"
+    "online": "{{ONLINE}} sur {{TOTAL}} en ligne",
+    "count": "{{ONLINE}}/{{TOTAL}} en ligne"
   },
   "sidebar": {
     "signIn": {
@@ -608,10 +666,12 @@
     },
     "mcp": {
       "action": "Reconnectez-vous pour utiliser les outils Square Cloud en mode agent"
-    }
+    },
+    "showAll": "Tout afficher ({{COUNT}})"
   },
   "panel": {
     "tabs": "Sections",
+    "more": "Plus",
     "tab": {
       "overview": "Vue d’ensemble",
       "metrics": "Métriques",
@@ -695,8 +755,12 @@
         "lock": "Réservation de l’environnement",
         "stop": "Arrêt de l’environnement",
         "wipe": "Suppression des données actuelles",
+        "pull": "Préparation de l’image de la base de données",
         "unzip": "Extraction des fichiers",
+        "init": "Création de la nouvelle base de données",
+        "load": "Chargement des données du snapshot",
         "start": "Démarrage de l’environnement",
+        "cleanup": "Suppression de la version précédente",
         "recovery": "Restauration de l’accès administrateur",
         "done": "Finalisation",
         "interrupted": "Restauration interrompue"
@@ -711,8 +775,10 @@
   "app": {
     "copied": "Copié",
     "open": "Ouvrir",
+    "openSite": "Ouvrir le site",
     "static": "Statique",
     "loadError": "Impossible d’ouvrir cette application",
+    "role": "Votre rôle ne le permet pas",
     "usage": "Utilisation",
     "live": {
       "on": "En direct",
@@ -747,6 +813,10 @@
       "saved": "Enregistré",
       "empty": "Pas encore de logs",
       "noMatch": "Aucune ligne ne correspond à « {{QUERY}} ».",
+      "count": "{{SHOWN}} sur {{TOTAL}}",
+      "errorsOnly": "Erreurs uniquement",
+      "noErrors": "Pas encore de ligne d’erreur",
+      "latest": "Aller aux plus récents",
       "label": "Logs de l’application",
       "open": "Ouvrir les logs"
     },
@@ -774,6 +844,7 @@
       "commit": "Commit",
       "detail": "Détails",
       "when": "Quand",
+      "role": "Dans cet espace de travail, l’historique des déploiements et ses paramètres nécessitent le rôle Gestionnaire ou supérieur. Demandez-le au propriétaire ou à un admin.",
       "empty": {
         "title": "Pas encore de déploiement",
         "body": "Les déploiements depuis GitHub, via l’app ou un webhook, s’affichent ici."
@@ -862,7 +933,8 @@
         "domains": "Domaines",
         "logs": "Logs d’accès",
         "errors": "Erreurs",
-        "performance": "Performance"
+        "performance": "Performance",
+        "outbound": "Sortant"
       },
       "analytics": {
         "description": "Requêtes arrivées à l’adresse de votre site, comptées en edge.",
@@ -927,7 +999,7 @@
       "performance": {
         "description": "Combien de temps les visiteurs ont attendu en edge, et combien de temps votre application a mis à répondre.",
         "edge": "CDN (Edge)",
-        "edgeBody": "Temps jusqu’au premier octet à l’edge Cloudflare : le temps d’attente de votre visiteur.",
+        "edgeBody": "Temps jusqu’au premier octet à l’edge : le temps d’attente de votre visiteur.",
         "origin": "Serveur (Origine)",
         "originBody": "Temps de réponse de votre conteneur : le temps que votre application a mis à traiter la requête.",
         "edgeP95": "Latence edge (p95)",
@@ -936,7 +1008,7 @@
         "slowest": "Chemins les plus lents",
         "slowestEmpty": "Aucune route n’a reçu de requêtes sur cette période.",
         "countries": "Principaux pays par requêtes",
-        "sampling": "≈ Valeurs estimées ; Cloudflare échantillonne ces jeux de données à volume élevé.",
+        "sampling": "≈ Valeurs estimées ; le CDN échantillonne ces jeux de données à volume élevé.",
         "empty": {
           "title": "Aucune donnée de performance",
           "body": "Aucune requête sur cette période. Les latences edge et origine s’affichent ici dès que votre site reçoit du trafic."
@@ -944,6 +1016,27 @@
         "paywall": {
           "title": "Trouvez où votre site ralentit",
           "body": "Latence edge et origine par centile, routes les plus lentes et temps de réponse dans chaque région."
+        }
+      },
+      "outbound": {
+        "description": "Les hôtes auxquels cette application s’est connectée, le sens inverse des logs d’accès.",
+        "window": "15 dernières minutes",
+        "hosts": "Destinations",
+        "connections": "Connexions",
+        "perMinute": "Connexions par minute",
+        "host": "Hôte",
+        "rate": "Requêtes/s",
+        "lastSeen": "Dernière activité",
+        "other": "{{HOSTS}} autres destinations, avec {{CONNECTIONS}} connexions, ne sont pas listées.",
+        "approx": "≈ Nombre approximatif.",
+        "role": "Dans cet espace de travail, les connexions sortantes nécessitent le rôle Gestionnaire ou supérieur. Demandez-le au propriétaire ou à un admin.",
+        "empty": {
+          "title": "Aucune connexion sortante",
+          "body": "Cette application n’a ouvert aucune connexion au cours des 15 dernières minutes. Une application arrêtée n’en a aucune."
+        },
+        "unavailable": {
+          "title": "Pas d’enregistrement pour le moment",
+          "body": "Les connexions sortantes de cette application ne sont pas enregistrées pour le moment. Réessayez plus tard."
         }
       },
       "group": {
@@ -982,6 +1075,7 @@
         "type": "Type",
         "status": "Statut",
         "alternative": "Alternative",
+        "optional": "Facultatif",
         "title": "Configuration DNS",
         "active": "Actif",
         "pending": "En attente",
@@ -1001,7 +1095,13 @@
           "title": "Enregistrements pas encore prêts",
           "body": "C’est normal juste après l’ajout du domaine : les enregistrements mettent quelques minutes à être prêts. La liste s’actualise toute seule chaque minute."
         },
-        "reason": "Motif indiqué par Cloudflare :"
+        "reason": "Motif indiqué par le CDN :",
+        "observed": {
+          "match": "Trouvé dans le DNS public. Il ne reste que la validation.",
+          "mismatch": "Le DNS public contient une autre valeur. Remplacez-la par celle-ci.",
+          "absent": "Pas encore dans le DNS public."
+        },
+        "proxied": "Ce domaine atteint Square Cloud via votre propre proxy, qui le sert déjà en HTTPS. Les enregistrements SSL sont facultatifs : vous n’en avez besoin que si vous désactivez le proxy."
       },
       "purge": {
         "body": "Efface les copies de votre site gardées en edge, pour que chaque visiteur reçoive la dernière version. Pratique après un déploiement.",
@@ -1072,9 +1172,8 @@
       "private": "Privé",
       "drop": "Déposez pour téléverser dans {{FOLDER}}",
       "dropConfirm": "Téléverser ces fichiers dans {{FOLDER}} ?",
-      "noPlanBody": "Votre compte n’a pas de plan actif. Vous pouvez toujours consulter, télécharger, supprimer vos fichiers et les rendre privés. Pour téléverser de nouveaux fichiers, souscrivez un plan.",
       "empty": "Téléversez votre premier fichier",
-      "emptyBody": "Images, vidéos, sauvegardes et assets, avec un lien public ou privé. Vous pouvez aussi glisser des fichiers dans cette zone.",
+      "emptyBody": "Images, vidéos, archives et assets, avec un lien public ou privé. Vous pouvez aussi glisser des fichiers dans cette zone.",
       "emptyFolder": "Ce dossier est vide",
       "emptyFolderBody": "Téléversez des fichiers dans ce dossier, ou faites-les glisser dans cette zone.",
       "expires": "Expire le",
@@ -1088,14 +1187,16 @@
       "folder": "Dossier",
       "deleteBody": "Il n’y a pas de corbeille : les fichiers supprimés ne peuvent pas être récupérés.",
       "files": "Fichiers",
+      "downloads": "Téléchargements du jour",
+      "downloadsHint": "{{COUNT}} sur {{LIMIT}} téléchargements · remise à zéro à {{TIME}}",
       "included": "{{PERCENT}} des {{SIZE}} de votre plan",
+      "includedOverage": "{{PERCENT}} de votre limite de {{SIZE}}, dépassement inclus",
       "loadMore": "Charger plus",
-      "noPlan": "Aucun plan actif",
       "notInPlan": "Blob est inclus dans un plan",
-      "notInPlanBody": "Stockez des fichiers derrière des liens publics ou privés. Souscrivez un plan pour téléverser le premier.",
+      "notInPlanBody": "Stockez des fichiers derrière des liens publics ou privés. Blob nécessite un plan actif : souscrivez-en un pour l’utiliser. Les fichiers d’un compte qui reste sans plan pendant 30 jours ou plus sont supprimés.",
       "subtitle": "Fichiers derrière des liens publics ou privés",
       "tempLinkBody": "Toute personne disposant du lien peut télécharger le fichier jusqu’à son expiration, et il ne peut pas être révoqué seul. Le créer demande un plan actif, et il cesse de fonctionner plus tôt si cette connexion VS Code est révoquée.",
-      "tempLinkCopied": "Lien copié. Il fonctionne jusqu’au {{DATE}}.",
+      "tempLinkCopied": "Lien copié. Il fonctionne jusqu’au {{DATE}}. Ses téléchargements comptent dans votre limite quotidienne.",
       "tooBigToDrop": "Les fichiers de plus de 90 MiB ne peuvent pas être déposés ici. Utilisez Téléverser des fichiers pour {{NAMES}}.",
       "uploaded": "{{COUNT}} sur {{TOTAL}} téléversés",
       "duration": {
@@ -1109,5 +1210,20 @@
     }
   },
   "command.openWorkspace": "Ouvrir un espace de travail...",
-  "command.openBlob": "Ouvrir le stockage Blob"
+  "command.openBlob": "Ouvrir le stockage Blob",
+  "needs": {
+    "title": "Requiert votre attention",
+    "one": "{{COUNT}} requiert votre attention",
+    "other": "{{COUNT}} requièrent votre attention",
+    "plan": "Votre plan se termine {{WHEN}}.",
+    "renew": "Renouveler"
+  },
+  "account": {
+    "personal": "Compte personnel",
+    "allClear": "Rien ne requiert votre attention pour le moment.",
+    "ofPlan": "{{PERCENT}} de votre plan",
+    "online": "/ {{TOTAL}} en ligne",
+    "offline": "{{COUNT}} hors ligne"
+  },
+  "command.openAccount": "Ouvrir la vue d’ensemble du compte"
 }

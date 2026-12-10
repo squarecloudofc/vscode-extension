@@ -1,8 +1,12 @@
-import { type IconName, iconPath } from "../icons";
+import { type IconName, iconPath, pixelIconPath } from "../icons";
 import { cx } from "../lib/cx";
 import { LOGO_MARK, logoUrl } from "../lib/logos";
+import { GLYPHS, type GlyphName, pixelPath } from "../lib/pixels";
 
-/** A Phosphor icon in currentColor; `fill` for the active nav item. */
+/**
+ * An icon in currentColor: Phosphor's, or the pixel drawing for the dozen
+ * actions that have one. `fill` for the active nav item.
+ */
 export function Icon({
   name,
   fill = false,
@@ -14,6 +18,7 @@ export function Icon({
   size?: number;
   class?: string;
 }) {
+  const pixels = pixelIconPath(name, size);
   return (
     <svg
       aria-hidden="true"
@@ -21,10 +26,47 @@ export function Icon({
       fill="currentColor"
       focusable="false"
       height={size}
+      shape-rendering={pixels ? "crispEdges" : undefined}
       viewBox="0 0 256 256"
       width={size}
     >
-      <path d={iconPath(name, fill)} />
+      <path d={pixels ?? iconPath(name, fill)} />
+    </svg>
+  );
+}
+
+/**
+ * Pixel art for an empty state or a drop area: squares with a gap between
+ * them, in the brand's blue (`muted` for a quiet one). Decoration: the text
+ * next to it says what it means.
+ */
+export function PixelGlyph({
+  name,
+  size = 8,
+  muted = false,
+  class: className,
+}: {
+  name: GlyphName;
+  /** Pixels from one square to the next (three quarters square, one gap). */
+  size?: number;
+  muted?: boolean;
+  class?: string;
+}) {
+  const rows = GLYPHS[name];
+  const width = (rows[0]?.length ?? 1) * 4 - 1;
+  const height = rows.length * 4 - 1;
+  return (
+    <svg
+      aria-hidden="true"
+      class={cx("glyph", muted && "glyph--muted", className)}
+      fill="currentColor"
+      focusable="false"
+      height={(height * size) / 4}
+      shape-rendering="crispEdges"
+      viewBox={`0 0 ${width} ${height}`}
+      width={(width * size) / 4}
+    >
+      <path d={pixelPath(rows, 4, 3)} />
     </svg>
   );
 }

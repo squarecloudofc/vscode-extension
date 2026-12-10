@@ -1,6 +1,5 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import JSZip from "jszip";
 import {
   env,
   type MessageItem,
@@ -11,16 +10,15 @@ import {
   window,
   workspace,
 } from "vscode";
-import { t } from "vscode-ext-localisation";
 
+import { t } from "@/lib/l10n";
 import { confirm } from "@/lib/utils/dialogs";
 import { getLocale } from "@/lib/utils/locale";
 import { loadIgnore, walkDir } from "@/lib/utils/walk-dir";
+import { ZipWriter } from "@/lib/utils/zip";
 import { Command } from "@/structures/command";
 
 const CONFIG_FILENAMES = ["squarecloud.app", "squarecloud.config"];
-/** The API rejects zips above 100 MB — fail fast before wasting the upload. */
-const MAX_ZIP_BYTES = 100 * 1024 * 1024;
 
 /**
  * Uploads a new application to Square Cloud. Unlike `commitEntry`, which
@@ -78,14 +76,16 @@ export const uploadApplication = new Command(
         cancellable: true,
       },
       async (progress, token) => {
-        const zip = new JSZip();
+        const zip = new ZipWriter();
 
         let fileCount = 0;
         for await (const entry of walkDir(rootPath, ig)) {
           // Cancel is the user's choice, not a failure: no error toast (a
           // thrown CancellationError surfaced as "Canceled").
           if (token.isCancellationRequested) return undefined;
-          zip.file(entry.relPath, entry.content);
+          await zip.file(entry.relPath, entry.content);
+          // Over 100 MB the API refuses it: stop before zipping the rest.
+          if (!zip.fits) throw new Error(t("upload.tooLarge"));
           fileCount++;
           if (fileCount % 25 === 0) {
             // Steps of 25, so never singular in any language.
@@ -97,15 +97,7 @@ export const uploadApplication = new Command(
 
         if (fileCount === 0) throw new Error(t("upload.emptyFolder"));
 
-        const buffer = await zip.generateAsync({
-          type: "nodebuffer",
-          compression: "DEFLATE",
-          compressionOptions: { level: 6 },
-        });
-
-        if (buffer.byteLength > MAX_ZIP_BYTES) {
-          throw new Error(t("upload.tooLarge"));
-        }
+        const buffer = zip.end();
 
         progress.report({ message: t("upload.uploading") });
         if (token.isCancellationRequested) return undefined;

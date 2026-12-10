@@ -10,6 +10,8 @@ import {
   IconButton,
   StatusDot,
   Table,
+  Toast,
+  Toasts,
 } from "../../components";
 import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
@@ -25,7 +27,7 @@ import {
   startRestore,
 } from "../../lib/restore";
 import { call, RpcError } from "../../rpc";
-import { Failure, useRpc, useTask } from "./rpc";
+import { Failure, FailureToast, TaskToast, useRpc, useTask } from "./rpc";
 
 // The Snapshots tab of the app panel, and of the database panel (E5): both
 // hosts answer the `snapshots*` methods (src/panels/resource.ts). The
@@ -55,7 +57,7 @@ export type RestoreTracker = {
   dismiss(): void;
 };
 
-/** The node's step names, as the site words them. */
+/** The node's step names (an app's and a database's), as the site words them. */
 const PHASE: Record<string, () => string> = {
   queued: () => t("panel.snapshots.phase.queued"),
   inspect: () => t("panel.snapshots.phase.inspect"),
@@ -65,8 +67,12 @@ const PHASE: Record<string, () => string> = {
   lock: () => t("panel.snapshots.phase.lock"),
   stop: () => t("panel.snapshots.phase.stop"),
   wipe: () => t("panel.snapshots.phase.wipe"),
+  pull: () => t("panel.snapshots.phase.pull"),
   unzip: () => t("panel.snapshots.phase.unzip"),
+  init: () => t("panel.snapshots.phase.init"),
+  load: () => t("panel.snapshots.phase.load"),
   start: () => t("panel.snapshots.phase.start"),
+  cleanup: () => t("panel.snapshots.phase.cleanup"),
   recovery: () => t("panel.snapshots.phase.recovery"),
   done: () => t("panel.snapshots.phase.done"),
   interrupted: () => t("panel.snapshots.phase.interrupted"),
@@ -167,57 +173,13 @@ export function RestoreLine({ restore }: { restore: RestoreTracker }) {
   );
 }
 
-/** Where the restore stands, in the Snapshots tab. */
-function RestoreStatus({
-  restore,
-  onOpenLogs,
-}: {
-  restore: RestoreTracker;
-  onOpenLogs?: () => void;
-}) {
-  const { follow, error } = restore;
-  if (error) return <Failure error={error} />;
-  if (!follow) return null;
-  const close = (
-    <Button onClick={restore.dismiss} size="xs" variant="ghost">
-      {t("panel.dismiss")}
-    </Button>
-  );
-  if (follow.phase === "success")
-    return (
-      <Alert
-        action={close}
-        intent="success"
-        title={t("panel.snapshots.restored")}
-      >
-        {t("panel.snapshots.restoredBody")}
-      </Alert>
-    );
-  if (follow.phase === "error")
-    return (
-      <Alert action={close} intent="danger" title={t("panel.snapshots.failed")}>
-        {follow.message ?? t("panel.snapshots.failedBody")}
-      </Alert>
-    );
-  if (follow.phase === "unknown")
-    return (
-      <Alert
-        action={
-          <>
-            {onOpenLogs ? (
-              <Button onClick={onOpenLogs} size="xs" variant="secondary">
-                {t("panel.snapshots.openLogs")}
-              </Button>
-            ) : null}
-            {close}
-          </>
-        }
-        intent="warning"
-        title={t("panel.snapshots.unknown")}
-      >
-        {t("panel.snapshots.unknownBody")}
-      </Alert>
-    );
+/**
+ * The restore while it runs, in place: it holds the tab's restore buttons
+ * for minutes, so it says why where they are (the header has the step too).
+ */
+function RestoreProgress({ restore }: { restore: RestoreTracker }) {
+  const { follow } = restore;
+  if (!follow || isFinal(follow.phase)) return null;
   const phase = phaseLabel(follow.step);
   return (
     <Alert intent="info" title={t("panel.snapshots.restoring")}>
@@ -233,21 +195,76 @@ function RestoreStatus({
   );
 }
 
+/** How the restore ended, or why it never began: a toast (in <Toasts>). */
+function RestoreToast({
+  restore,
+  onOpenLogs,
+}: {
+  restore: RestoreTracker;
+  onOpenLogs?: () => void;
+}) {
+  const { follow, error } = restore;
+  if (error) return <FailureToast error={error} onDismiss={restore.dismiss} />;
+  const dismiss = { label: t("panel.dismiss"), onClick: restore.dismiss };
+  if (follow?.phase === "success")
+    return (
+      <Toast
+        dismiss={dismiss}
+        intent="success"
+        title={t("panel.snapshots.restored")}
+      >
+        {t("panel.snapshots.restoredBody")}
+      </Toast>
+    );
+  if (follow?.phase === "error")
+    return (
+      <Toast
+        dismiss={dismiss}
+        intent="danger"
+        title={t("panel.snapshots.failed")}
+      >
+        {follow.message ?? t("panel.snapshots.failedBody")}
+      </Toast>
+    );
+  if (follow?.phase === "unknown")
+    return (
+      <Toast
+        action={
+          onOpenLogs ? (
+            <Button onClick={onOpenLogs} size="xs" variant="secondary">
+              {t("panel.snapshots.openLogs")}
+            </Button>
+          ) : undefined
+        }
+        dismiss={dismiss}
+        title={t("panel.snapshots.unknown")}
+      >
+        {t("panel.snapshots.unknownBody")}
+      </Toast>
+    );
+  return null;
+}
+
 export function SnapshotsPanel({
   name,
   restore,
   onOpenLogs,
+  canRestore = true,
 }: {
   /** The app's or database's name, for the confirmation. */
   name: string;
   restore: RestoreTracker;
   onOpenLogs?: () => void;
+  /** False for a workspace role that lists and creates but can't restore. */
+  canRestore?: boolean;
 }) {
   const lang = locale();
   const list = useRpc<SnapshotRow[]>("snapshots");
   const create = useTask();
   const download = useTask();
   const [pending, setPending] = useState(false);
+  // Dismissed: the toast goes, the list still refreshes when it is ready.
+  const [pendingRead, setPendingRead] = useState(false);
   const [saving, setSaving] = useState<string>();
   const [savedTo, setSavedTo] = useState<string>();
   const [confirm, setConfirm] = useState<SnapshotRow>();
@@ -325,12 +342,14 @@ export function SnapshotsPanel({
               });
             }}
           />
-          <IconButton
-            disabled={restoring}
-            icon={NAV_ICON.snapshots}
-            label={t("panel.snapshots.restore")}
-            onClick={() => setConfirm(row)}
-          />
+          {canRestore ? (
+            <IconButton
+              disabled={restoring}
+              icon={NAV_ICON.snapshots}
+              label={t("panel.snapshots.restore")}
+              onClick={() => setConfirm(row)}
+            />
+          ) : null}
         </span>
       ),
     },
@@ -356,6 +375,7 @@ export function SnapshotsPanel({
                   "snapshots.create",
                 );
                 setPending(created.pending);
+                setPendingRead(false);
                 if (!created.pending) list.reload();
               })
             }
@@ -366,19 +386,7 @@ export function SnapshotsPanel({
         </div>
       </header>
 
-      <RestoreStatus onOpenLogs={onOpenLogs} restore={restore} />
-      {create.error ? <Failure error={create.error} /> : null}
-      {pending ? (
-        <Alert intent="info" title={t("panel.snapshots.pending")}>
-          {t("panel.snapshots.pendingBody")}
-        </Alert>
-      ) : null}
-      {download.error ? <Failure error={download.error} /> : null}
-      {savedTo ? (
-        <Alert intent="success" title={t("panel.snapshots.saved")}>
-          <span class="mono">{savedTo}</span>
-        </Alert>
-      ) : null}
+      <RestoreProgress restore={restore} />
 
       {list.error && !list.data ? (
         <Failure error={list.error} onRetry={list.reload} />
@@ -419,6 +427,35 @@ export function SnapshotsPanel({
         open={Boolean(confirm)}
         title={t("panel.snapshots.confirmTitle")}
       />
+      <Toasts>
+        <TaskToast task={create} />
+        <TaskToast task={download} />
+        <RestoreToast onOpenLogs={onOpenLogs} restore={restore} />
+        {pending && !pendingRead ? (
+          <Toast
+            busy
+            dismiss={{
+              label: t("panel.dismiss"),
+              onClick: () => setPendingRead(true),
+            }}
+            title={t("panel.snapshots.pending")}
+          >
+            {t("panel.snapshots.pendingBody")}
+          </Toast>
+        ) : null}
+        {savedTo ? (
+          <Toast
+            dismiss={{
+              label: t("panel.dismiss"),
+              onClick: () => setSavedTo(undefined),
+            }}
+            intent="success"
+            title={t("panel.snapshots.saved")}
+          >
+            <span class="mono">{savedTo}</span>
+          </Toast>
+        ) : null}
+      </Toasts>
     </section>
   );
 }

@@ -32,6 +32,7 @@ import {
   visitRows,
 } from "../../lib/network";
 import { call } from "../../rpc";
+import { ChartCell } from "../shared/metrics";
 import { Failure, useRpc } from "../shared/rpc";
 import { countryName, type Query } from "./network";
 
@@ -422,35 +423,5 @@ function TabbedCard({
     >
       {render(current)}
     </Card>
-  );
-}
-
-/** A chart in the hairline grid with its key, as the Metrics tab's cells. */
-export function ChartCell({
-  label,
-  keys,
-  children,
-}: {
-  label: string;
-  keys?: readonly ChartSeries[];
-  children: ComponentChildren;
-}) {
-  return (
-    <div class="metrics-cell">
-      <div class="metrics-cell__head">
-        <h3 class="label">{label}</h3>
-        {keys ? (
-          <ul class="metrics-cell__keys">
-            {keys.map((key) => (
-              <li key={key.key}>
-                <span class="chart__swatch" style={{ background: key.color }} />
-                {key.name}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-      {children}
-    </div>
   );
 }

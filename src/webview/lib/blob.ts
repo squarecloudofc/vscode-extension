@@ -8,6 +8,38 @@ export const MIN_UPLOAD_BYTES = 512;
 /** Above this, the SDK uploads in parts, and the panel shows progress. */
 export const CHUNKED_BYTES = 90 * 1024 * 1024;
 
+/**
+ * What the usage bar fills against, in bytes: with overage on, the most
+ * uploads can reach (`overage.limit`, which is the included storage again
+ * while overage is paused); otherwise what the plan includes.
+ */
+export const usageCeiling = (stats: {
+  plan: { included: number };
+  overage?: { enabled: boolean; limit: number };
+}): number =>
+  stats.overage?.enabled ? stats.overage.limit : stats.plan.included;
+
+/**
+ * How far today's downloads are into the daily limit, in percent: the larger
+ * of the bytes and the count against their limits, since reaching either one
+ * refuses the next download. A limit of 0 is left out (`limitBytes` is 0
+ * with nothing stored); undefined when both are 0, so no bar.
+ */
+export const downloadsPercent = (downloads: {
+  bytes: number;
+  count: number;
+  limitBytes: number;
+  limitCount: number;
+}): number | undefined => {
+  const shares = [
+    [downloads.bytes, downloads.limitBytes],
+    [downloads.count, downloads.limitCount],
+  ]
+    .filter(([, limit]) => limit > 0)
+    .map(([used, limit]) => (used / limit) * 100);
+  return shares.length ? Math.max(...shares) : undefined;
+};
+
 /** The expiry stamp the server puts before the extension (`a~e1767225600.png`). */
 const EXPIRE_PART = /~e\d{8,10}(?=\.[A-Za-z0-9.]+$)/;
 

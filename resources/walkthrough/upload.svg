@@ -1,22 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" fill="none" role="img">
-<defs><pattern id="wt-upload" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="var(--vscode-foreground,#808080)" fill-opacity=".16"/></pattern></defs>
-<rect x=".5" y=".5" width="479" height="319" rx="12" fill="url(#wt-upload)" stroke="var(--vscode-foreground,#808080)" stroke-opacity=".15"/>
-<g fill="var(--vscode-editor-background,none)" stroke="var(--vscode-foreground,#808080)" stroke-opacity=".18" stroke-width="1.5">
-<path d="M40 124a8 8 0 0 1 8-8h24l8 8h48a8 8 0 0 1 8 8v60a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8z"/>
-<rect x="56" y="108" width="48" height="60" rx="4"/><rect x="72" y="98" width="48" height="60" rx="4"/>
-<path d="M40 140a8 8 0 0 1 8-8h80a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8z"/>
-<rect x="200" y="128" width="80" height="64" rx="8"/><rect x="235" y="168" width="10" height="14" rx="3"/>
-<rect x="344" y="104" width="96" height="112" rx="10"/>
-</g>
-<path d="M344 141H440M344 178H440" stroke="var(--vscode-foreground,#808080)" stroke-opacity=".15"/>
-<g fill="var(--vscode-foreground,#808080)" fill-opacity=".15">
-<rect x="82" y="108" width="28" height="4" rx="2"/><rect x="82" y="116" width="20" height="4" rx="2"/><rect x="82" y="124" width="24" height="4" rx="2"/>
-<rect x="388" y="120.5" width="36" height="4" rx="2"/><rect x="388" y="157.5" width="36" height="4" rx="2"/><rect x="388" y="195" width="36" height="4" rx="2"/>
-<rect x="64" y="216" width="48" height="4" rx="2"/><rect x="216" y="208" width="48" height="4" rx="2"/><rect x="368" y="232" width="48" height="4" rx="2"/>
-<g fill-opacity=".25"><rect x="233" y="131" width="7" height="3" rx="1"/><rect x="240" y="136" width="7" height="3" rx="1"/><rect x="233" y="141" width="7" height="3" rx="1"/><rect x="240" y="146" width="7" height="3" rx="1"/><rect x="233" y="151" width="7" height="3" rx="1"/><rect x="240" y="156" width="7" height="3" rx="1"/><rect x="233" y="161" width="7" height="3" rx="1"/></g>
-</g>
-<g stroke="var(--vscode-foreground,#808080)" stroke-opacity=".2" stroke-width="1.5"><circle cx="360" cy="122.5" r="3"/><circle cx="372" cy="122.5" r="3"/><circle cx="360" cy="159.5" r="3"/><circle cx="372" cy="159.5" r="3"/><circle cx="360" cy="197" r="3"/><circle cx="372" cy="197" r="3"/></g>
-<g stroke="var(--vscode-charts-blue,#3b82f6)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M144 160H192M288 160H335" stroke-dasharray="4 3"/><path d="M331 154l6 6-6 6"/>
-</g>
+<defs><pattern id="wt-upload" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 .5H.5V16" stroke="var(--vscode-foreground,#808080)" stroke-opacity=".07"/></pattern></defs>
+<rect x=".5" y=".5" width="479" height="319" rx="4" fill="url(#wt-upload)" stroke="var(--vscode-foreground,#808080)" stroke-opacity=".15"/>
+<rect x="6" y="6" width="4" height="4" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/><rect x="470" y="6" width="4" height="4" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/><rect x="6" y="310" width="4" height="4" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/><rect x="470" y="310" width="4" height="4" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/>
+<rect x="40" y="64" width="168" height="192" rx="4" fill="var(--vscode-editor-background,none)" stroke="var(--vscode-foreground,#808080)" stroke-opacity="0.18" stroke-width="1.5"/>
+<rect x="56" y="80" width="72" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.25"/>
+<path d="M40 100H208" stroke="var(--vscode-foreground,#808080)" stroke-opacity="0.15"/>
+<rect x="56" y="116" width="8" height="8" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/>
+<rect x="72" y="118" width="56" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.2"/>
+<rect x="68" y="140" width="8" height="8" fill="var(--vscode-foreground,#808080)" fill-opacity="0.18"/>
+<rect x="84" y="142" width="64" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.2"/>
+<rect x="68" y="164" width="8" height="8" fill="var(--vscode-foreground,#808080)" fill-opacity="0.18"/>
+<rect x="84" y="166" width="44" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.2"/>
+<rect x="56" y="188" width="8" height="8" fill="var(--vscode-foreground,#808080)" fill-opacity="0.18"/>
+<rect x="72" y="190" width="88" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/>
+<rect x="56" y="212" width="8" height="8" fill="var(--vscode-foreground,#808080)" fill-opacity="0.18"/>
+<rect x="72" y="214" width="52" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.2"/>
+<svg x="55" y="187" width="10" height="10" viewBox="56 56 400 400"><path fill="var(--vscode-foreground,#808080)" fill-opacity="0.7" d="M125.741 64.755H448v320.75h-61.741v61.74H64v-320.75h61.741zm19.577 19.576v42.164h240.941v239.433h42.165V84.331zM89.6 152.095v269.551h271.059V152.095zm36.141 7.529h19.577v206.304h207.812v19.577H125.741z"/></svg>
+<rect x="48" y="180" width="152" height="24" rx="2" stroke="var(--vscode-charts-blue,#3b82f6)" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="56" y="238" width="60" height="4" fill="var(--vscode-foreground,#808080)" fill-opacity="0.08"/>
+<rect x="220" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.475"/>
+<rect x="230" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.6499999999999999"/>
+<rect x="240" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.825"/>
+<rect x="250" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)"/>
+<rect x="262" y="132" width="36" height="40" rx="2" fill="var(--vscode-editor-background,none)" stroke="var(--vscode-foreground,#808080)" stroke-opacity="0.3" stroke-width="1.5"/>
+<g fill="var(--vscode-foreground,#808080)" fill-opacity="0.4"><rect x="276" y="136" width="4" height="4"/><rect x="280" y="142" width="4" height="4"/><rect x="276" y="148" width="4" height="4"/><rect x="280" y="154" width="4" height="4"/><rect x="276" y="160" width="4" height="4"/></g>
+<rect x="274" y="164" width="12" height="6" rx="2" fill="var(--vscode-editor-background,none)" stroke="var(--vscode-foreground,#808080)" stroke-opacity="0.4" stroke-width="1.5"/>
+<rect x="306" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.475"/>
+<rect x="316" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.6499999999999999"/>
+<rect x="326" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.825"/>
+<rect x="336" y="148" width="5" height="5" fill="var(--vscode-charts-blue,#3b82f6)"/>
+<rect x="352" y="96" width="96" height="128" rx="4" fill="var(--vscode-editor-background,none)" stroke="var(--vscode-foreground,#808080)" stroke-opacity="0.15" stroke-width="1.5"/>
+<svg x="388" y="114" width="24" height="24" viewBox="56 56 400 400"><path fill="var(--vscode-foreground,#808080)" fill-opacity="0.6" d="M125.741 64.755H448v320.75h-61.741v61.74H64v-320.75h61.741zm19.577 19.576v42.164h240.941v239.433h42.165V84.331zM89.6 152.095v269.551h271.059V152.095zm36.141 7.529h19.577v206.304h207.812v19.577H125.741z"/></svg>
+<rect x="368" y="156" width="8" height="8" fill="var(--vscode-charts-green,#22c55e)"/>
+<rect x="382" y="158" width="44" height="5" fill="var(--vscode-foreground,#808080)" fill-opacity="0.3"/>
+<g fill="var(--vscode-charts-blue,#3b82f6)"><rect x="368" y="178" width="6" height="6"/><rect x="376" y="178" width="6" height="6"/><rect x="384" y="178" width="6" height="6"/></g>
+<g fill="var(--vscode-foreground,#808080)" fill-opacity="0.14"><rect x="392" y="178" width="6" height="6"/><rect x="400" y="178" width="6" height="6"/><rect x="408" y="178" width="6" height="6"/><rect x="416" y="178" width="6" height="6"/><rect x="424" y="178" width="6" height="6"/></g>
+<rect x="368" y="206" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)"/>
+<rect x="374" y="206" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.45"/>
+<g fill="var(--vscode-charts-blue,#3b82f6)"><rect x="374" y="200" width="4" height="4"/><rect x="380" y="206" width="4" height="4"/></g>
+<g fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.45"><rect x="386" y="206" width="4" height="4"/><rect x="386" y="200" width="4" height="4"/></g>
+<rect x="386" y="194" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)"/>
+<rect x="392" y="206" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.45"/>
+<rect x="392" y="200" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)"/>
+<rect x="398" y="206" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.45"/>
+<g fill="var(--vscode-charts-blue,#3b82f6)"><rect x="398" y="200" width="4" height="4"/><rect x="404" y="206" width="4" height="4"/></g>
+<rect x="410" y="206" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.45"/>
+<rect x="410" y="200" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)"/>
+<g fill="var(--vscode-charts-blue,#3b82f6)" fill-opacity="0.45"><rect x="416" y="206" width="4" height="4"/><rect x="416" y="200" width="4" height="4"/></g>
+<rect x="416" y="194" width="4" height="4" fill="var(--vscode-charts-blue,#3b82f6)"/>
 </svg>

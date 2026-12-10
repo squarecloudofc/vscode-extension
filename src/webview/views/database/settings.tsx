@@ -1,9 +1,14 @@
 import { useState } from "preact/hooks";
 
 import type { DatabaseInfo } from "../../protocol";
-import { Button, Card, Dialog, Input } from "../../components";
+import { Alert, Button, Card, Dialog, Input } from "../../components";
 import { locale, t } from "../../l10n";
-import { isDatabaseName, memoryProblem } from "../../lib/database";
+import {
+  engineName,
+  isDatabaseName,
+  memoryProblem,
+  restartsOnResize,
+} from "../../lib/database";
 import { formatBytesParts } from "../../lib/format";
 import { call } from "../../rpc";
 import { Failure, useTask } from "../shared/rpc";
@@ -18,20 +23,28 @@ const MEMORY_ERROR = {
 export function SettingsTab({
   info,
   onSaved,
+  held,
+  deleting,
+  onDeleting,
 }: {
   info: DatabaseInfo;
   /** Read `info` again: the header shows the new name or memory. */
   onSaved(): void;
+  /** A restore is running: memory and delete wait for it. */
+  held: boolean;
+  /** The delete confirmation is open (the header's menu opens it too). */
+  deleting: boolean;
+  onDeleting(open: boolean): void;
 }) {
   const [name, setName] = useState(info.name);
   const [ram, setRam] = useState(String(info.ram));
-  const [confirming, setConfirming] = useState(false);
   const rename = useTask();
   const memory = useTask();
   const remove = useTask();
 
   const nameInvalid = !isDatabaseName(name.trim());
   const problem = memoryProblem(ram, info.ramMin, info.ramMax);
+  const resized = !problem && Number(ram) !== info.ram;
   const save = (task: typeof rename, method: string, params: object) =>
     void task.run(async () => {
       await call(method, params);
@@ -40,6 +53,13 @@ export function SettingsTab({
 
   return (
     <section class="stack settings">
+      {held ? (
+        <Alert
+          icon="clock-counter-clockwise"
+          intent="info"
+          title={t("database.panel.held")}
+        />
+      ) : null}
       <Card title={t("database.panel.name")}>
         <form
           class="stack stack--tight"
@@ -83,8 +103,7 @@ export function SettingsTab({
           class="stack stack--tight"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!problem && Number(ram) !== info.ram)
-              save(memory, "memory", { ram });
+            if (resized && !held) save(memory, "memory", { ram });
           }}
         >
           <p class="muted">{t("database.panel.memoryBody")}</p>
@@ -105,7 +124,7 @@ export function SettingsTab({
             />
             <Button
               busy={memory.busy}
-              disabled={Boolean(problem) || Number(ram) === info.ram}
+              disabled={!resized || held}
               icon={memory.done ? "check" : undefined}
               type="submit"
               variant="secondary"
@@ -123,6 +142,21 @@ export function SettingsTab({
                   })
                 : null}
           </p>
+          {/* Said before the save, not after the connections dropped. */}
+          {resized ? (
+            restartsOnResize(info.type) ? (
+              <Alert
+                intent="warning"
+                title={t("database.panel.memoryRestart")}
+              />
+            ) : (
+              <p class="muted" role="status">
+                {t("database.panel.memoryLive", {
+                  ENGINE: engineName(info.type),
+                })}
+              </p>
+            )
+          ) : null}
           {memory.error ? <Failure error={memory.error} /> : null}
         </form>
       </Card>
@@ -130,12 +164,15 @@ export function SettingsTab({
       <Card class="card--danger" title={t("database.delete")}>
         <div class="stack stack--tight">
           <p class="muted">{t("database.panel.deleteBody")}</p>
-          {remove.error ? <Failure error={remove.error} /> : null}
           <div class="row">
             <Button
               busy={remove.busy}
+              disabled={held}
               icon="trash"
-              onClick={() => setConfirming(true)}
+              onClick={() => {
+                remove.clear();
+                onDeleting(true);
+              }}
               size="xs"
               variant="danger"
             >
@@ -153,16 +190,19 @@ export function SettingsTab({
         confirmText={info.name}
         danger
         description={t("database.panel.deleteConfirm", { NAME: info.name })}
-        onClose={() => setConfirming(false)}
+        onClose={() => onDeleting(false)}
         onConfirm={() =>
           void remove.run(async () => {
             await call("delete");
-            setConfirming(false);
+            onDeleting(false);
           })
         }
-        open={confirming}
+        open={deleting}
         title={t("app.settings.deleteTitle", { NAME: info.name })}
-      />
+      >
+        {/* In the dialog: behind it, a refusal would go unseen. */}
+        {remove.error ? <Failure error={remove.error} /> : null}
+      </Dialog>
     </section>
   );
 }

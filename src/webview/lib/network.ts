@@ -203,13 +203,64 @@ export function dnsRole(record: {
 }
 
 /**
- * Whether the DNS records are worth reading again: none yet, or one not
- * active. A failed read is not pending: it shows its error with Retry.
+ * Whether the DNS records are worth reading again: none yet, or a required
+ * one not active. `optional` (the SSL TXT records behind the customer's own
+ * proxy) and `fallback` records may stay pending forever on a domain that
+ * is ready. A failed read is not pending: it shows its error with Retry.
  */
 export function dnsPending(
-  records: readonly { status: string }[] | undefined,
+  records:
+    | readonly { status: string; optional?: boolean; fallback?: boolean }[]
+    | undefined,
   error: unknown,
 ): boolean {
   if (error) return false;
-  return !records?.length || records.some((r) => r.status !== "active");
+  return (
+    !records?.length ||
+    records.some((r) => r.status !== "active" && !r.optional && !r.fallback)
+  );
+}
+
+/** `OutboundConnections` in the SDK, as far as the tab reads it. */
+export type Outbound = {
+  window: { from: string | null; to: string | null };
+  hosts: {
+    host: string;
+    platform: string | null;
+    protocol: string | null;
+    connections: number;
+    requests_per_second: number | null;
+    bytes_out: number | null;
+    last_seen: string | null;
+    destinations: string[];
+    approx: boolean;
+  }[];
+  other: { hosts: number; connections: number };
+  connections_per_minute: { at: string; count: number }[];
+};
+
+/**
+ * The outbound answer in three numbers. Hosts and connections count the
+ * destinations past the listed 64 too (`other`). `bytes` is null when no
+ * listed destination is one whose traffic is measured; `approx` when any
+ * count is an estimate.
+ */
+export function outboundTotals(data: Outbound): {
+  hosts: number;
+  connections: number;
+  bytes: number | null;
+  approx: boolean;
+} {
+  let connections = data.other.connections;
+  let bytes: number | null = null;
+  for (const host of data.hosts) {
+    connections += host.connections;
+    if (host.bytes_out !== null) bytes = (bytes ?? 0) + host.bytes_out;
+  }
+  return {
+    hosts: data.hosts.length + data.other.hosts,
+    connections,
+    bytes,
+    approx: data.hosts.some((host) => host.approx),
+  };
 }

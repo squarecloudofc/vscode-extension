@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import type { LogBatch, StreamState } from "../../protocol";
 import {
@@ -8,13 +8,21 @@ import {
   IconButton,
   Input,
   StatusDot,
+  Toasts,
 } from "../../components";
 import { locale, t } from "../../l10n";
-import { matchesLog, plainText } from "../../lib/ansi";
+import { filterLogs, plainText } from "../../lib/ansi";
 import { formatTime } from "../../lib/format";
-import { capLines, mergeLogs, splitLogs } from "../../lib/logs";
+import { capLines, mergeHistory, mergeLogs, splitLogs } from "../../lib/logs";
 import { call, onHostMessage } from "../../rpc";
-import { Canceled, Failure, type Load, useRpc, useTask } from "../shared/rpc";
+import {
+  Canceled,
+  Failure,
+  type Load,
+  TaskToast,
+  useRpc,
+  useTask,
+} from "../shared/rpc";
 
 /** What the panel keeps; older lines scroll away. */
 const MAX_LINES = 5000;
@@ -56,7 +64,7 @@ export function useLogs(): Logs {
       id: nextId++,
       text,
     }));
-    setLines((live) => capLines(mergeLogs(base, live, textOf), MAX_LINES));
+    setLines((live) => capLines(mergeHistory(base, live, textOf), MAX_LINES));
   }, [history.data]);
 
   useEffect(
@@ -155,17 +163,31 @@ export function LogsTab({
   running?: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [errorsOnly, setErrorsOnly] = useState(false);
   const save = useTask();
-  const shown = query.trim()
-    ? logs.lines.filter((line) => matchesLog(line.text, query))
-    : logs.lines;
+  const shown = useMemo(
+    () => filterLogs(logs.lines, query, errorsOnly),
+    [logs.lines, query, errorsOnly],
+  );
+  const filtering = shown !== logs.lines;
 
   return (
-    <section class="stack logs">
+    <section class="logs">
       <div class="logs__bar">
         <Input
           aria-label={t("app.logs.search")}
           class="logs__search"
+          end={
+            // How much of the log the search and "Errors only" leave.
+            <span aria-live="polite" class="mono logs__count">
+              {filtering
+                ? t("app.logs.count", {
+                    SHOWN: shown.length,
+                    TOTAL: logs.lines.length,
+                  })
+                : null}
+            </span>
+          }
           icon="magnifying-glass"
           onInput={(event) => setQuery(event.currentTarget.value)}
           placeholder={t("app.logs.search")}
@@ -173,6 +195,14 @@ export function LogsTab({
           type="search"
           value={query}
         />
+        <label class="check">
+          <input
+            checked={errorsOnly}
+            onChange={(event) => setErrorsOnly(event.currentTarget.checked)}
+            type="checkbox"
+          />
+          {t("app.logs.errorsOnly")}
+        </label>
         <div class="logs__state">
           {logs.paused ? (
             <StatusDot
@@ -211,9 +241,9 @@ export function LogsTab({
           />
           <IconButton
             busy={save.busy}
-            disabled={!logs.lines.length}
-            icon={save.done ? "check" : "download-simple"}
-            label={save.done ? t("app.logs.saved") : t("app.logs.download")}
+            disabled={!shown.length}
+            icon="download-simple"
+            label={t("app.logs.download")}
             onClick={() =>
               void save.run(async () => {
                 const text = shown
@@ -229,20 +259,26 @@ export function LogsTab({
       {logs.history.error ? (
         <Failure error={logs.history.error} onRetry={logs.history.reload} />
       ) : null}
-      {save.error ? <Failure error={save.error} /> : null}
+      {/* The console takes the room the panel has left (.page--fill). */}
       <Console
         class="logs__console"
         empty={
           query.trim()
             ? t("app.logs.noMatch", { QUERY: query.trim() })
-            : logs.history.loading
-              ? t("generic.loading")
-              : t("app.logs.empty")
+            : errorsOnly
+              ? t("app.logs.noErrors")
+              : logs.history.loading
+                ? t("generic.loading")
+                : t("app.logs.empty")
         }
-        height="calc(100vh - 230px)"
+        height="none"
+        jump={t("app.logs.latest")}
         label={t("app.logs.label")}
         lines={shown}
       />
+      <Toasts>
+        <TaskToast done={t("app.logs.saved")} task={save} />
+      </Toasts>
     </section>
   );
 }

@@ -1,8 +1,8 @@
 import type { SquareCloudAPI } from "@squarecloud/api";
 import { env, ProgressLocation, Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { SquareCloudExtension } from "@/managers/extension";
+import { t } from "@/lib/l10n";
 import { showMessageWithActions } from "@/lib/utils/dialogs";
 import { ApplicationCommand } from "@/structures/application/command";
 

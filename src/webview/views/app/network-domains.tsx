@@ -12,17 +12,20 @@ import {
   Input,
   StatusDot,
   Table,
+  Toast,
+  Toasts,
   type Tone,
 } from "../../components";
 import { Icon } from "../../components/icon";
 import { t } from "../../l10n";
 import { dnsPending, dnsRole, normalizeDomain } from "../../lib/network";
 import { call } from "../../rpc";
-import { Copyable, Failure, useRpc, useTask } from "../shared/rpc";
+import { Copyable, Failure, TaskToast, useRpc, useTask } from "../shared/rpc";
 
 // Domains: the default address, the custom domain, the DNS records it needs
-// (with what each one is for, why it isn't active yet, and the alternative
-// SSL record) and the edge cache. The site's Settings → Network.
+// (with what each one is for, why it isn't active yet, what public DNS holds
+// for it, and the alternative SSL record) and the edge cache. The site's
+// Settings → Network.
 
 /** `DNSRecord` in the SDK. */
 type Record_ = {
@@ -32,6 +35,12 @@ type Record_ = {
   status: string;
   errors?: string[];
   fallback?: boolean;
+  /** The domain goes through the customer's own proxy, which serves HTTPS. */
+  proxied?: boolean;
+  /** An SSL record of a proxied domain: only needed with the proxy off. */
+  optional?: boolean;
+  /** What public DNS holds for a TXT record that isn't active yet. */
+  observed?: "match" | "mismatch" | "absent";
 };
 
 /** Pending records are checked again this often, as the site does. */
@@ -43,10 +52,19 @@ const ROLE = {
   certificate: () => t("app.network.dns.role.certificate"),
 } as const;
 
-function recordStatus(status: string): readonly [Tone, string] {
+/** What public DNS holds, in words: the next step for a pending record. */
+const OBSERVED = {
+  match: () => t("app.network.dns.observed.match"),
+  mismatch: () => t("app.network.dns.observed.mismatch"),
+  absent: () => t("app.network.dns.observed.absent"),
+} as const;
+
+function recordStatus(record: Record_): readonly [Tone, string] {
+  const { status } = record;
   if (status === "active") return ["green", t("app.network.dns.active")];
   if (/issu|deploy/.test(status)) return ["blue", t("app.network.dns.issuing")];
-  return ["amber", t("app.network.dns.pending")];
+  // An optional record may stay pending for good: nothing waits on it.
+  return [record.optional ? "muted" : "amber", t("app.network.dns.pending")];
 }
 
 export function DomainsSection({
@@ -58,7 +76,8 @@ export function DomainsSection({
 }) {
   const [typed, setTyped] = useState("");
   const [removing, setRemoving] = useState(false);
-  const [saved, setSaved] = useState<string>();
+  /** What just went well (a domain saved, the cache cleared), as a toast. */
+  const [note, setNote] = useState<string>();
   const save = useTask();
   const remove = useTask();
   const purge = useTask();
@@ -76,7 +95,7 @@ export function DomainsSection({
     if (!domain) return;
     void save.run(async () => {
       await call("network.domain", { domain });
-      setSaved(domain);
+      setNote(t("app.network.domains.saved", { DOMAIN: domain }));
       setTyped("");
       onChanged();
     });
@@ -115,19 +134,18 @@ export function DomainsSection({
               <Button
                 busy={purge.busy}
                 icon={purge.done ? "check" : "broom"}
-                onClick={() => void purge.run(() => call("network.purge"))}
+                onClick={() =>
+                  void purge.run(async () => {
+                    await call("network.purge");
+                    setNote(t("app.network.purge.done"));
+                  })
+                }
                 size="xs"
                 variant="secondary"
               >
                 {t("app.network.purge.action")}
               </Button>
             </div>
-            {purge.done ? (
-              <p class="muted" role="status">
-                {t("app.network.purge.done")}
-              </p>
-            ) : null}
-            {purge.error ? <Failure error={purge.error} /> : null}
           </div>
         </Card>
       </div>
@@ -166,10 +184,7 @@ export function DomainsSection({
               autoComplete="off"
               class="mono"
               invalid={Boolean(error)}
-              onInput={(event) => {
-                setTyped(event.currentTarget.value);
-                setSaved(undefined);
-              }}
+              onInput={(event) => setTyped(event.currentTarget.value)}
               placeholder={t("app.network.domains.placeholder")}
               spellcheck={false}
               value={typed}
@@ -185,12 +200,6 @@ export function DomainsSection({
               <span class="mono">{domain}</span>
             </p>
           ) : null}
-          {saved ? (
-            <p class="muted" role="status">
-              {t("app.network.domains.saved", { DOMAIN: saved })}
-            </p>
-          ) : null}
-          {save.error ? <Failure error={save.error} /> : null}
         </form>
       </Card>
 
@@ -217,6 +226,20 @@ export function DomainsSection({
       >
         {remove.error ? <Failure error={remove.error} /> : null}
       </Dialog>
+      <Toasts>
+        <TaskToast task={purge} />
+        <TaskToast task={save} />
+        {note ? (
+          <Toast
+            dismiss={{
+              label: t("panel.dismiss"),
+              onClick: () => setNote(undefined),
+            }}
+            intent="success"
+            title={note}
+          />
+        ) : null}
+      </Toasts>
     </div>
   );
 }
@@ -257,6 +280,9 @@ function DnsRecords({ domain }: { domain: string }) {
                 {t("app.network.dns.alternative")}
               </Badge>
             ) : null}
+            {r.optional ? (
+              <Badge size="sm">{t("app.network.dns.optional")}</Badge>
+            ) : null}
           </span>
         </div>
       ),
@@ -271,10 +297,13 @@ function DnsRecords({ domain }: { domain: string }) {
       label: t("app.network.dns.status"),
       width: "30%",
       render: (r) => {
-        const [tone, word] = recordStatus(r.status);
+        const [tone, word] = recordStatus(r);
         return (
           <div class="dns-cell">
             <StatusDot label={word} tone={tone} />
+            {r.observed && r.status !== "active" ? (
+              <span class="dns-cell__role">{OBSERVED[r.observed]()}</span>
+            ) : null}
             {r.errors?.length ? (
               <div class="dns-cell__errors">
                 <span>{t("app.network.dns.reason")}</span>
@@ -319,6 +348,9 @@ function DnsRecords({ domain }: { domain: string }) {
             rows={records}
           />
         )}
+        {records.some((r) => r.proxied) ? (
+          <Alert intent="info">{t("app.network.dns.proxied")}</Alert>
+        ) : null}
         {records.some((r) => r.fallback) ? (
           <Alert intent="info" title={t("app.network.dns.fallback.title")}>
             {t("app.network.dns.fallback.body")}

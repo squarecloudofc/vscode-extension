@@ -21,10 +21,6 @@ export class Logger {
     this.channel.info(`[${this.name}] ${message}`, ...args);
   }
 
-  info(message: string, ...args: unknown[]) {
-    this.channel.info(`[${this.name}] ${message}`, ...args);
-  }
-
   warn(message: string, ...args: unknown[]) {
     this.channel.warn(`[${this.name}] ${message}`, ...args);
   }

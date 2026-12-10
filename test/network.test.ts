@@ -9,6 +9,7 @@ import {
   errorRows,
   MAX_WINDOW,
   normalizeDomain,
+  outboundTotals,
   presetWindow,
   statusClass,
   toggleFilter,
@@ -146,7 +147,55 @@ test("DNS is looked at again only while records are pending, never after a failu
   assert.equal(dnsPending([], undefined), true);
   assert.equal(dnsPending([active, waiting], undefined), true);
   assert.equal(dnsPending([active], undefined), false);
+  // Behind the customer's own proxy the SSL TXT records are optional and
+  // never validate; a fallback record is a spare. Neither holds "ready" back.
+  assert.equal(
+    dnsPending(
+      [active, { ...waiting, optional: true }, { ...waiting, fallback: true }],
+      undefined,
+    ),
+    false,
+  );
   // A failed read is not "pending": it shows its Failure with Retry.
   assert.equal(dnsPending(undefined, new Error("x")), false);
   assert.equal(dnsPending([waiting], new Error("x")), false);
+});
+
+test("outbound totals count the unlisted destinations and only measured bytes", () => {
+  const host = (
+    connections: number,
+    bytes_out: number | null,
+    approx = false,
+  ) => ({
+    host: `h${connections}`,
+    platform: null,
+    protocol: "tcp",
+    connections,
+    requests_per_second: null,
+    bytes_out,
+    last_seen: null,
+    destinations: [],
+    approx,
+  });
+  const base = {
+    window: { from: null, to: null },
+    connections_per_minute: [],
+  };
+  assert.deepEqual(
+    outboundTotals({
+      ...base,
+      hosts: [host(3, 100), host(12, null), host(40, 900, true)],
+      other: { hosts: 2, connections: 5 },
+    }),
+    { hosts: 5, connections: 60, bytes: 1000, approx: true },
+  );
+  // No measured destination: no byte count, never a 0 that reads as "none".
+  assert.deepEqual(
+    outboundTotals({
+      ...base,
+      hosts: [host(1, null)],
+      other: { hosts: 0, connections: 0 },
+    }),
+    { hosts: 1, connections: 1, bytes: null, approx: false },
+  );
 });

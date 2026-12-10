@@ -1,11 +1,11 @@
 import * as vscode from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type {
   ConfigFileAllowedParams,
   ConfigFileKeys,
 } from "@/types/config-file";
 import { ConfigFileParameters } from "@/config-file/parameters";
+import { t } from "@/lib/l10n";
 import { getLocale } from "@/lib/utils/locale";
 import { isRequired } from "@/types/config-file";
 

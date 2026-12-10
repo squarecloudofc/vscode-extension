@@ -1,14 +1,16 @@
 import type { ComponentChildren } from "preact";
 
 import type { IconName } from "../icons";
+import type { GlyphName } from "../lib/pixels";
 import { cx } from "../lib/cx";
-import { Icon } from "./icon";
+import { Icon, PixelGlyph } from "./icon";
 
-/** A 12 px card; `title` is an 11 px section label, `actions` sit across. */
+/** A framed card; `title` is an 11 px section label, `actions` sit across. */
 export function Card({
   title,
   actions,
   flush = false,
+  marks = false,
   children,
   class: className,
 }: {
@@ -16,11 +18,13 @@ export function Card({
   actions?: ComponentChildren;
   /** No body padding (a table or chart edge to edge). */
   flush?: boolean;
+  /** The site's frame: a faint square in each corner. For a lead card. */
+  marks?: boolean;
   children?: ComponentChildren;
   class?: string;
 }) {
   return (
-    <section class={cx("card", className)}>
+    <section class={cx("card", marks && "marks", className)}>
       {title || actions ? (
         <header class="card__header">
           <h2 class="label">{title}</h2>
@@ -44,7 +48,7 @@ export function StatGrid({
   class?: string;
 }) {
   return (
-    <div class={cx("stat-wrap", className)}>
+    <div class={cx("stat-wrap", "marks", className)}>
       <dl
         class="stat-grid"
         style={columns ? { "--cols": String(columns) } : undefined}
@@ -55,10 +59,9 @@ export function StatGrid({
   );
 }
 
-/** One StatGrid cell: label, the number in Fira Mono, then a bar or a trend. */
+/** One StatGrid cell: label, the number in Fira Mono, then a meter or a trend. */
 export function Stat({
   label,
-  icon,
   value,
   unit,
   hint,
@@ -66,7 +69,6 @@ export function Stat({
   children,
 }: {
   label: ComponentChildren;
-  icon?: IconName;
   value: ComponentChildren;
   unit?: ComponentChildren;
   hint?: ComponentChildren;
@@ -77,10 +79,7 @@ export function Stat({
 }) {
   return (
     <div aria-busy={dimmed || undefined} class="stat">
-      <dt class="label">
-        {icon ? <Icon name={icon} size={14} /> : null}
-        {label}
-      </dt>
+      <dt class="label">{label}</dt>
       <dd class="stat__value">
         {value}
         {unit ? <span class="stat__unit">{unit}</span> : null}
@@ -91,14 +90,18 @@ export function Stat({
   );
 }
 
+/** Nothing here yet: pixel art (`glyph`) or an icon, a title, one action. */
 export function EmptyState({
   icon,
+  glyph,
   title,
   description,
   action,
   class: className,
 }: {
   icon?: IconName;
+  /** Pixel art instead of the icon (lib/pixels.ts GLYPHS). */
+  glyph?: GlyphName;
   title: ComponentChildren;
   description?: ComponentChildren;
   action?: ComponentChildren;
@@ -106,7 +109,9 @@ export function EmptyState({
 }) {
   return (
     <div class={cx("empty", className)}>
-      {icon ? (
+      {glyph ? (
+        <PixelGlyph name={glyph} />
+      ) : icon ? (
         <div class="empty__media">
           <Icon name={icon} size={24} />
         </div>
@@ -120,7 +125,10 @@ export function EmptyState({
   );
 }
 
-/** A placeholder block; `col` staggers the sweep by 120 ms per column. */
+/**
+ * A placeholder block that pulses in steps while the wait lasts; `col`
+ * staggers the pulse by 120 ms per column.
+ */
 export function Skeleton({
   width = "100%",
   height = 16,

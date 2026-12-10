@@ -1,8 +1,9 @@
-import { Component, type ComponentChildren, type JSX } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { Component, type ComponentChildren, type CSSProperties } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { type AnsiSegment, parseAnsi } from "../lib/ansi";
 import { cx } from "../lib/cx";
+import { Button } from "./button";
 
 export type ConsoleLine = {
   id: string | number;
@@ -12,7 +13,7 @@ export type ConsoleLine = {
   stderr?: boolean;
 };
 
-function styleOf(segment: AnsiSegment): JSX.CSSProperties | undefined {
+function styleOf(segment: AnsiSegment): CSSProperties | undefined {
   const s = segment.style;
   if (!s) return undefined;
   const decoration = [s.underline && "underline", s.strike && "line-through"]
@@ -58,24 +59,30 @@ class Line extends Component<{ line: ConsoleLine }> {
 /**
  * Log lines with their ANSI colours, a muted time column and stderr on a
  * faint red wash. Follows new lines while scrolled to the bottom and stays
- * put once the reader scrolls up.
+ * put once the reader scrolls up; with `jump`, a button by that name then
+ * goes back to the newest line.
  */
 export function Console({
   lines,
   empty,
   height = 360,
   label,
+  jump,
   class: className,
 }: {
   lines: readonly ConsoleLine[];
   /** Shown while there are no lines. */
   empty?: ComponentChildren;
+  /** The most it grows before it scrolls; "none" when its parent sizes it. */
   height?: number | string;
   label: string;
+  /** The name of the way back down ("Jump to latest"). */
+  jump?: string;
   class?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  const [away, setAway] = useState(false);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -91,6 +98,7 @@ export function Console({
         const el = event.currentTarget;
         atBottom.current =
           el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+        setAway(!atBottom.current);
       }}
       ref={ref}
       role="log"
@@ -103,6 +111,24 @@ export function Console({
       ) : (
         <div class="console__empty">{empty}</div>
       )}
+      {jump && away && lines.length ? (
+        <div class="console__jump">
+          <Button
+            icon="caret-down"
+            onClick={() => {
+              const el = ref.current;
+              if (!el) return;
+              el.scrollTop = el.scrollHeight;
+              // The button goes away: focus stays in the log.
+              el.focus();
+            }}
+            size="xs"
+            variant="secondary"
+          >
+            {jump}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

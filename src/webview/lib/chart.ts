@@ -29,6 +29,22 @@ export function niceByteTicks(max: number): number[] {
   return niceTicks(max / unit).map((v) => v * unit);
 }
 
+// Steps a time axis reads well in: 5 minutes to a day.
+const TIME_STEPS = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440].map(
+  (minutes) => minutes * 60_000,
+);
+
+/**
+ * How many x labels to draw across `span` ms, `most` fitting: fewer when
+ * that lands them on round times (24 h in 3 h steps, not 2 h 40), `most`
+ * when no count does.
+ */
+export function timeTickCount(span: number, most: number): number {
+  for (let count = most; count > 2; count--)
+    if (TIME_STEPS.includes(span / (count - 1))) return count;
+  return most;
+}
+
 /**
  * Pixel y of `value` on an axis from 0 to `top`, `height` px tall (0 at the
  * bottom edge, so y grows downward). Clamped to the axis.
@@ -39,50 +55,46 @@ export function yAt(value: number, top: number, height: number): number {
   return round(height - (v / top) * height);
 }
 
+/**
+ * A trend as columns of squares: at most `count` columns (each one the
+ * peak of its share of the samples, so a spike survives), each lit
+ * `0..rows` squares against `top`. Any reading above zero lights one square.
+ * `peak` is the tallest column, or -1 when they are all the same height.
+ */
+export function sparkColumns(
+  data: readonly number[],
+  count: number,
+  rows: number,
+  top: number,
+): { lit: number[]; peak: number } {
+  const size = Math.max(1, Math.ceil(data.length / count));
+  const values: number[] = [];
+  for (let i = 0; i < data.length; i += size)
+    values.push(Math.max(...data.slice(i, i + size)));
+  const lit = values.map((v) =>
+    v > 0 && top > 0
+      ? Math.max(1, Math.round((Math.min(v, top) / top) * rows))
+      : 0,
+  );
+  const tallest = Math.max(0, ...lit);
+  const flat = lit.every((n) => n === tallest);
+  return { lit, peak: flat ? -1 : values.indexOf(Math.max(...values)) };
+}
+
 type Point = readonly [number, number];
 
 /**
- * SVG path through the points: straight, or monotone cubic (d3's
- * curveMonotoneX: it never overshoots a sample, so a peak stays a peak).
+ * SVG path through the points in steps: each sample is a plateau at its own
+ * height, centred on its x, and the line climbs halfway to the next one.
  */
-export function linePath(p: readonly Point[], monotone = false): string {
-  if (!p.length) return "";
-  const at = (j: number): Point => p[j] ?? [0, 0];
-  const head = `M${at(0)[0]},${at(0)[1]}`;
-  if (!monotone || p.length < 3)
-    return (
-      head +
-      p
-        .slice(1)
-        .map(([x, y]) => `L${x},${y}`)
-        .join("")
-    );
-  // Two samples at the same x have no slope: 0, never Infinity × 0 = NaN
-  // (the browser drops a path from its first NaN on).
-  const s = p.slice(1).map((q, j) => {
-    const dx = q[0] - at(j)[0];
-    return dx ? (q[1] - at(j)[1]) / dx || 0 : 0;
-  });
-  const t: number[] = [];
-  for (let j = 1; j < p.length - 1; j++) {
-    const s0 = s[j - 1] ?? 0;
-    const s1 = s[j] ?? 0;
-    const h0 = at(j)[0] - at(j - 1)[0];
-    const h1 = at(j + 1)[0] - at(j)[0];
-    const q = h0 + h1 ? (s0 * h1 + s1 * h0) / (h0 + h1) : 0;
-    t[j] =
-      (Math.sign(s0) + Math.sign(s1)) *
-        Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(q)) || 0;
+export function stepPath(p: readonly Point[]): string {
+  const first = p[0];
+  if (!first) return "";
+  let out = `M${first[0]},${first[1]}`;
+  let x = first[0];
+  for (const [bx, by] of p.slice(1)) {
+    out += `H${round((x + bx) / 2)}V${by}`;
+    x = bx;
   }
-  const last = p.length - 1;
-  t[0] = (3 * (s[0] ?? 0) - (t[1] ?? 0)) / 2;
-  t[last] = (3 * (s[last - 1] ?? 0) - (t[last - 1] ?? 0)) / 2;
-  let out = head;
-  for (let j = 1; j < p.length; j++) {
-    const [ax, ay] = at(j - 1);
-    const [bx, by] = at(j);
-    const dx = (bx - ax) / 3;
-    out += `C${round(ax + dx)},${round(ay + dx * (t[j - 1] ?? 0))},${round(bx - dx)},${round(by - dx * (t[j] ?? 0))},${bx},${by}`;
-  }
-  return out;
+  return p.length > 1 ? `${out}H${x}` : out;
 }

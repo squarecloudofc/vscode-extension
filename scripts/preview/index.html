@@ -9,8 +9,9 @@
       each theme. Build first with `node esbuild.js`, then open this file: a
       production build leaves the gallery out (the other views work).
       ?theme=dark|light|hc|hc-light picks the theme; ?clean hides the bar.
-      ?view=sidebar&state=signed-in|signed-out|waiting|degraded|empty|problem|loading
-      draws the sidebar instead of the gallery (give it a sidebar-wide window).
+      ?view=sidebar&state=signed-in|signed-out|waiting|degraded|empty|problem|loading|clear|many
+      draws the sidebar instead of the gallery (give it a sidebar-wide window);
+      ?view=account draws the account overview from the same states.
       Not shipped: scripts/ is in .vscodeignore.
     -->
     <link rel="stylesheet" href="../../dist/webview.css" />

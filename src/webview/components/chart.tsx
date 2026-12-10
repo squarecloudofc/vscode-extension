@@ -1,12 +1,21 @@
-import type { JSX } from "preact";
+import type { TargetedPointerEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { linePath, niceTicks, round, yAt } from "../lib/chart";
+import {
+  niceTicks,
+  round,
+  sparkColumns,
+  stepPath,
+  timeTickCount,
+  yAt,
+} from "../lib/chart";
 import { cx } from "../lib/cx";
 
 // Hand-drawn SVG charts like the site's (packages/ui data-display/chart.tsx):
 // y from 0 on a 1/2/5 step, dashed `2 4` grid, crosshair and a tooltip with
-// a swatch per series, drawn in from the left once (700 ms).
+// a swatch per series, drawn in from the left once (700 ms). Each sample is
+// a plateau. The small ones are made of squares: a trend in columns, a limit
+// in tiles.
 
 export type ChartSeries = {
   key: string;
@@ -94,7 +103,10 @@ export function Chart({
   // needs more than "12:00 PM".
   const glyphs = Math.max(xFormat(x0).length, xFormat(x0 + span).length);
   const room = Math.max(96, glyphs * 9.3 + 16);
-  const count = Math.max(2, Math.min(n, Math.floor(pw / room) + 1));
+  const count = timeTickCount(
+    span,
+    Math.max(2, Math.min(n, Math.floor(pw / room) + 1)),
+  );
   const xTicks = n
     ? Array.from({ length: count }, (_, k) => {
         const f = k / (count - 1);
@@ -102,7 +114,7 @@ export function Chart({
       })
     : [];
 
-  const pick = (event: JSX.TargetedPointerEvent<SVGSVGElement>) => {
+  const pick = (event: TargetedPointerEvent<SVGSVGElement>) => {
     if (!n) return;
     const px =
       event.clientX - event.currentTarget.getBoundingClientRect().left - yWidth;
@@ -182,7 +194,7 @@ export function Chart({
                   return typeof v === "number" ? [[xAt(j), y(v)] as const] : [];
                 });
                 if (!points.length) return null;
-                const d = linePath(points, true);
+                const d = stepPath(points);
                 const first = points[0]?.[0] ?? 0;
                 const last = points.at(-1)?.[0] ?? 0;
                 return (
@@ -197,7 +209,8 @@ export function Chart({
                     <path
                       d={d}
                       fill="none"
-                      stroke-linejoin="round"
+                      shape-rendering="crispEdges"
+                      stroke-linejoin="miter"
                       stroke-width={2}
                       style={{ stroke: s.color }}
                     />
@@ -251,45 +264,56 @@ export function Chart({
   );
 }
 
-/** A small trend (a stat cell's): line plus a faint area, no axes. */
+// A column of the sparkline: 5 px squares, 2 px apart.
+const SPARK = { rows: 5, pitch: 7, side: 5 };
+
+/**
+ * A small trend (a stat cell's) as columns of squares, the window's peak
+ * in the text colour. Hidden from screen readers: the number says it.
+ */
 export function Sparkline({
   data,
-  max,
   floor = 0,
-  color = "var(--sq-blue)",
+  color,
+  columns = 24,
 }: {
   data: readonly number[];
-  /** Fixed ceiling (100 for a percentage); default the window's peak. */
-  max?: number;
-  /** Lowest ceiling, so idle noise isn't blown up into spikes. */
+  /** Lowest ceiling (the window's peak otherwise), so idle noise isn't blown up into spikes. */
   floor?: number;
+  /** Any CSS colour; default the brand's blue. */
   color?: string;
+  /** Most columns drawn; more samples share a column. */
+  columns?: number;
 }) {
   if (data.length < 2) return null;
-  const peak = max ?? Math.max(floor, ...data);
-  const points = data.map(
-    (v, i) => [round((i / (data.length - 1)) * 100), yAt(v, peak, 32)] as const,
+  const { rows, pitch, side } = SPARK;
+  const { lit, peak } = sparkColumns(
+    data,
+    columns,
+    rows,
+    Math.max(floor, ...data),
   );
-  const d = linePath(points, true);
+  const height = rows * pitch - (pitch - side);
+  // One path per look: the columns, the peak, and a tick where a column is 0.
+  const paths = { column: "", peak: "", rest: "" };
+  lit.forEach((n, x) => {
+    if (!n) paths.rest += `M${x * pitch},${height - 1}h${side}v1h${-side}z`;
+    for (let k = 0; k < n; k++)
+      paths[x === peak ? "peak" : "column"] +=
+        `M${x * pitch},${(rows - 1 - k) * pitch}h${side}v${side}h${-side}z`;
+  });
   return (
     <svg
       aria-hidden="true"
-      class="sparkline"
-      preserveAspectRatio="none"
-      viewBox="0 0 100 32"
+      class="spark"
+      height={height}
+      shape-rendering="crispEdges"
+      style={color ? { "--series": color } : undefined}
+      width={lit.length * pitch - (pitch - side)}
     >
-      <path
-        d={`${d}L100,32L0,32Z`}
-        fill-opacity={0.12}
-        style={{ fill: color }}
-      />
-      <path
-        d={d}
-        fill="none"
-        stroke-width={1.5}
-        style={{ stroke: color }}
-        vector-effect="non-scaling-stroke"
-      />
+      <path d={paths.column} />
+      <path class="spark__peak" d={paths.peak} />
+      <path class="spark__rest" d={paths.rest} />
     </svg>
   );
 }
@@ -299,29 +323,40 @@ export const usageLevel = (percent: number) =>
   percent >= 95 ? 2 : percent >= 80 ? 1 : 0;
 
 /**
- * How full a limit is: blue, amber from 80 %, red from 95 %. A live but
- * tiny share keeps 3 px; a true 0 reads empty. Hidden from screen readers:
- * the number next to it says the same.
+ * How full a limit is, as a row of tiles: blue, amber from 80 %, red from
+ * 95 %. A live but tiny share lights one tile; a true 0 lights none. Hidden
+ * from screen readers: the number next to it says the same.
  */
 export function UsageBar({
   percent,
+  tiles = 20,
   class: className,
 }: {
   percent: number;
+  /** How many tiles: 10 in a narrow place, up to 25. */
+  tiles?: number;
   class?: string;
 }) {
   const p = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   const level = usageLevel(p);
+  const lit = p > 0 ? Math.max(1, Math.round((p / 100) * tiles)) : 0;
   return (
-    <div aria-hidden="true" class={cx("usage", className)}>
-      <div
-        class={cx(
-          "usage__fill",
-          level === 1 && "usage__fill--near",
-          level === 2 && "usage__fill--full",
-        )}
-        style={{ width: p > 0 ? `max(3px, ${p}%)` : "0" }}
-      />
+    <div
+      aria-hidden="true"
+      class={cx(
+        "tiles",
+        level === 1 && "tiles--near",
+        level === 2 && "tiles--full",
+        className,
+      )}
+    >
+      {Array.from({ length: tiles }, (_, i) => (
+        <i
+          data-on={i < lit ? "" : undefined}
+          key={i}
+          style={i < lit ? { "--i": String(i) } : undefined}
+        />
+      ))}
     </div>
   );
 }

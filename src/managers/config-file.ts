@@ -59,6 +59,12 @@ export class ConfigFileManager implements Disposable {
         scheduleValidate(event.document),
       ),
       workspace.onDidOpenTextDocument(scheduleValidate),
+      // A closed file's problems leave the Problems panel with it.
+      workspace.onDidCloseTextDocument((document) => {
+        clearTimeout(pending.get(document.uri.toString()));
+        pending.delete(document.uri.toString());
+        diagnostics.delete(document.uri);
+      }),
       languages.registerCompletionItemProvider(
         CONFIG_FILE_SELECTOR,
         ConfigCompletionProvider,

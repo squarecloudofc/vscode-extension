@@ -1,12 +1,13 @@
-import type { JSX } from "preact";
+import type { ButtonHTMLAttributes } from "preact";
 
 import type { IconName } from "../icons";
 import { cx } from "../lib/cx";
 import { Icon } from "./icon";
 import { Tooltip } from "./overlay";
+import { Loader } from "./status";
 
 type ButtonBase = Omit<
-  JSX.ButtonHTMLAttributes<HTMLButtonElement>,
+  ButtonHTMLAttributes<HTMLButtonElement>,
   "size" | "icon" | "type" | "disabled"
 >;
 
@@ -15,7 +16,10 @@ export type ButtonProps = ButtonBase & {
   /** 40, 36 or 32 px tall (the site's md, sm and xs). */
   size?: "md" | "sm" | "xs";
   icon?: IconName;
-  /** In flight: disabled, announced as busy. No spinner (nothing loops). */
+  /**
+   * In flight: disabled, announced as busy, with the loading squares where
+   * the icon was (or over the label, so the width holds).
+   */
   busy?: boolean;
   disabled?: boolean;
   type?: "button" | "submit" | "reset";
@@ -36,12 +40,18 @@ export function Button({
     <button
       {...rest}
       aria-busy={busy || undefined}
-      class={cx("btn", `btn--${variant}`, `btn--${size}`, className as string)}
+      class={cx(
+        "btn",
+        `btn--${variant}`,
+        `btn--${size}`,
+        busy && !icon && "btn--wait",
+        className as string,
+      )}
       disabled={disabled || busy}
       type={type}
     >
-      {icon ? <Icon name={icon} /> : null}
-      {children}
+      {busy ? <Loader compact /> : icon ? <Icon name={icon} /> : null}
+      {busy && !icon ? <span class="btn__label">{children}</span> : children}
     </button>
   );
 }
@@ -85,7 +95,7 @@ export function IconButton({
         disabled={disabled || busy}
         type={type}
       >
-        <Icon name={icon} />
+        {busy ? <Loader compact /> : <Icon name={icon} />}
       </button>
     </Tooltip>
   );

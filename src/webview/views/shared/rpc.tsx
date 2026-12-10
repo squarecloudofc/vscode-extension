@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 
-import { Alert, Button, IconButton } from "../../components";
+import { Alert, Button, IconButton, Skeleton, Toast } from "../../components";
 import { t } from "../../l10n";
-import { call, isSignedOut, needsReconnect, RpcError } from "../../rpc";
+import {
+  call,
+  isRoleDenied,
+  isSignedOut,
+  needsReconnect,
+  RpcError,
+} from "../../rpc";
 
 // What every panel tab needs around its RPC calls: a load with its error,
-// one action's inline feedback, and the way a failure reads (a key without
-// the scope offers "Reconnect", never the raw error).
+// one action's feedback (in place, or as a toast), and the way a failure
+// reads (a key without the scope offers "Reconnect", never the raw error).
 
 export type Load<T> = {
   data?: T;
@@ -70,7 +76,7 @@ export function useTask(): Task {
     done: boolean;
     error?: unknown;
   }>({ busy: false, done: false });
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const run = useCallback(async <T,>(work: () => Promise<T>) => {
@@ -104,8 +110,56 @@ const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : t("panel.error.body");
 
 /**
+ * A database busy with its own work (moving to a new version, restoring a
+ * snapshot) refuses changes until it ends: a wait, not a failure.
+ */
+const HELD = new Set(["UPGRADE_IN_PROGRESS", "RESTORE_IN_PROGRESS"]);
+
+/**
+ * A task as a toast (inside <Toasts>): `busy` while it runs, `done` for the
+ * two seconds after, and its error until dismissed or the next try. Renders
+ * nothing while the task is idle. Its host sends `panel.dismiss`.
+ */
+export function TaskToast({
+  task,
+  busy,
+  done,
+}: {
+  task: Task;
+  /** What is happening ("Restarting my-bot"); leave out when a button shows it. */
+  busy?: string;
+  /** What happened; leave out when the screen already shows it. */
+  done?: string;
+}) {
+  if (task.busy) return busy ? <Toast busy title={busy} /> : null;
+  if (task.error)
+    return <FailureToast error={task.error} onDismiss={task.clear} />;
+  return task.done && done ? <Toast intent="success" title={done} /> : null;
+}
+
+/** A failed action as a toast (inside <Toasts>), until it is dismissed. */
+export function FailureToast({
+  error,
+  onDismiss,
+}: {
+  error: unknown;
+  onDismiss: () => void;
+}) {
+  if (error instanceof Canceled) return null;
+  return (
+    <Toast
+      dismiss={{ label: t("panel.dismiss"), onClick: onDismiss }}
+      intent="danger"
+      title={messageOf(error)}
+    />
+  );
+}
+
+/**
  * How a failure reads. Signed out gets "Connect account"; a key from
- * before 6.0 without the scope gets "Reconnect"; a rate limit (429) a calm note to wait; anything else its
+ * before 6.0 without the scope gets "Reconnect"; a rate limit (429) a calm
+ * note to wait; a workspace role that doesn't allow it (403) its words
+ * without the red or a retry; anything else its
  * message (already in words, from the host), with "Try again" when the
  * caller can retry.
  */
@@ -155,6 +209,11 @@ export function Failure({
         {t("panel.reconnect.body")}
       </Alert>
     );
+  // A workspace role that doesn't allow it: said calmly, with no retry.
+  if (isRoleDenied(error))
+    return (
+      <Alert icon="lock-simple" intent="warning" title={messageOf(error)} />
+    );
   const retry = onRetry ? (
     <Button onClick={onRetry} size="xs" variant="secondary">
       {t("panel.retry")}
@@ -170,6 +229,15 @@ export function Failure({
       >
         {messageOf(error)}
       </Alert>
+    );
+  if (error instanceof RpcError && HELD.has(error.code))
+    return (
+      <Alert
+        action={retry}
+        icon="clock-counter-clockwise"
+        intent="info"
+        title={messageOf(error)}
+      />
     );
   return (
     <Alert action={retry} intent="danger" title={title ?? messageOf(error)}>
@@ -208,5 +276,28 @@ export function Copyable({
         }
       />
     </span>
+  );
+}
+
+/** An app or database panel before its first answer: header, tabs, four stats. */
+export function PanelSkeleton() {
+  return (
+    <main aria-busy="true" class="page">
+      <header class="page__head">
+        <div class="page__identity">
+          <Skeleton height={40} width={40} />
+          <div class="page__names">
+            <Skeleton height={20} width={180} />
+            <Skeleton height={14} width={320} />
+          </div>
+        </div>
+      </header>
+      <Skeleton height={40} />
+      <div class="row row--fill">
+        {[0, 1, 2, 3].map((col) => (
+          <Skeleton col={col} height={104} key={col} />
+        ))}
+      </div>
+    </main>
   );
 }

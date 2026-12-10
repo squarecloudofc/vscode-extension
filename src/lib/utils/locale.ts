@@ -1,5 +1,7 @@
 import { env } from "vscode";
 
+import { t } from "@/lib/l10n";
+
 /** The website's locales, which are also its URL prefixes. */
 export type SiteLocale =
   | "pt-br"
@@ -41,4 +43,12 @@ export function getLocale(): SiteLocale {
  */
 export function isSingular(count: number): boolean {
   return new Intl.PluralRules(getLocale()).select(count) === "one";
+}
+
+/** "1 needs you", "2 need you": the status bar's and the badge's words. */
+export function needsLabel(count: number): string {
+  // Two t() calls, not t(ternary): check-strings only sees literal keys.
+  return isSingular(count)
+    ? t("needs.one", { COUNT: String(count) })
+    : t("needs.other", { COUNT: String(count) });
 }

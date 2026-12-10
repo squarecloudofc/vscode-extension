@@ -19,6 +19,12 @@ test("formatBytes scales by 1024 and drops trailing zeros", () => {
   assert.equal(formatBytes(1.2 * 1024 ** 3, "en", 1), `1.2${NBSP}GB`);
 });
 
+test("formatBytes counts Blob storage in decimal units", () => {
+  assert.equal(formatBytes(1_000_000_000, "en", 1, 1000), `1${NBSP}GB`);
+  assert.equal(formatBytes(640_000_000, "en", 1, 1000), `640${NBSP}MB`);
+  assert.equal(formatBytes(999_999_999, "en", 1, 1000), `1${NBSP}GB`);
+});
+
 test("formatBytes follows the locale", () => {
   assert.equal(formatBytes(1.75 * 1024 ** 2, "pt-br"), `1,75${NBSP}MB`);
   assert.equal(formatBytes(1.75 * 1024 ** 2, "fr"), `1,75${NBSP}Mo`);

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matchesLog, parseAnsi, plainText } from "../src/webview/lib/ansi.ts";
+import {
+  filterLogs,
+  matchesLog,
+  parseAnsi,
+  plainText,
+} from "../src/webview/lib/ansi.ts";
 
 const ESC = "\x1b";
 
@@ -80,4 +85,31 @@ test("charset, cursor-save and keypad escapes are dropped, not printed", () => {
   ]);
   assert.equal(matchesLog(`${ESC}7saved${ESC}8`, "7saved"), false);
   assert.ok(matchesLog(`${ESC}7saved${ESC}8`, "saved"));
+});
+
+test("filterLogs searches the visible text and counts what is left", () => {
+  const lines = [
+    { text: "\x1b[32m✓\x1b[0m Connected" },
+    { text: "\x1b[31merror\x1b[0m fetch failed" },
+    { text: "    at Client.login (src/index.js:41:5)" },
+    { text: "    at main (src/index.js:9:1)" },
+    { text: "Retrying in 5 s" },
+    { text: "    indented, but under nothing" },
+    { text: "written to stderr", stderr: true },
+  ];
+  const texts = (query: string, errorsOnly: boolean) =>
+    filterLogs(lines, query, errorsOnly).map((line) => line.text);
+
+  // Nothing to filter: the same array, so nothing renders again.
+  assert.equal(filterLogs(lines, "  ", false), lines);
+  assert.deepEqual(texts("FETCH", false), [lines[1]?.text]);
+  // The colour codes around "error" are not part of the text.
+  assert.deepEqual(texts("error fetch", false), [lines[1]?.text]);
+  // An error, its stack trace, and what came on stderr.
+  assert.deepEqual(
+    texts("", true),
+    [1, 2, 3, 6].map((i) => lines[i]?.text),
+  );
+  assert.deepEqual(texts("index.js:9", true), [lines[3]?.text]);
+  assert.deepEqual(texts("retrying", true), []);
 });

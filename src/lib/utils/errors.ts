@@ -1,10 +1,10 @@
 import { SquareCloudAPIError } from "@squarecloud/api";
 import { SquareCloudBlobError } from "@squarecloud/blob";
 import { commands, env, Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { SquareCloudExtension } from "@/managers/extension";
 import { ExtensionID, LINKS } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 
 /**
  * What kind of trouble an error is, from the user's side: it picks the
@@ -22,8 +22,9 @@ export type ProblemKind =
   | "error";
 
 /**
- * Only codes the SDK declares, plus the authorize flow's own (localised under
- * `apiError.*`). `check-problems` fails on anything else.
+ * Only codes the SDK declares, plus ones the extension localises under
+ * `apiError.*` (the authorize flow's own, and codes newer than the SDK).
+ * `check-problems` fails on anything else.
  */
 export const PROBLEM_CODES: Record<Exclude<ProblemKind, "error">, string[]> = {
   offline: ["NETWORK_ERROR", "TIMEOUT"],
@@ -44,7 +45,6 @@ export const PROBLEM_CODES: Record<Exclude<ProblemKind, "error">, string[]> = {
     "ACTION_FAILED",
     "CONTAINER_NOT_FOUND",
     "CONTAINER_NETWORK_CONFLICT",
-    "UPLOAD_BUSY",
     "ANALYTICS_BUSY",
   ],
   plan: [
@@ -55,6 +55,8 @@ export const PROBLEM_CODES: Record<Exclude<ProblemKind, "error">, string[]> = {
     "MEMBERS_LIMIT_REACHED",
     "LOAD_BALANCER_LIMIT_REACHED",
     "DAILY_SNAPSHOTS_LIMIT_REACHED",
+    // A 429, but waiting a moment doesn't help: the quota is per day.
+    "DAILY_RESTORES_LIMIT_REACHED",
   ],
   notFound: ["APP_NOT_FOUND", "DATABASE_NOT_FOUND", "WORKSPACE_NOT_FOUND"],
 };
@@ -93,8 +95,12 @@ const INFORMATIONAL_CODES = new Set([
 export function describeError(error: unknown): string {
   if (error instanceof SquareCloudAPIError) return describeCode(error.code);
   // Blob's codes are its own; an unlisted one keeps the server's English.
+  // A code both services send with different meanings (PERMISSION_DENIED:
+  // no plan on Blob, a workspace role on the API) has a `BLOB_` text.
   if (error instanceof SquareCloudBlobError)
-    return localize(error.code) ?? error.message;
+    return (
+      localize(`BLOB_${error.code}`) ?? localize(error.code) ?? error.message
+    );
   if (error instanceof Error) return error.message;
   return t("generic.error");
 }
@@ -107,8 +113,8 @@ export function describeCode(code: string): string {
 function localize(code: string | undefined): string | undefined {
   if (!code) return undefined;
   const localized = t(`apiError.${code}`);
-  // vscode-ext-localisation returns the key itself when missing — detect
-  // that and fall through rather than showing the dotted key.
+  // t() returns the key itself when missing: fall through rather than
+  // showing the dotted key.
   return localized === `apiError.${code}` ? undefined : localized;
 }
 

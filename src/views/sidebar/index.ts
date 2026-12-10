@@ -3,12 +3,12 @@ import { SquareCloudBlob, SquareCloudBlobError } from "@squarecloud/blob";
 import {
   commands,
   type Disposable,
+  EventEmitter,
   env,
   Uri,
   type WebviewView,
   type WebviewViewProvider,
 } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { AppStatus, ExtensionStore } from "@/lib/store";
 import type { SquareCloudExtension } from "@/managers/extension";
@@ -18,13 +18,17 @@ import type {
   SidebarState,
 } from "@/webview/protocol";
 import { docsUrl, ExtensionID, LINKS } from "@/lib/constants";
+import { t } from "@/lib/l10n";
+import { needsCount, needsYou } from "@/lib/needs";
 import { selectAndSubscribe } from "@/lib/store";
+import { needsLabel } from "@/lib/utils/locale";
 import { serviceSummary } from "@/lib/utils/service-status";
 import { renderShell, shellOptions } from "@/panels/html";
 import { bindWebview } from "@/panels/panel-manager";
-import { isWebsite } from "@/structures/application/command";
+import { usageCeiling } from "@/webview/lib/blob";
 
 import { SignIn } from "./sign-in";
+import { SIDEBAR_STRINGS } from "./strings";
 
 /** True while a key is stored: the palette and the view's title bar read it. */
 const CONNECTED = "squarecloud.connected";
@@ -40,8 +44,9 @@ const RUNNABLE: Record<string, "app" | "database" | "workspace" | null> = {
   startEntry: "app",
   stopEntry: "app",
   restartEntry: "app",
-  copyIdEntry: "app",
+  commitEntry: "app",
   openEntry: "app",
+  copyIdEntry: "app",
   favoriteEntry: "app",
   unfavoriteEntry: "app",
   deleteEntry: "app",
@@ -60,119 +65,6 @@ const RUNNABLE: Record<string, "app" | "database" | "workspace" | null> = {
   setApiKey: null,
   showServiceStatus: null,
 };
-
-/**
- * Every string the webview reads. `check-strings` fails when a key read in
- * src/webview is missing here, since the webview only gets what is sent.
- */
-const STRINGS = [
-  "auth.copy",
-  "auth.newHere",
-  "auth.preparing",
-  "auth.scopes.footer",
-  "auth.tour",
-  "auth.warning.openSecurity",
-  "command.copyId",
-  "command.createDatabase",
-  "command.createWorkspace",
-  "command.delete",
-  "database.delete",
-  "command.deleteWorkspace",
-  "database.certDownload",
-  "command.favoriteEntry",
-  "command.leaveWorkspace",
-  "command.open",
-  "command.restart",
-  "command.setApiKey",
-  "command.start",
-  "command.stop",
-  "command.unfavoriteEntry",
-  "dashboard.empty.upload",
-  "dashboard.more",
-  "dashboard.nextPage",
-  "dashboard.noDatabases",
-  "dashboard.offline",
-  "dashboard.online",
-  "dashboard.page",
-  "dashboard.pending.restart",
-  "dashboard.pending.start",
-  "dashboard.pending.stop",
-  "dashboard.plan.title",
-  "dashboard.prevPage",
-  "dashboard.ramUnavailable",
-  "dashboard.ramUsed",
-  "dashboard.stale",
-  "generic.loading",
-  "panel.tab.deploys",
-  "panel.tab.files",
-  "panel.tab.logs",
-  "panel.tab.metrics",
-  "panel.tab.network",
-  "panel.tab.snapshots",
-  "panel.tab.variables",
-  "problem.error.body",
-  "problem.error.title",
-  "problem.offline.body",
-  "problem.offline.title",
-  "problem.outage.body",
-  "problem.outage.title",
-  "problem.plan.action",
-  "problem.rateLimit.body",
-  "problem.rateLimit.retryIn",
-  "problem.rateLimit.title",
-  "problem.session.body",
-  "problem.session.title",
-  "serviceStatus.degraded",
-  "serviceStatus.maintenance",
-  "serviceStatus.online",
-  "serviceStatus.openPage",
-  "serviceStatus.outage",
-  "serviceStatus.summary.degraded",
-  "serviceStatus.summary.maintenance",
-  "serviceStatus.summary.online",
-  "serviceStatus.summary.unknown",
-  "serviceStatus.title",
-  "serviceStatus.unknown",
-  "setApiKey.connect.codeDetail",
-  "setApiKey.connect.label",
-  "setApiKey.connect.open",
-  "setApiKey.panel.cancel",
-  "setApiKey.panel.codeLabel",
-  "setApiKey.panel.retry",
-  "setApiKey.panel.waitingHint",
-  "sidebar.blob.object",
-  "sidebar.blob.objects",
-  "sidebar.empty.body",
-  "sidebar.empty.title",
-  "sidebar.filter",
-  "sidebar.links.dashboard",
-  "sidebar.links.docs",
-  "sidebar.links.label",
-  "sidebar.links.support",
-  "sidebar.mcp.action",
-  "sidebar.signIn.scopes.mcp",
-  "sidebar.workspace.open",
-  "panel.dismiss",
-  "sidebar.noApps",
-  "sidebar.noMatch",
-  "sidebar.plan.body",
-  "sidebar.signIn.expires",
-  "sidebar.signIn.lede",
-  "sidebar.signIn.paste",
-  "sidebar.signIn.scopes.control",
-  "sidebar.signIn.scopes.files",
-  "sidebar.signIn.scopes.read",
-  "sidebar.signIn.scopes.workspaces",
-  "sidebar.signIn.scopesTitle",
-  "sidebar.signIn.title",
-  "sidebar.workspace.invite",
-  "sidebar.workspace.label",
-  "sidebar.workspace.personal",
-  "sidebar.workspaceEmpty.body",
-  "sidebar.workspaceEmpty.title",
-  "view.apps.title",
-  "view.databases.title",
-];
 
 /**
  * The one sidebar view: sign-in while no key is stored (or while
@@ -194,10 +86,13 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
   private blob: SidebarState["blob"] = null;
   /** The stored key has the `mcp` scope (read on every key change). */
   private mcpReady = false;
-  /** The key Blob refused (no scope, no plan): not asked again until it changes. */
+  /** The key and plan Blob refused: not asked again until either changes. */
   private blobRefused?: string;
   private pushQueued = false;
   private readonly disposables: Disposable[] = [];
+  private readonly changed = new EventEmitter<void>();
+  /** Fires after each state the sidebar is sent: the overview panel follows it. */
+  public readonly onDidChange = this.changed.event;
 
   private readonly signInFlow = new SignIn(
     this.extension,
@@ -205,7 +100,8 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
     () => void this.finishSignIn(),
   );
 
-  private readonly handlers: Record<
+  /** The account overview panel answers `refresh`, `open`, `run` and `link` with these. */
+  public readonly handlers: Record<
     SidebarMethod,
     (params: unknown) => Promise<unknown>
   > = {
@@ -232,7 +128,8 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
         kind === "app" ||
         kind === "database" ||
         kind === "workspace" ||
-        kind === "blob"
+        kind === "blob" ||
+        kind === "account"
       )
         this.extension.panels.openResource(
           kind,
@@ -299,15 +196,18 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
 
   resolveWebviewView(view: WebviewView): void {
     this.view = view;
-    view.webview.options = shellOptions();
+    const { extensionUri } = this.extension.context;
+    view.webview.options = shellOptions(extensionUri);
     this.binding?.dispose();
     this.binding = bindWebview(view.webview, "sidebar", this.handlers);
     view.webview.html = renderShell(
       view.webview,
+      extensionUri,
       "sidebar",
-      Object.fromEntries(STRINGS.map((key) => [key, t(key)])),
+      Object.fromEntries(SIDEBAR_STRINGS.map((key) => [key, t(key)])),
       this.state(),
     );
+    this.setBadge();
     view.onDidDispose(() => {
       if (this.view !== view) return;
       this.view = undefined;
@@ -348,7 +248,7 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
   /** Hands the sidebar back to the account. */
   private async finishSignIn(): Promise<void> {
     this.reconnecting = false;
-    this.signInFlow.reset(false);
+    this.signInFlow.finish();
     await this.sync();
   }
 
@@ -412,23 +312,30 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
   /**
    * Blob usage, or null when this key can't have it: a key from the
    * authorize flow lists its scopes (one from 5.x has no `blob:*`), and a
-   * refusal (no scope, no plan) is remembered for the key instead of asked
-   * again every minute.
+   * refusal (no scope, no plan) is remembered instead of asked again every
+   * minute. It is remembered for the key on the plan it had, so Blob is
+   * asked again, and shows up, as soon as the account's plan changes.
    */
   private async blobUsage(): Promise<SidebarState["blob"]> {
     const [key, account] = await Promise.all([
       this.extension.config.apiKey.get(),
       this.extension.config.apiKey.getAccount(),
     ]);
-    if (!key || key === this.blobRefused) return null;
+    if (!key) return null;
+    const refusal = `${key}\n${this.extension.store.value.user?.plan.name}`;
+    if (refusal === this.blobRefused) return null;
     if (account?.scopes && !account.scopes.includes("blob:read")) return null;
     try {
-      const { usage } = await new SquareCloudBlob(key).stats();
-      return { storage: usage.storage, objects: usage.objects };
+      const stats = await new SquareCloudBlob(key).stats();
+      return {
+        storage: stats.usage.storage,
+        objects: stats.usage.objects,
+        included: usageCeiling(stats),
+      };
     } catch (error) {
       const status = error instanceof SquareCloudBlobError ? error.status : 0;
       if (status >= 400 && status < 500 && status !== 429) {
-        this.blobRefused = key;
+        this.blobRefused = refusal;
         return null;
       }
       throw error;
@@ -442,10 +349,28 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
     setTimeout(() => {
       this.pushQueued = false;
       this.binding?.post(this.state());
+      this.setBadge();
+      this.changed.fire();
     }, 16);
   }
 
-  private state(): SidebarState {
+  /** On the activity bar: how many things need the user, or nothing. */
+  private setBadge(): void {
+    if (!this.view) return;
+    const count = this.connected
+      ? needsCount(needsYou(this.extension.store.value))
+      : 0;
+    this.view.badge = count
+      ? { value: count, tooltip: needsLabel(count) }
+      : undefined;
+  }
+
+  /** The Personal account whatever the sidebar shows, for the overview panel. */
+  overview(): SidebarState {
+    return this.state(true);
+  }
+
+  private state(personal = false): SidebarState {
     const empty: SidebarState = {
       workspaces: [],
       workspace: null,
@@ -454,18 +379,18 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
       blob: null,
     };
     if (this.connected === undefined) return empty;
-    if (!this.connected || this.reconnecting)
+    if (!this.connected || (this.reconnecting && !personal))
       return { ...empty, signIn: this.signInFlow.state };
 
     const s = this.extension.store.value;
     const { user } = s;
-    const workspace = this.selectedWorkspace();
+    const workspace = personal ? undefined : this.selectedWorkspace();
     const item = (
       id: string,
       name: string,
       type: string,
+      memory: number,
       status: StatusListItem | AppStatus | undefined,
-      website?: boolean,
     ): SidebarItem => ({
       id,
       name,
@@ -473,8 +398,8 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
       status: !status ? "unknown" : status.running ? "online" : "offline",
       cpu: status?.running ? status.cpu : undefined,
       ram: status?.running ? status.ram : undefined,
+      memory,
       favorite: s.favorited.has(id) || undefined,
-      website: website || undefined,
     });
 
     const apps = workspace
@@ -486,18 +411,12 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
             id,
             app.name,
             app.lang,
+            app.ram,
             s.statuses.get(id) ?? this.workspaceStatuses.get(app.id),
-            Boolean(app.custom ?? app.domain),
           );
         })
       : Array.from(s.applications.values(), (app) =>
-          item(
-            app.id,
-            app.name,
-            app.lang,
-            s.statuses.get(app.id),
-            isWebsite(app),
-          ),
+          item(app.id, app.name, app.lang, app.ram, s.statuses.get(app.id)),
         );
     apps.sort(
       (a, b) =>
@@ -508,7 +427,7 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
     const databases = workspace
       ? []
       : Array.from(s.databases.values(), (db) =>
-          item(db.id, db.name, db.type, s.databaseStatuses.get(db.id)),
+          item(db.id, db.name, db.type, db.ram, s.databaseStatuses.get(db.id)),
         ).sort((a, b) => a.name.localeCompare(b.name));
 
     // A refresh that ended with no account and no reason is still a failure.
@@ -532,6 +451,7 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
       apps,
       databases,
       blob: workspace ? null : this.blob,
+      needs: needsYou(s),
       // MCP needs a plan: without one, reconnecting wouldn't help.
       mcpReconnect:
         !this.mcpReady && Boolean(user && user.plan.name !== "free"),
@@ -554,6 +474,7 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
   dispose(): void {
     this.signInFlow.dispose();
     this.binding?.dispose();
+    this.changed.dispose();
     for (const d of this.disposables) d.dispose();
   }
 }

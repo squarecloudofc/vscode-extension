@@ -1,5 +1,4 @@
 import type * as vscode from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { SquareCloudExtension } from "@/managers/extension";
 import type {
@@ -7,6 +6,7 @@ import type {
   ConfigFileKeys,
 } from "@/types/config-file";
 import { ConfigFileParameters } from "@/config-file/parameters";
+import { t } from "@/lib/l10n";
 import { createDiagnostic } from "@/lib/utils/diagnostic";
 import { isRequired } from "@/types/config-file";
 

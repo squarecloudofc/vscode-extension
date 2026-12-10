@@ -11,9 +11,12 @@ import {
   type ConsoleLine,
   Dialog,
   EmptyState,
+  Icon,
   IconButton,
   Input,
+  Loader,
   Menu,
+  PixelGlyph,
   Select,
   Skeleton,
   Sparkline,
@@ -22,13 +25,17 @@ import {
   StatusDot,
   Table,
   Tabs,
+  Toast,
+  Toasts,
   Tooltip,
   UsageBar,
 } from "../components";
-import { NAV_ICON } from "../icons";
+import { type IconName, NAV_ICON } from "../icons";
 import { locale } from "../l10n";
 import { niceByteTicks } from "../lib/chart";
 import { formatBytes, formatPercent } from "../lib/format";
+import { GLYPHS, type GlyphName, PIXEL_ICONS } from "../lib/pixels";
+import { TaskToast, useTask } from "./shared/rpc";
 
 // The component gallery, for scripts/preview only (no command opens it): every
 // component in the states the panels use, on mock data the preview sends.
@@ -70,6 +77,8 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
   const [range, setRange] = useState("24h");
   const [confirming, setConfirming] = useState(false);
   const [shown, setShown] = useState<string[]>([]);
+  const [toasts, setToasts] = useState(true);
+  const deploy = useTask();
   const metrics = state?.metrics ?? [];
   const MB = 1024 ** 2;
 
@@ -192,6 +201,7 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
         <Tabs
           items={SECTIONS}
           label="App sections"
+          moreLabel="More"
           onChange={setSection}
           value={section}
         />
@@ -266,9 +276,11 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
                 Delete
               </Button>
               <Button disabled>Disabled</Button>
-              <Button busy variant="secondary">
+              <Button busy icon="arrow-clockwise" variant="secondary">
                 Restarting
               </Button>
+              <Button busy>Saving</Button>
+              <IconButton busy icon="play" label="Starting" />
             </div>
             <div class="row">
               <Button size="md">Medium 40</Button>
@@ -292,8 +304,14 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
                 <StatusDot label="Unknown" tone="muted" />
               </div>
               <div class="row">
-                <Badge tone="purple">Pro</Badge>
-                <Badge tone="primary">Standard</Badge>
+                <Badge tier="hobby">Hobby</Badge>
+                <Badge tier="standard">Standard</Badge>
+                <Badge tier="pro">Pro</Badge>
+                <Badge tier="enterprise">Enterprise</Badge>
+              </div>
+              <div class="row">
+                <Badge tone="purple">Purple</Badge>
+                <Badge tone="primary">Primary</Badge>
                 <Badge tone="success">Active</Badge>
                 <Badge tone="warning">Pending</Badge>
                 <Badge tone="danger">Failed</Badge>
@@ -306,6 +324,15 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
                 <UsageBar percent={42} />
                 <UsageBar percent={86} />
                 <UsageBar percent={97} />
+                <UsageBar percent={0} tiles={10} />
+              </div>
+              <div class="row row--wide">
+                <Sparkline data={state?.cpu ?? []} floor={5} />
+                <Sparkline
+                  color="var(--sq-chart-2)"
+                  columns={12}
+                  data={state?.cpu ?? []}
+                />
               </div>
             </div>
           </Card>
@@ -392,13 +419,55 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
               </Button>
             }
             description="Snapshots you create appear here. You can restore or download any of them."
-            icon="clock-counter-clockwise"
+            glyph="clock"
             title="No snapshots yet"
           />
         </div>
 
+        <Card marks title={<span class="label label--mark">Pixels</span>}>
+          <div class="stack">
+            <div class="row row--wide">
+              {(Object.keys(GLYPHS) as GlyphName[]).map((name) => (
+                <PixelGlyph key={name} name={name} />
+              ))}
+              <PixelGlyph muted name="mark" size={4} />
+            </div>
+            <div class="row row--wide">
+              {(Object.keys(PIXEL_ICONS) as IconName[]).map((name) => (
+                <Icon key={name} name={name} />
+              ))}
+              {(["play", "check", "plus"] as const).map((name) => (
+                <Icon key={name} name={name} size={24} />
+              ))}
+              <span class="muted">Phosphor at 12 px:</span>
+              <Icon name="x" size={12} />
+            </div>
+          </div>
+        </Card>
+
         <Card title="Loading">
           <div class="stack">
+            <div class="row row--wide">
+              <Loader label="Loading" />
+              <span class="row">
+                <Loader compact />
+                <span class="muted">Reading the files</span>
+              </span>
+              <Button onClick={() => setToasts((on) => !on)} size="xs">
+                {toasts ? "Hide toasts" : "Show toasts"}
+              </Button>
+              <Button
+                onClick={() =>
+                  void deploy.run(
+                    () => new Promise((done) => setTimeout(done, 3000)),
+                  )
+                }
+                size="xs"
+                variant="secondary"
+              >
+                Run a task
+              </Button>
+            </div>
             <Skeleton height={20} width="40%" />
             <div class="row row--fill">
               <Skeleton col={0} height={72} />
@@ -424,6 +493,34 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
           open={confirming}
           title="Delete my-bot"
         />
+
+        <Toasts>
+          {toasts ? (
+            <>
+              <Toast busy title="Restarting my-bot" />
+              <Toast
+                dismiss={{ label: "Dismiss", onClick: () => setToasts(false) }}
+                intent="success"
+                title="Snapshot created"
+              >
+                84 MB, kept for 30 days.
+              </Toast>
+              <Toast
+                action={
+                  <Button size="xs" variant="ghost">
+                    Open logs
+                  </Button>
+                }
+                dismiss={{ label: "Dismiss", onClick: () => setToasts(false) }}
+                intent="danger"
+                title="Could not restart my-bot"
+              >
+                The cluster is under maintenance. Try again in a few minutes.
+              </Toast>
+            </>
+          ) : null}
+          <TaskToast busy="Deploying my-bot" done="Deployed" task={deploy} />
+        </Toasts>
       </main>
     </div>
   );

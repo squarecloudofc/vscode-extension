@@ -9,6 +9,7 @@ import { setStrings } from "./l10n";
 import { setLogoBase } from "./lib/logos";
 import { RESOURCE_KINDS } from "./protocol";
 import { onHostMessage, persist, persisted, post } from "./rpc";
+import { AccountPanel } from "./views/account";
 import { AppPanel } from "./views/app";
 import { BlobPanel } from "./views/blob";
 import { DatabasePanel } from "./views/database";
@@ -26,6 +27,7 @@ const VIEWS: Partial<Record<ViewName, ComponentType<ViewProps>>> = {
   database: DatabasePanel,
   workspace: WorkspacePanel,
   blob: BlobPanel,
+  account: AccountPanel,
   ...(__PREVIEW__ ? { gallery: Gallery } : {}),
 };
 

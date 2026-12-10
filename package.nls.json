@@ -60,10 +60,7 @@
     "no": "No",
     "loading": "Loading...",
     "error": "Something went wrong.",
-    "paste": "Paste here...",
-    "choose": "Choose an option...",
-    "file": "File",
-    "folder": "Folder"
+    "paste": "Paste here..."
   },
   "setApiKey": {
     "tutorial": {
@@ -125,21 +122,7 @@
     "pending": "The snapshot is still being generated. Try again in a couple of minutes."
   },
   "envs": {
-    "title": "Environment variables",
-    "placeholder": "{{COUNT}} variables configured",
-    "placeholderOne": "{{COUNT}} variable configured",
-    "addNew": "Add a variable",
-    "removeAll": "Remove all variables",
-    "editValue": "Edit value",
-    "deleteOne": "Remove this variable",
-    "keyPrompt": "Variable name",
-    "valuePrompt": "Value",
-    "invalidKey": "Use only letters A to Z, digits and underscores. The name can't start with a digit.",
-    "saving": "Saving the variable...",
-    "deleting": "Removing...",
-    "confirmDelete": "Remove {{KEY}}?",
-    "confirmWipe": "Remove every environment variable from this application?",
-    "loadError": "Couldn't load the environment variables."
+    "invalidKey": "Use only letters A to Z, digits and underscores. The name can't start with a digit."
   },
   "githubApp": {
     "linkTitle": "Link GitHub repository",
@@ -167,13 +150,13 @@
     "inviteCopied": "Your invite code {{CODE}} was copied. Send it to a workspace owner so they can add you. It's valid for 5 minutes.",
     "panel": {
       "group": {
-        "admin": "Everything, including snapshots, environment variables, custom domain and deploy webhook. Only the danger zone, the GitHub App and the workspace settings stay with the owner.",
-        "maintain": "Everything in View, plus start, stop and restart, files, the network tab and general settings (name, description, memory, start command and auto-restart).",
-        "manager": "Everything in View, plus start, stop and restart, and see deploy information.",
-        "view": "Sees the applications, overview, logs and network observability (analytics, errors and performance)."
+        "admin": "Everything in Development, plus restoring snapshots, resetting database credentials, custom domain, deploy webhook and the .env and squarecloud.app files. Only the danger zone, the GitHub App and managing the workspace stay with the owner.",
+        "maintain": "Everything in Manager, plus publishing code, files, environment variables, creating and listing snapshots, DNS, cache and the data of shared databases (connection and certificate). For freelancers and agencies.",
+        "manager": "Everything in View, plus start, stop and restart, and see deploys and outbound connections.",
+        "view": "Sees the applications and databases, overview, logs and network analytics, errors and performance."
       },
       "members": "Members",
-      "membersBody": "Each member has a role that sets what they can do with this workspace's applications.",
+      "membersBody": "Each member has a role that sets what they can do with this workspace's applications and databases.",
       "ownerOnly": "Only the workspace owner can add and change members.",
       "removedUser": "Deleted user",
       "you": "(you)",
@@ -182,20 +165,19 @@
       "memberAdd": "Add a member",
       "code": "Invitation code",
       "codePlaceholder": "Paste the invitation code you received",
-      "deleteConfirm": "{{NAME}} will be deleted for good and every member loses access. The applications aren't deleted: they stay in your account, they just stop being shared.",
-      "deleteBody": "Every member loses access. The applications aren't deleted: they stay in your account, they just stop being shared.",
-      "leaveConfirm": "You'll leave {{NAME}} and lose access to its applications. To come back, the owner has to add you again.",
-      "leaveBody": "You lose access to this workspace's applications. They stay with the owner and the other members.",
+      "deleteConfirm": "{{NAME}} will be deleted for good and every member loses access. The applications and databases aren't deleted: they stay in your account, they just stop being shared.",
+      "deleteBody": "Every member loses access. The applications and databases aren't deleted: they stay in your account, they just stop being shared.",
+      "leaveConfirm": "You'll leave {{NAME}} and lose access to its applications and databases. To come back, the owner has to add you again.",
+      "leaveBody": "You lose access to this workspace's applications and databases. They stay with the owner and the other members.",
       "add": "Add",
       "addApp": "Add an application",
-      "addAppBody": "Share one of your applications with this workspace. Each member gets what their role allows.",
+      "addAppBody": "Share your applications with this workspace, several at once. Each member gets what their role allows.",
       "added": "Added with the {{ROLE}} role.",
       "apps": "Applications",
       "appsEmpty": "No applications here yet",
       "appsEmptyBody": "Add one of your applications below to share it with this workspace.",
       "copied": "Your invite code {{CODE}} was copied.",
       "inviteBody": "Send it to a workspace owner so they can add you. It's valid for 5 minutes.",
-      "joined": "Joined",
       "leaveTitle": "Leave {{NAME}}?",
       "loadError": "Couldn't load this workspace",
       "memberAddBody": "Ask the person for their invite code: they copy it in VS Code or under My account › Security. It's valid for 5 minutes.",
@@ -204,11 +186,82 @@
       "roles": {
         "owner": "Owner",
         "admin": "Admin",
-        "maintain": "Maintain",
+        "maintain": "Development",
         "manager": "Manager",
         "view": "View"
       },
-      "role": "Role"
+      "role": "Role",
+      "roleOf": "Role of {{NAME}}",
+      "can": {
+        "owner": "Everything",
+        "admin": "Development, plus restores, domains and credentials",
+        "maintain": "Code, files, variables, snapshots and database data",
+        "manager": "Monitor, start and stop",
+        "view": "Read only"
+      },
+      "joinedOn": "Joined {{DATE}}",
+      "accessUntil": "Access until",
+      "noDeadline": "No deadline",
+      "accessHint": "The date is optional: access ends that day. 1 year at most.",
+      "deadline": "Access deadline",
+      "deadlineBody": "{{NAME}} loses access to the workspace on the chosen date. Leave it empty for no deadline.",
+      "deadlineEdit": "Change the access deadline of {{NAME}}",
+      "alerts": "Email alerts",
+      "alertsFor": "Email alerts for {{NAME}}",
+      "alertsOff": "Alerts are turned off. Only the owner can turn them back on.",
+      "alertsBody": "Email alerts warn about low memory, a full disk, high CPU or too many requests.",
+      "addCount": "Add {{COUNT}} selected",
+      "shareMax": "Up to {{MAX}} at a time. Add the rest afterwards.",
+      "databases": "Databases",
+      "databasesBody": "Every member sees the status and metrics of the databases shared here. The role sets who starts and stops them, connects, takes snapshots or restores.",
+      "databasesEmpty": "No databases here yet",
+      "databasesEmptyBody": "Share one of your databases below so the members can reach it.",
+      "addDatabase": "Share a database",
+      "addDatabaseBody": "Share your databases with this workspace, several at once. They stay yours: only you rename, resize or delete them.",
+      "noYourDatabases": "You have no other databases to share.",
+      "status": "Status",
+      "name": "Name",
+      "nameBody": "The name members see, in the dashboard and here.",
+      "icon": "Icon",
+      "iconBody": "The icon and color of this workspace's tile, in the dashboard and here.",
+      "iconColor": "Color",
+      "iconNone": "No icon",
+      "icons": {
+        "briefcase": "Briefcase",
+        "buildings": "Buildings",
+        "code": "Code",
+        "terminal": "Terminal",
+        "rocket": "Rocket",
+        "robot": "Robot",
+        "game-controller": "Game controller",
+        "storefront": "Storefront",
+        "shopping-cart": "Shopping cart",
+        "globe": "Globe",
+        "lightning": "Lightning",
+        "flask": "Flask",
+        "graduation-cap": "Graduation cap",
+        "heart": "Heart",
+        "music-note": "Music note",
+        "camera": "Camera",
+        "palette": "Palette",
+        "chat-circle": "Chat bubble",
+        "users-three": "People",
+        "shield-check": "Shield",
+        "database": "Database",
+        "cpu": "Processor",
+        "leaf": "Leaf",
+        "star": "Star"
+      },
+      "colors": {
+        "blue": "Blue",
+        "violet": "Violet",
+        "pink": "Pink",
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "green": "Green",
+        "teal": "Teal"
+      }
     },
     "none": "You're not in any workspace yet.",
     "pick": "Choose a workspace"
@@ -220,8 +273,7 @@
     "namePrompt": "Database name (1-32 characters)",
     "invalidName": "Use between 1 and 32 characters.",
     "typePrompt": "Choose a database engine",
-    "memoryPrompt": "Allocated memory in MB (at least 256)",
-    "invalidMemory": "Enter a whole number of 256 or more.",
+    "memoryPrompt": "Choose the memory",
     "versionPrompt": "Choose a version",
     "customVersion": "Other version...",
     "copyPassword": "Copy password",
@@ -286,7 +338,13 @@
       "restoring": "A snapshot restore is running. Start and stop come back once it ends.",
       "reveal": "Show",
       "url": "Connection URL",
-      "user": "User"
+      "user": "User",
+      "sharedIn": "Shared in {{WORKSPACE}} · your role: {{ROLE}}",
+      "tls": "TLS required",
+      "noData": "Your role in this workspace doesn't include this database's data, so there is no connection URL or credentials here. Ask the owner for the Development or Admin role.",
+      "held": "A snapshot restore is running. Memory, credentials and delete come back once it ends.",
+      "memoryRestart": "Saving restarts the database to apply the new memory. Its connections drop for a moment.",
+      "memoryLive": "{{ENGINE}} applies the new memory without restarting."
     }
   },
   "serviceStatus": {
@@ -343,14 +401,21 @@
     "WORKSPACE_LIMIT_REACHED": "You reached your plan's workspace limit.",
     "LOAD_BALANCER_LIMIT_REACHED": "You reached your plan's limit of applications per custom domain.",
     "DAILY_SNAPSHOTS_LIMIT_REACHED": "Your plan's daily snapshot quota is exhausted. Try again tomorrow.",
+    "DAILY_RESTORES_LIMIT_REACHED": "Your plan's daily restore quota is exhausted. Applications and databases share it, and it frees up within 24 hours.",
     "SNAPSHOT_PROCESSING": "A snapshot is still being processed. Wait for it to finish and try again.",
-    "RESTORE_IN_PROGRESS": "A restore is already in progress for this application.",
+    "RESTORE_IN_PROGRESS": "A restore is already in progress. Wait for it to finish and try again.",
+    "UPGRADE_IN_PROGRESS": "This database is being moved to a new version. Wait for it to finish and try again.",
     "UPLOAD_ABORTED": "The upload was canceled.",
     "FILE_TOO_LARGE": "The file is too large. Zip uploads are limited to 100 MB.",
     "INVALID_DOMAIN": "The provided domain is not valid.",
     "CANNOT_SET_SUBDOMAIN": "This application type does not accept a subdomain.",
+    "SUBDOMAIN_REQUIRED": "A website's config file must keep its SUBDOMAIN. Add it back and save again.",
     "RESERVED_DOMAIN": "This domain is reserved and cannot be used.",
     "DOMAIN_ALREADY_EXISTS": "This domain is already in use by another application.",
+    "NOT_A_WEBSITE": "This application isn't a website, so it can't take a custom domain. Give it a subdomain first.",
+    "NO_DOMAIN": "This application has no domain, so there is no cache to clear.",
+    "OUTBOUND_UNAVAILABLE": "Outbound connections aren't being recorded for this application right now. Try again later.",
+    "OUTBOUND_FAILED": "The application's outbound connections couldn't be read. Try again in a moment.",
     "METRICS_NOT_SUPPORTED": "This application does not support metrics.",
     "REALTIME_MAX_CONNECTIONS": "Realtime connection limit reached (5 per account). Stop another stream and try again.",
     "CLUSTER_MAINTENANCE_TRY_LATER": "The cluster is under maintenance. Try again in a few minutes.",
@@ -378,7 +443,9 @@
     "DATABASE_UNAVAILABLE": "Square Cloud is temporarily unavailable. Try again in a moment. The change may already have been applied.",
     "SNAPSHOT_RESTORE_FAILED": "The snapshot could not be restored. It may no longer exist.",
     "ENV_BUSY": "Another change to the variables is in progress. Try again in a moment.",
+    "ENV_FILE_UNPARSEABLE": "The application's .env file has a value whose quotes never close, so one variable can't be added or removed. Fix the file, or replace all the variables at once.",
     "SNAPSHOTS_UNAVAILABLE": "Snapshot storage isn't answering right now. Try again in about 30 seconds.",
+    "ANALYTICS_BUSY": "Analytics are busy right now. Try again in a moment.",
     "SNAPSHOT_IN_PROGRESS": "A snapshot is being created right now. Wait for it to finish and try again.",
     "SNAPSHOT_CORRUPT": "This snapshot's file is corrupted and can't be restored. Nothing was changed; pick another snapshot.",
     "RESTORE_INTERRUPTED": "The server restarted before the restore began, and nothing was changed. Try again.",
@@ -386,11 +453,12 @@
     "MEMBER_ALREADY_ADDED": "This member is already part of the workspace.",
     "CANNOT_INVITE_OWNER": "You can't invite yourself to your own workspace.",
     "READ_FAILED": "Try again in a few moments. If it keeps happening, reset the certificate or contact support.",
-    "STORAGE_QUOTA_EXCEEDED": "You reached your plan's storage limit. Delete files or upgrade your plan.",
+    "STORAGE_QUOTA_EXCEEDED": "You reached your storage limit. Delete files or turn on overage in the dashboard.",
     "OBJECT_NOT_FOUND": "File not found. It may have been deleted, moved or expired.",
     "FILE_TOO_SMALL": "The file is smaller than the 512 B minimum.",
     "PREFIX_NOT_ALLOWED": "You don't have access to this folder.",
-    "PERMISSION_DENIED": "This action requires an active plan.",
+    "PERMISSION_DENIED": "You don't have permission to do this. In a workspace, ask the owner or an admin for a role that allows it.",
+    "BLOB_PERMISSION_DENIED": "This action requires an active plan.",
     "STORAGE_UNAVAILABLE": "Storage is briefly unavailable. Try again in about 10 seconds.",
     "DATABASE_NOT_RUNNING": "The database is stopped. Start it and try again.",
     "RESET_FAILED": "The credentials couldn't be reset. Try again in a moment.",
@@ -399,7 +467,11 @@
     "APP_ALREADY_IN_WORKSPACE": "This application is already in the workspace.",
     "CANNOT_LEAVE_OWNER": "The owner can't leave the workspace. Delete it instead.",
     "CANNOT_EDIT_OWNER": "The owner's role can't be changed.",
-    "MEMBER_NOT_FOUND": "This member is no longer in the workspace."
+    "MEMBER_NOT_FOUND": "This member is no longer in the workspace.",
+    "DATABASE_ALREADY_IN_WORKSPACE": "This database is already in the workspace.",
+    "DATABASES_LIMIT_REACHED": "This workspace already shares 100 databases, the most it can.",
+    "SCOPE_NOT_GRANTABLE": "Your authorization doesn't hold the permissions this would give the members. Connect again to renew it.",
+    "INVALID_EXPIRES_AT": "The date must be in the future and within 1 year."
   },
   "configFile": {
     "error": {
@@ -468,10 +540,7 @@
     "plan": {
       "title": "Pick a plan to start hosting"
     },
-    "noDatabases": "No databases yet.",
-    "page": "Page {{PAGE}} of {{PAGES}}",
-    "prevPage": "Previous page",
-    "nextPage": "Next page"
+    "noDatabases": "No databases yet."
   },
   "command.commit": "Commit",
   "command.snapshot": "Download snapshot",
@@ -486,32 +555,20 @@
   "walkthrough.connect.description": "Click **Connect account**, paste the 8-character code on the page that opens in your browser, and approve. VS Code never sees your password. The authorization stays in your system keychain for 90 days, and you can revoke it anytime in My account › Security.\n[Connect account](command:squarecloud.setApiKey)",
   "walkthrough.connect.alt": "VS Code shows an 8-character code, you paste it on the approval page in your browser, and approve.",
   "walkthrough.sidebar.title": "Find everything in the sidebar",
-  "walkthrough.sidebar.description": "The Square Cloud sidebar lists your applications and databases with their live status, plus your Blob storage. Pick a workspace at the top to see a team's applications, add the ones you use most to favorites to keep them first, and hover over a row to start, stop or restart it. Click a row to open its panel; ⋯ has the rest.\n[Open the sidebar](command:workbench.view.extension.squarecloud-container)",
-  "walkthrough.sidebar.alt": "The sidebar with the account's memory, a workspace picker and application rows; hovering one shows start, restart and stop.",
-  "walkthrough.config.title": "Describe your application in squarecloud.app",
-  "walkthrough.config.description": "To upload from VS Code, put a **squarecloud.app** file at the root of your project. It says which file starts the application, how much memory to reserve, the runtime version and, for a website, its subdomain.\nAs you type, the extension completes every key (Ctrl+Space), flags invalid values with a quick fix, and explains a key when you hover over it.\n[Open the reference](https://docs.squarecloud.app/en/getting-started/config-file)",
-  "walkthrough.config.alt": "A squarecloud.app file in the editor, with a hover that explains the MEMORY key.",
+  "walkthrough.sidebar.description": "The Square Cloud sidebar lists your applications and databases with their live status, plus your Blob storage. **Needs you** shows up at the top only when something does: a favorite that stopped, with Start right there, or a plan about to end. Pick a workspace to see a team's applications and databases, hover over a row to start, stop or restart it, and click it to open its panel; ⋯ has the rest. The status bar counts your applications online, and a click on it opens the account overview.\n[Open the sidebar](command:workbench.view.extension.squarecloud-container)\n[Open account overview](command:squarecloud.openAccount)",
+  "walkthrough.sidebar.alt": "The sidebar with the account's memory in tiles, a Needs you strip with Start on it, and application rows led by status squares; hovering one shows start, restart and stop. Beside it, the account overview with one square per application.",
   "walkthrough.upload.title": "Upload or commit",
-  "walkthrough.upload.description": "**Upload** zips a project folder, leaving out what squarecloud.ignore lists, and creates a new application from it. Its panel opens when it's done.\n**Commit** sends files or a folder to an application you already have, keeping its ID and address.\n[Upload an application](command:squarecloud.uploadApplication)\n[Commit files](command:squarecloud.commitEntry)",
-  "walkthrough.upload.alt": "A project folder is zipped and sent to Square Cloud.",
+  "walkthrough.upload.description": "**Upload** zips a project folder, leaving out what squarecloud.ignore lists, and creates a new application from it. Its panel opens when it's done.\n**Commit** sends files or a folder to an application you already have, keeping its ID and address. It's also in each application's ⋯ menu.\nAn upload from VS Code reads **squarecloud.app** at the root of the folder: the main file, the memory, the runtime. The extension completes its keys, flags invalid values and explains each one on hover. Would you rather not write it? The deploy form in the dashboard creates it for you.\n[Upload an application](command:squarecloud.uploadApplication)\n[Commit files](command:squarecloud.commitEntry)\n[About squarecloud.app](https://docs.squarecloud.app/en/getting-started/config-file)",
+  "walkthrough.upload.alt": "A project folder with its squarecloud.app file is zipped and sent to Square Cloud, where the application comes up online.",
   "walkthrough.panel.title": "Open an application",
-  "walkthrough.panel.description": "Each application opens in a panel of its own. **Overview** shows live CPU, memory and network, with start, stop and restart. **Metrics** charts the last 24 hours, or 7 days on Pro and Enterprise from 512 MB. **Deploys** links a GitHub repository so every push deploys, **Variables** edits the environment, and a website gets a **Network** tab with its traffic, domains, errors and performance.\n[Open metrics](command:squarecloud.metricsEntry)\n[Restart an application](command:squarecloud.restartEntry)",
-  "walkthrough.panel.alt": "An application panel with its tabs, four live stats and a metrics chart.",
-  "walkthrough.logs.title": "Follow logs live",
-  "walkthrough.logs.description": "The **Logs** tab loads the latest lines and keeps following new ones as your application prints them. Search, pause, clear the view or download what's on screen.\n[Open logs](command:squarecloud.logsEntry)",
-  "walkthrough.logs.alt": "A console with its newest line marked as live, a search field and a pause button.",
-  "walkthrough.files.title": "Edit files in VS Code",
-  "walkthrough.files.description": "The **Files** tab lists your application's files. Each one opens in a regular VS Code editor, and saving writes it back to Square Cloud. Create, rename, upload or delete files there, or pick **Open as folder** to add the whole application to your workspace.\n[Open the sidebar](command:workbench.view.extension.squarecloud-container)",
-  "walkthrough.files.alt": "An application's file tree beside an editor; saving sends the file back to Square Cloud.",
-  "walkthrough.snapshots.title": "Back up with snapshots",
-  "walkthrough.snapshots.description": "A snapshot is a copy of your application's files. Create one before a risky change, download it as a .zip, or restore it from the **Snapshots** tab and follow the restore step by step.\n[Download a snapshot](command:squarecloud.snapshotEntry)\n[Restore a snapshot](command:squarecloud.snapshotRestoreEntry)",
-  "walkthrough.snapshots.alt": "A timeline of snapshots, with an arrow that restores the application to an earlier one.",
+  "walkthrough.panel.description": "Click an application to open its panel. The header has **Start**, **Restart** and **Stop**, and **Open site** for a website. **Overview** shows live CPU, memory and network. **Logs** follows new lines as they arrive, with search and an errors-only filter. **Files** opens each file in a regular VS Code editor, and saving writes it back. **Snapshots** keeps copies of the files, to download or restore.\nThe other tabs: **Metrics** for the last 24 hours, or 7 days on Pro and Enterprise from 512 MB, **Deploys** to link a GitHub repository, **Variables** for the environment, and **Network** for outbound connections and a website's traffic, domains, errors and performance.\n[Open logs](command:squarecloud.logsEntry)\n[Open metrics](command:squarecloud.metricsEntry)\n[Restart an application](command:squarecloud.restartEntry)",
+  "walkthrough.panel.alt": "An application panel: its status and actions in the header, the tabs, four live stats drawn in squares, a stepped chart and the latest logs.",
   "walkthrough.databases.title": "Databases and Blob storage",
-  "walkthrough.databases.description": "Create a MongoDB, MySQL, PostgreSQL or Redis database: its panel has the connection details, the TLS certificate, password reset, metrics and snapshots. **Blob** keeps files behind public or private links; upload, browse and copy links from its panel.\n[Create a database](command:squarecloud.createDatabase)\n[Open Blob storage](command:squarecloud.openBlob)",
-  "walkthrough.databases.alt": "An application connected to a database with a TLS certificate, beside a grid of Blob files.",
+  "walkthrough.databases.description": "Create a MongoDB, MySQL, PostgreSQL or Redis database: its panel opens on the connection URL, then has the TLS certificate, password reset, metrics and snapshots. To share one with a team, add it to a workspace from the workspace's panel. **Blob** keeps files behind public or private links; upload, browse and copy links from its panel.\n[Create a database](command:squarecloud.createDatabase)\n[Open Blob storage](command:squarecloud.openBlob)",
+  "walkthrough.databases.alt": "An application connected over TLS to a database whose panel opens on the connection URL, above a grid of Blob files, some of them private.",
   "walkthrough.agent.title": "Use Square Cloud in agent mode",
   "walkthrough.agent.description": "With your account connected, VS Code's agent mode can use Square Cloud's tools: ask in chat for an application's status or logs, or to restart it, and VS Code asks you before each change. The extension adds the Square Cloud MCP server on its own. Connected before 6.0? Reconnect from the sidebar to allow it.\n[About the MCP server](https://docs.squarecloud.app/en/mcp/overview)",
-  "walkthrough.agent.alt": "A chat in VS Code calling a Square Cloud tool through mcp.squarecloud.app/mcp.",
+  "walkthrough.agent.alt": "A chat in VS Code asking before it calls a Square Cloud tool, which answers with the status of the applications.",
   "auth": {
     "newHere": "New here?",
     "tour": "Take the tour",
@@ -559,7 +616,8 @@
   },
   "statusBar": {
     "signIn": "Square Cloud: Connect account",
-    "online": "{{ONLINE}} of {{TOTAL}} online"
+    "online": "{{ONLINE}} of {{TOTAL}} online",
+    "count": "{{ONLINE}}/{{TOTAL}} online"
   },
   "sidebar": {
     "signIn": {
@@ -608,10 +666,12 @@
     },
     "mcp": {
       "action": "Reconnect to use Square Cloud tools in agent mode"
-    }
+    },
+    "showAll": "Show all {{COUNT}}"
   },
   "panel": {
     "tabs": "Sections",
+    "more": "More",
     "tab": {
       "overview": "Overview",
       "metrics": "Metrics",
@@ -695,8 +755,12 @@
         "lock": "Reserving the environment",
         "stop": "Stopping the environment",
         "wipe": "Clearing the current data",
+        "pull": "Preparing the database image",
         "unzip": "Extracting the files",
+        "init": "Creating the new database",
+        "load": "Loading the snapshot's data",
         "start": "Starting the environment",
+        "cleanup": "Removing the previous version",
         "recovery": "Restoring admin access",
         "done": "Finishing up",
         "interrupted": "Restore interrupted"
@@ -711,8 +775,10 @@
   "app": {
     "copied": "Copied",
     "open": "Open",
+    "openSite": "Open site",
     "static": "Static",
     "loadError": "Couldn't open this app",
+    "role": "Your role doesn't include this",
     "usage": "Usage",
     "live": {
       "on": "Live",
@@ -747,6 +813,10 @@
       "saved": "Saved",
       "empty": "No logs yet",
       "noMatch": "No lines match “{{QUERY}}”.",
+      "count": "{{SHOWN}} of {{TOTAL}}",
+      "errorsOnly": "Errors only",
+      "noErrors": "No error lines yet",
+      "latest": "Jump to latest",
       "label": "Application logs",
       "open": "Open logs"
     },
@@ -774,6 +844,7 @@
       "commit": "Commit",
       "detail": "Details",
       "when": "When",
+      "role": "In this workspace, the deploy history and its settings need the Manager role or above. Ask the owner or an admin for it.",
       "empty": {
         "title": "No deploys yet",
         "body": "Deploys from GitHub, through the app or a webhook, show up here."
@@ -862,7 +933,8 @@
         "domains": "Domains",
         "logs": "Access logs",
         "errors": "Errors",
-        "performance": "Performance"
+        "performance": "Performance",
+        "outbound": "Outbound"
       },
       "analytics": {
         "description": "Requests that reached your site's address, counted at the edge.",
@@ -927,7 +999,7 @@
       "performance": {
         "description": "How long visitors waited at the edge, and how long your app took to answer.",
         "edge": "CDN (Edge)",
-        "edgeBody": "Time to first byte at the Cloudflare edge: how long your visitor waited.",
+        "edgeBody": "Time to first byte at the edge: how long your visitor waited.",
         "origin": "Server (Origin)",
         "originBody": "Response time from your container: how long your app took to process.",
         "edgeP95": "Edge latency (p95)",
@@ -936,7 +1008,7 @@
         "slowest": "Slowest paths",
         "slowestEmpty": "No route received requests in this period.",
         "countries": "Top countries by requests",
-        "sampling": "≈ Estimated values; Cloudflare samples these datasets at high volumes.",
+        "sampling": "≈ Estimated values; the CDN samples these datasets at high volumes.",
         "empty": {
           "title": "No performance data",
           "body": "There were no requests in this period. Edge and origin latencies appear here once your site receives traffic."
@@ -944,6 +1016,27 @@
         "paywall": {
           "title": "Find where your site slows down",
           "body": "Edge and origin latency by percentile, the slowest routes and response time in each region."
+        }
+      },
+      "outbound": {
+        "description": "The hosts this application connected to, the other direction of the access logs.",
+        "window": "Last 15 minutes",
+        "hosts": "Destinations",
+        "connections": "Connections",
+        "perMinute": "Connections per minute",
+        "host": "Host",
+        "rate": "Requests/s",
+        "lastSeen": "Last seen",
+        "other": "{{HOSTS}} more destinations, with {{CONNECTIONS}} connections, aren't listed.",
+        "approx": "≈ Approximate count.",
+        "role": "In this workspace, outbound connections need the Manager role or above. Ask the owner or an admin for it.",
+        "empty": {
+          "title": "No outbound connections",
+          "body": "This application opened no connections in the last 15 minutes. A stopped application has none."
+        },
+        "unavailable": {
+          "title": "Not recorded right now",
+          "body": "Outbound connections aren't being recorded for this application at the moment. Try again later."
         }
       },
       "group": {
@@ -982,6 +1075,7 @@
         "type": "Type",
         "status": "Status",
         "alternative": "Alternative",
+        "optional": "Optional",
         "title": "DNS configuration",
         "active": "Active",
         "pending": "Pending",
@@ -1001,7 +1095,13 @@
           "title": "Records not ready yet",
           "body": "That's normal right after adding the domain: the records take a few minutes to be ready. The list refreshes on its own every minute."
         },
-        "reason": "Reason reported by Cloudflare:"
+        "reason": "Reason reported by the CDN:",
+        "observed": {
+          "match": "Found in public DNS. Only validation is left.",
+          "mismatch": "Public DNS holds another value. Replace it with this one.",
+          "absent": "Not in public DNS yet."
+        },
+        "proxied": "This domain reaches Square Cloud through your own proxy, which already serves HTTPS for it. The SSL records are optional: you need them only if you turn the proxy off."
       },
       "purge": {
         "body": "Clears the copies the edge keeps of your site, so every visitor gets the latest version. Handy after a deploy.",
@@ -1072,9 +1172,8 @@
       "private": "Private",
       "drop": "Drop to upload to {{FOLDER}}",
       "dropConfirm": "Upload these files to {{FOLDER}}?",
-      "noPlanBody": "Your account has no active plan. You can still view, download, delete and make your files private. To upload new files, subscribe to a plan.",
       "empty": "Upload your first file",
-      "emptyBody": "Images, videos, backups and assets, with a public or private link. You can also drag files onto this area.",
+      "emptyBody": "Images, videos, archives and assets, with a public or private link. You can also drag files onto this area.",
       "emptyFolder": "This folder is empty",
       "emptyFolderBody": "Upload files to this folder, or drag them onto this area.",
       "expires": "Expires",
@@ -1088,14 +1187,16 @@
       "folder": "Folder",
       "deleteBody": "There is no trash: deleted files cannot be recovered.",
       "files": "Files",
+      "downloads": "Downloads today",
+      "downloadsHint": "{{COUNT}} of {{LIMIT}} downloads · resets at {{TIME}}",
       "included": "{{PERCENT}} of the {{SIZE}} in your plan",
+      "includedOverage": "{{PERCENT}} of your {{SIZE}} limit, overage included",
       "loadMore": "Load more",
-      "noPlan": "No active plan",
       "notInPlan": "Blob comes with a plan",
-      "notInPlanBody": "Store files behind public or private links. Subscribe to a plan to upload your first one.",
+      "notInPlanBody": "Store files behind public or private links. Blob needs an active plan: subscribe to one to use it. Files of an account that stays without a plan for 30 days or more are deleted.",
       "subtitle": "Files behind public or private links",
       "tempLinkBody": "Anyone with the link can download the file until it runs out, and it can't be revoked on its own. Making one needs an active plan, and it stops working early if this VS Code connection is revoked.",
-      "tempLinkCopied": "Link copied. It works until {{DATE}}.",
+      "tempLinkCopied": "Link copied. It works until {{DATE}}. Its downloads count toward your daily limit.",
       "tooBigToDrop": "Files over 90 MiB can't be dropped here. Use Upload files for {{NAMES}}.",
       "uploaded": "{{COUNT}} of {{TOTAL}} uploaded",
       "duration": {
@@ -1109,5 +1210,20 @@
     }
   },
   "command.openWorkspace": "Open workspace...",
-  "command.openBlob": "Open Blob storage"
+  "command.openBlob": "Open Blob storage",
+  "needs": {
+    "title": "Needs you",
+    "one": "{{COUNT}} needs you",
+    "other": "{{COUNT}} need you",
+    "plan": "Your plan ends {{WHEN}}.",
+    "renew": "Renew"
+  },
+  "account": {
+    "personal": "Personal account",
+    "allClear": "Nothing needs you right now.",
+    "ofPlan": "{{PERCENT}} of your plan",
+    "online": "/ {{TOTAL}} online",
+    "offline": "{{COUNT}} offline"
+  },
+  "command.openAccount": "Open account overview"
 }

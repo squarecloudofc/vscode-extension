@@ -1,10 +1,10 @@
 import type { AppSummary, SquareCloudAPI } from "@squarecloud/api";
 import { window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { AppStatus } from "@/lib/store";
 import type { SquareCloudExtension } from "@/managers/extension";
 import { ExtensionID } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { reportError } from "@/lib/utils/errors";
 
 import { Logger } from "../logger";

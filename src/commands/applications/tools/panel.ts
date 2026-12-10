@@ -27,6 +27,8 @@ const openTab = (
 export const logsEntry = openTab("logsEntry", "logs");
 export const realtimeEntry = openTab("realtimeEntry", "logs");
 export const metricsEntry = openTab("metricsEntry", "metrics");
+// The Variables tab is the one editor: the palette opens it.
+export const envsEntry = openTab("envsEntry", "variables");
 export const snapshotRestoreEntry = openTab(
   "snapshotRestoreEntry",
   "snapshots",

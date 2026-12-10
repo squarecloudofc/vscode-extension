@@ -64,8 +64,6 @@ const webview = {
   outfile: "dist/webview.js",
   jsx: "automatic",
   jsxImportSource: "preact",
-  // Phosphor icons come in as SVG text (src/webview/icons.ts).
-  loader: { ".svg": "text" },
   // Copied by copyFonts(), not bundled.
   external: ["./fonts/*"],
   // The component gallery is for scripts/preview: only a dev build has it.
@@ -79,10 +77,7 @@ async function main() {
     [extension, webview].map((options) =>
       esbuild.context({
         ...options,
-        plugins: [
-          /* add to the end of plugins array */
-          esbuildProblemMatcherPlugin,
-        ],
+        plugins: [iconPathPlugin, esbuildProblemMatcherPlugin],
       }),
     ),
   );
@@ -93,6 +88,25 @@ async function main() {
     await Promise.all(contexts.map((ctx) => ctx.dispose()));
   }
 }
+
+/**
+ * A Phosphor icon is one <path>: `import icon from "….svg"` gives its `d`
+ * alone (src/webview/icons.ts), not the markup around it.
+ *
+ * @type {import('esbuild').Plugin}
+ */
+const iconPathPlugin = {
+  name: "icon-path",
+
+  setup(build) {
+    build.onLoad({ filter: /\.svg$/ }, async ({ path: file }) => {
+      const svg = await fs.promises.readFile(file, "utf-8");
+      const d = / d="([^"]+)"/.exec(svg)?.[1];
+      if (!d) return { errors: [{ text: "No <path d> in this icon" }] };
+      return { contents: JSON.stringify(d), loader: "json" };
+    });
+  },
+};
 
 /**
  * @type {import('esbuild').Plugin}

@@ -3,7 +3,6 @@ import { stat } from "node:fs/promises";
 import { basename } from "node:path";
 import { SquareCloudBlob, SquareCloudBlobError } from "@squarecloud/blob";
 import { env, Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type {
   BlobObject,
@@ -12,6 +11,7 @@ import type {
   BlobUpload,
 } from "@/webview/protocol";
 import { LINKS } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { describeError } from "@/lib/utils/errors";
 import { paced } from "@/lib/utils/pace";
 import {
@@ -20,10 +20,12 @@ import {
   objectName,
   uploadName,
   uploadPrefix,
+  usageCeiling,
 } from "@/webview/lib/blob";
 import { SIGNED_OUT } from "@/webview/protocol";
 
 import type { Handlers, PanelContext } from "./panel-manager";
+import { field } from "./resource";
 
 /** Simple uploads: 1 per second per account below Pro. */
 const UPLOAD_GAP_MS = 1_100;
@@ -35,11 +37,6 @@ const PROGRESS_MS = 200;
 const PAGE_SIZE = 200;
 /** Names a drop's confirmation lists before "+N". */
 const DROP_LIST_MAX = 15;
-
-const field = (params: unknown, key: string): unknown =>
-  typeof params === "object" && params !== null
-    ? (params as Record<string, unknown>)[key]
-    : undefined;
 
 const objectId = (params: unknown): string => {
   const id = field(params, "id");
@@ -145,6 +142,8 @@ async function confirmDrop(
  * The Blob panel's host side, over `@squarecloud/blob` with the stored key
  * (never sent to the webview). A key from before 6.0 has no `blob:*`: its
  * calls fail as MISSING_SCOPE without asking, so the panel offers Reconnect.
+ * An account without a plan has no Blob at all: every call, `stats` first,
+ * is refused as PERMISSION_DENIED, and the panel says Blob comes with a plan.
  */
 export function blobPanel({ extension, panel, emit }: PanelContext): Handlers {
   panel.title = "Blob";
@@ -165,11 +164,6 @@ export function blobPanel({ extension, panel, emit }: PanelContext): Handlers {
     if (account?.scopes && !account.scopes.includes(scope))
       throw new SquareCloudBlobError(403, "MISSING_SCOPE");
     return new SquareCloudBlob(key);
-  };
-
-  const hasPlan = () => {
-    const { user } = extension.store.value;
-    return user?.plan.name !== "free";
   };
 
   /** Sends each file in turn; one that fails doesn't stop the rest, a rate limit does. */
@@ -261,8 +255,15 @@ export function blobPanel({ extension, panel, emit }: PanelContext): Handlers {
       return {
         storage: stats.usage.storage,
         objects: stats.usage.objects,
-        included: stats.plan.included,
-        plan: hasPlan(),
+        ceiling: usageCeiling(stats),
+        overage: Boolean(stats.overage?.enabled),
+        downloads: {
+          bytes: stats.downloads.bytes,
+          count: stats.downloads.count,
+          limitBytes: stats.downloads.limit_bytes,
+          limitCount: stats.downloads.limit_count,
+          resetsAt: stats.downloads.resets_at,
+        },
       };
     },
 
@@ -387,16 +388,9 @@ export function blobPanel({ extension, panel, emit }: PanelContext): Handlers {
       return upload(sources, prefix, isPrivate);
     },
 
-    copy: async (params) => {
-      const text = field(params, "text");
-      if (typeof text === "string") await env.clipboard.writeText(text);
-    },
-
     pricing: async () => {
       await env.openExternal(Uri.parse(LINKS.pricing));
     },
-
-    reconnect: () => extension.views.sidebar.signIn(),
   };
 }
 
@@ -411,6 +405,8 @@ export const BLOB_STRINGS = [
   "blob.panel.all",
   "blob.panel.copyLink",
   "blob.panel.deleteBody",
+  "blob.panel.downloads",
+  "blob.panel.downloadsHint",
   "blob.panel.drop",
   "blob.panel.duration.12h",
   "blob.panel.duration.1h",
@@ -423,11 +419,11 @@ export const BLOB_STRINGS = [
   "blob.panel.expires",
   "blob.panel.files",
   "blob.panel.folder",
+  "apiError.STORAGE_QUOTA_EXCEEDED",
   "blob.panel.included",
+  "blob.panel.includedOverage",
   "blob.panel.loadMore",
   "blob.panel.never",
-  "blob.panel.noPlan",
-  "blob.panel.noPlanBody",
   "blob.panel.notInPlan",
   "blob.panel.notInPlanBody",
   "blob.panel.originalName",

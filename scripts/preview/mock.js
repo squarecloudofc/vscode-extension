@@ -1,12 +1,17 @@
 // Stands in for VS Code in scripts/preview/index.html: the theme class on
 // <body>, acquireVsCodeApi() and mock data for the gallery; with
 // ?view=sidebar&state=..., for the sidebar; with ?view=app&tab=...&state=
-// default|restoring|scope|week-plan|week-served|stopped, for the app panel,
-// whose RPC methods answer from APP_RPC below. The Files tab also takes
+// default|restoring|scope|week-plan|week-served|stopped|viewer|failing, for
+// the app panel (viewer: a workspace role without deploys or outbound;
+// failing: every action is refused, to see the toasts), whose RPC methods
+// answer from APP_RPC below. The Files tab also takes
 // state=empty; the Network tab (tab=network.<section>)
 // state=empty|nonweb|nodomain|plan. ?view=database|workspace|blob open the
 // other panels (workspace: state=member; blob: state=uploading|noplan|scope);
-// the sidebar's state=mcp offers the reconnect. Runs before dist/webview.js.
+// the sidebar's state=mcp offers the reconnect, state=clear has nothing that
+// needs you and state=many has more rows than a section shows.
+// ?view=account draws the account overview from the same sidebar states.
+// Runs before dist/webview.js.
 
 const THEMES = {
   dark: "vscode-dark",
@@ -58,6 +63,19 @@ const wave = (i, base, amp) =>
   base + amp * Math.sin(i / 3) + (amp / 2) * Math.sin(i / 1.3);
 
 const now = Date.UTC(2026, 10, 15, 15, 0);
+// The clock starts at the mock's "now", so "Updated at" agrees with the data.
+const skew = now - Date.now();
+const realNow = Date.now;
+Date.now = () => realNow() + skew;
+// A value in 0..1 per (i, k), the same on every run.
+const noise = (i, k) => {
+  const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+// The same, held for `hold` samples: a workload moves in levels, not waves.
+const level = (i, hold, k) => noise(Math.floor(i / hold), k);
+// A workspace's id, as the API gives it.
+const wsId = "5f3c9a1e7b2d4c8f6a0e1d2b3c4f5a6978e9d0c1";
 const metrics = Array.from({ length: 49 }, (_, i) => ({
   t: now - (48 - i) * 30 * 60 * 1000,
   cpu: Math.max(0.1, wave(i, 0.9, 0.5) + (i > 30 && i < 36 ? 2.4 : 0)),
@@ -154,42 +172,49 @@ const app = (id, name, type, status, cpu, ram, extra) => ({
   name,
   type,
   status,
+  memory: 256,
   ...(cpu ? { cpu, ram } : {}),
   ...extra,
 });
 const account = {
-  account: { name: "Alex Rivera", plan: "pro", ramUsed: 1229, ramLimit: 4096 },
+  // In use: what the applications and databases below reserve, 6400 MB.
+  account: { name: "Alex Rivera", plan: "pro", ramUsed: 6400, ramLimit: 12288 },
   workspaces: [
-    { id: "w1", name: "Acme team", owner: true },
+    { id: wsId, name: "Acme team", owner: true },
     { id: "w2", name: "Side projects", owner: false },
   ],
   workspace: null,
   apps: [
     app("a1", "my-bot", "javascript", "online", "0.4%", "120.4MB", {
       favorite: true,
+      memory: 512,
     }),
-    app("a2", "api-gateway", "go", "online", "1.8%", "64.2MB", {
-      website: true,
-    }),
-    app("a3", "billing", "java", "online", "2.6%", "412MB"),
+    app("a9", "mailer", "elixir", "offline", "", "", { favorite: true }),
+    app("a2", "api-gateway", "go", "online", "1.8%", "64.2MB"),
+    app("a3", "billing", "java", "online", "2.6%", "412MB", { memory: 512 }),
     app("a4", "cron-jobs", "python", "unknown"),
     app("a5", "dashboard", "typescript", "online", "0.2%", "210MB", {
-      website: true,
+      memory: 512,
     }),
-    app("a6", "docs", "static", "online", "0.0%", "18MB", { website: true }),
+    app("a6", "docs", "static", "online", "0.0%", "18MB"),
     app("a7", "image-resizer", "rust", "offline"),
-    app("a8", "invoices", "php", "online", "0.7%", "96MB", { website: true }),
-    app("a9", "mailer", "elixir", "offline"),
+    app("a8", "invoices", "php", "online", "0.7%", "96MB"),
     app("a10", "metrics-agent", "csharp", "online", "0.3%", "88MB"),
     app("a11", "ruby-api", "ruby", "online", "1.1%", "154MB"),
     app("a12", "worker", "kotlin", "offline"),
   ],
+  // No engine runs under its floor: 512 MB for Redis, 1 GB for the others.
   databases: [
-    app("d1", "cache", "redis", "online", "0.1%", "24MB"),
-    app("d2", "events", "mongo", "offline"),
-    app("d3", "main-pg", "postgres", "online", "0.3%", "180MB"),
+    app("d1", "cache", "redis", "online", "0.1%", "24MB", { memory: 512 }),
+    app("d2", "events", "mongo", "offline", "", "", { memory: 1024 }),
+    app("d3", "main-pg", "postgres", "online", "0.3%", "180MB", {
+      memory: 1024,
+    }),
   ],
-  blob: { storage: 3435973837, objects: 1204 },
+  // Decimal units: a plan includes 1 GB.
+  blob: { storage: 640_000_000, objects: 1204, included: 1_000_000_000 },
+  // A favorite that stopped, and a plan in its last days.
+  needs: { stopped: [{ id: "a9", name: "mailer" }], planDays: 2 },
   service: { summary: "online", incidents: [] },
   updatedAt: now,
 };
@@ -224,6 +249,7 @@ const SIDEBAR = {
     apps: [],
     databases: [],
     blob: null,
+    needs: { stopped: [] },
   },
   problem: {
     problem: { kind: "offline", at: now },
@@ -231,6 +257,15 @@ const SIDEBAR = {
   },
   loading: {},
   mcp: { ...account, mcpReconnect: true },
+  clear: { ...account, needs: { stopped: [] } },
+  many: {
+    ...account,
+    apps: Array.from({ length: 26 }, (_, i) =>
+      i % 9 === 4
+        ? app(`m${i}`, `service-${i + 1}`, "go", "offline")
+        : app(`m${i}`, `service-${i + 1}`, "go", "online", "0.3%", "88MB"),
+    ),
+  },
 };
 const empty = {
   workspaces: [],
@@ -257,15 +292,19 @@ function points(hours, stepMin, weekly) {
       disk = [0, 0];
     }
     net = [
-      net[0] + Math.round(wave(i, 1300, 500) * stepMin * 60),
-      net[1] + Math.round(wave(i, 380, 160) * stepMin * 60),
+      net[0] + Math.round((700 + 1100 * level(i, 9, 1)) * stepMin * 60),
+      net[1] + Math.round((180 + 380 * level(i, 9, 2)) * stepMin * 60),
     ];
     disk = [
-      disk[0] + Math.round(wave(i, 40_000, 20_000)),
-      disk[1] + Math.round(wave(i, 90_000, 40_000)),
+      disk[0] + Math.round(20_000 + 40_000 * level(i, 12, 3)),
+      disk[1] + Math.round(50_000 + 80_000 * level(i, 12, 4)),
     ];
-    const cpu = Math.max(0.1, wave(i / 2, 0.9, 0.5) + (i % 37 === 5 ? 2.4 : 0));
-    const ram = Math.round(wave(i / 3, 122, 9));
+    // The last point is the live reading (0.4%, 120 MB).
+    const cpu =
+      i === count
+        ? 0.4
+        : 0.3 + 0.9 * level(i, 6, 5) + ((i + 20) % 37 < 2 ? 2.2 : 0);
+    const ram = i === count ? 120 : Math.round(108 + 24 * level(i, 18, 6));
     out.push({
       date: new Date(t).toISOString(),
       cpu: Number(cpu.toFixed(2)),
@@ -295,7 +334,7 @@ const APP_RPC = {
     ok({
       id: appId,
       name: "my-bot",
-      desc: "Discord bot for the Acme community server.",
+      desc: "Discord bot for the Acme community, with its web dashboard.",
       lang: "javascript",
       ram: 512,
       cluster: "example-cluster",
@@ -304,12 +343,12 @@ const APP_RPC = {
           ? null
           : appState === "nodomain"
             ? "my-bot.squareweb.app"
-            : "shop.example.com",
+            : "bot.example.com",
       subdomain: appState === "nonweb" ? null : "my-bot.squareweb.app",
       custom:
         appState === "nonweb" || appState === "nodomain"
           ? null
-          : "shop.example.com",
+          : "bot.example.com",
       createdAt: "2026-03-02T14:20:00Z",
       week: appState === "week-plan" ? "plan" : "on",
     }),
@@ -354,6 +393,9 @@ const APP_RPC = {
         ? { state: "running", step: "unzip", started_at: now - 40_000 }
         : { state: "none" },
     ),
+  // A new snapshot takes its two minutes; a restore ends at once.
+  "snapshots.create": () => ok({ pending: true }),
+  "snapshots.restore": () => ok({ pending: false }),
   envs: () =>
     appState === "scope"
       ? fail(
@@ -451,7 +493,8 @@ const TREE = {
   "/public": [file("banner.png", 14_680_064, 60 * 24 * 40)],
 };
 
-// The Network tab: a day of hourly edge data, in the API's shapes.
+// The Network tab: a day of hourly edge data (24 h touch 25 clock hours), in
+// the API's shapes.
 const hourly = (n, fn) =>
   Array.from({ length: n }, (_, i) =>
     fn(i, new Date(now - (n - 1 - i) * 3600_000).toISOString()),
@@ -463,7 +506,7 @@ const bucket = (type, requests, visits = Math.round(requests / 3)) => ({
   bytes: requests * 18_400,
 });
 const ANALYTICS = {
-  visits: hourly(24, (i, date) => [
+  visits: hourly(25, (i, date) => [
     // Desktop and mobile come as separate rows of the same hour.
     {
       date,
@@ -555,7 +598,7 @@ const ERRORS = {
     { status: 500, requests: 64 },
     { status: 502, requests: 21 },
   ],
-  timeseries: hourly(24, (i, date) => ({
+  timeseries: hourly(25, (i, date) => ({
     date,
     buckets: {
       404: Math.round(wave(i, 46, 18)),
@@ -612,7 +655,7 @@ const LOGS = Array.from({ length: 36 }, (_, i) => {
     request: {
       mitigated: false,
       method,
-      host: "shop.example.com",
+      host: "bot.example.com",
       path,
       query: path === "/api/guilds" && method === "GET" ? "page=2" : null,
       protocol: "HTTP/2",
@@ -632,7 +675,7 @@ const PERFORMANCE = {
     origin: pct(61, 290, 812),
     requests: 25_736,
   },
-  timeseries: hourly(24, (i, date) => ({
+  timeseries: hourly(25, (i, date) => ({
     date,
     requests: 1000,
     edge: pct(30, Math.round(wave(i, 140, 40)), 380),
@@ -656,35 +699,112 @@ const PERFORMANCE = {
     { path: "/", p95: 190, p99: 412, requests: 9_820 },
   ],
 };
+const OUTBOUND = {
+  window: {
+    from: new Date(now - 15 * 60_000).toISOString(),
+    to: new Date(now).toISOString(),
+  },
+  hosts: [
+    {
+      host: "gateway.discord.gg",
+      platform: "discord",
+      source: "sni",
+      protocol: "tcp",
+      connections: 3,
+      requests_per_second: 0.42,
+      bytes_out: 184_320,
+      first_seen: new Date(now - 14 * 60_000).toISOString(),
+      last_seen: new Date(now - 20_000).toISOString(),
+      destinations: ["162.159.135.234:443", "162.159.136.234:443"],
+      approx: false,
+    },
+    {
+      host: "main-pg.example.com",
+      platform: null,
+      source: "dns",
+      protocol: "tcp",
+      connections: 12,
+      requests_per_second: null,
+      bytes_out: null,
+      first_seen: new Date(now - 15 * 60_000).toISOString(),
+      last_seen: new Date(now - 60_000).toISOString(),
+      destinations: ["203.0.113.24:5432"],
+      approx: false,
+    },
+    {
+      host: "api.example.com",
+      platform: null,
+      source: "quic",
+      protocol: "quic",
+      connections: 1_840,
+      requests_per_second: 2.04,
+      bytes_out: 9_412_608,
+      first_seen: new Date(now - 15 * 60_000).toISOString(),
+      last_seen: new Date(now - 5_000).toISOString(),
+      destinations: ["198.51.100.7:443"],
+      approx: true,
+    },
+    {
+      host: "192.0.2.61",
+      platform: null,
+      source: "ip",
+      protocol: "tcp",
+      connections: 2,
+      requests_per_second: null,
+      bytes_out: null,
+      first_seen: new Date(now - 9 * 60_000).toISOString(),
+      last_seen: new Date(now - 8 * 60_000).toISOString(),
+      destinations: ["192.0.2.61:8080"],
+      approx: false,
+    },
+  ],
+  other: { hosts: 3, connections: 11 },
+  connections_per_minute: Array.from({ length: 15 }, (_, i) => ({
+    at: new Date(now - (14 - i) * 60_000).toISOString(),
+    count: Math.round(wave(i, 120, 40) + (i === 9 ? 160 : 0)),
+  })),
+};
 const DNS = [
   {
     type: "cname",
-    name: "shop.example.com",
+    name: "bot.example.com",
     value: "my-bot.squareweb.app",
     status: "active",
+    proxied: true,
   },
   {
     type: "txt",
-    name: "_cf-custom-hostname.shop.example.com",
+    name: "_cf-custom-hostname.bot.example.com",
     value: "7a1f3c2e-9b4d-4e1a-8c55-2f0d6b9e1a77",
     status: "pending",
     errors: ["custom hostname does not CNAME to this zone."],
+    observed: "mismatch",
   },
   {
     type: "txt",
-    name: "_acme-challenge.shop.example.com",
+    name: "_acme-challenge.bot.example.com",
     value: "kX3nU0pQ9vW1yZ5aB7cD2eF4gH6iJ8lM0nO2pQ4rS6t",
     status: "pending",
+    optional: true,
+    observed: "absent",
   },
   {
     type: "cname",
-    name: "_acme-challenge.shop.example.com",
-    value: "shop.example.com.dcv.example-edge.net",
+    name: "_acme-challenge.bot.example.com",
+    value: "bot.example.com.dcv.example-edge.net",
     status: "pending",
     fallback: true,
   },
 ];
 const blank = appState === "empty";
+// A workspace role that doesn't include it, or (state=failing) any refusal.
+const denied = () =>
+  fail(
+    403,
+    "PERMISSION_DENIED",
+    window.__PREVIEW_L10N?.["apiError.PERMISSION_DENIED"] ??
+      "PERMISSION_DENIED",
+  );
 const upgrade = () =>
   fail(
     403,
@@ -718,7 +838,44 @@ Object.assign(APP_RPC, {
   "network.performance": () =>
     appState === "plan" ? upgrade() : ok(blank ? null : PERFORMANCE),
   "network.dns": () => ok(blank ? [] : DNS),
+  "network.outbound": () =>
+    appState === "viewer"
+      ? denied()
+      : appState === "plan"
+        ? fail(
+            409,
+            "OUTBOUND_UNAVAILABLE",
+            window.__PREVIEW_L10N?.["apiError.OUTBOUND_UNAVAILABLE"] ?? "",
+          )
+        : ok(
+            blank || appState === "stopped"
+              ? {
+                  window: { from: null, to: null },
+                  hosts: [],
+                  other: { hosts: 0, connections: 0 },
+                  connections_per_minute: [],
+                }
+              : OUTBOUND,
+          ),
+  copy: () => ok(undefined),
+  "logs.save": () => ok(true),
 });
+if (appState === "viewer") APP_RPC.deploys = denied;
+if (appState === "failing")
+  for (const method of [
+    "action",
+    "network.purge",
+    "envs.import",
+    "commit",
+    "snapshots.create",
+    "snapshots.restore",
+  ])
+    APP_RPC[method] = () =>
+      fail(
+        409,
+        "CONTAINER_NOT_FOUND",
+        "The application's container didn't answer. Try again in a moment.",
+      );
 const appBoot = {
   view: "app",
   l10n: window.__PREVIEW_L10N ?? {},
@@ -744,6 +901,29 @@ const appBoot = {
   },
   brand: "../../resources/brand",
 };
+if (params.get("view") === "app" && appBoot.initial.live.running)
+  // Readings as the stream would send them, one a second, so the stat cells
+  // draw their trend; the last one is the reading on screen.
+  for (let i = 1; i <= 24; i++)
+    setTimeout(
+      () =>
+        window.postMessage({
+          type: "state",
+          view: "app",
+          state: {
+            live: {
+              ...appBoot.initial.live,
+              ...(i < 24 && {
+                cpu: 0.2 + 0.7 * noise(i, 7) + (i > 13 && i < 17 ? 2.6 : 0),
+                netIn: Math.round(500 + 1900 * level(i, 3, 8)),
+                netOut: Math.round(150 + 400 * level(i, 3, 9)),
+              }),
+              at: now + i * 1000,
+            },
+          },
+        }),
+      450 + i * 10,
+    );
 if (params.get("view") === "app")
   // A live batch after the history, as the stream would send it.
   setTimeout(
@@ -766,16 +946,19 @@ if (params.get("view") === "app")
     400,
   );
 
-// The database panel (?view=database&tab=...): a running Postgres.
+// The database panel (?view=database&tab=...&state=default|stopped|
+// restoring|viewer|maintain): a running Postgres. `viewer` and `maintain`
+// open it as a workspace member with that role (a viewer gets no port).
 const dbId = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+const dbRole = { viewer: "view", maintain: "maintain" }[appState];
 const DATABASE_RPC = {
   info: () =>
     ok({
-      id: dbId,
+      id: dbRole ? `${dbId}-w1` : dbId,
       name: "main-pg",
       type: "postgres",
       ram: 1024,
-      port: 7091,
+      port: dbRole === "view" ? undefined : 7091,
       cluster: "example-cluster",
       createdAt: "2026-04-18T09:12:00Z",
       host: `square-cloud-db-${dbId}.squareweb.app`,
@@ -783,11 +966,13 @@ const DATABASE_RPC = {
       url: `postgresql://squarecloud:<password>@square-cloud-db-${dbId}.squareweb.app:7091`,
       week: "on",
       ramMin: 1024,
-      ramMax: 3891,
+      ramMax: dbRole ? null : 3891,
+      shared: dbRole && { workspace: "Acme team", role: dbRole },
     }),
   status: () =>
     ok({
       running: appState !== "stopped",
+      restoring: appState === "restoring",
       cpu: 0.3,
       ram: 180,
       storage: 412 * MB,
@@ -797,6 +982,11 @@ const DATABASE_RPC = {
   metrics: APP_RPC.metrics,
   snapshots: APP_RPC.snapshots,
   "snapshots.restoreState": APP_RPC["snapshots.restoreState"],
+  "snapshots.create": APP_RPC["snapshots.create"],
+  "snapshots.restore": APP_RPC["snapshots.restore"],
+  certificate: () =>
+    ok({ folder: "/home/dev/my-bot/certs", files: [".pem", ".crt", ".key"] }),
+  "certificate.open": () => ok(undefined),
   copy: () => ok(undefined),
   reset: () => ok(undefined),
   action: () => ok(undefined),
@@ -814,9 +1004,10 @@ const DATABASE_RPC = {
 // The workspace panel (?view=workspace&tab=...&state=owner|member).
 const wsOwner = appState !== "member";
 const WORKSPACE = {
-  id: "w1",
+  id: wsId,
   name: "Acme team",
   createdAt: "2026-02-10T12:00:00Z",
+  icon: { name: "rocket", color: "teal" },
   owner: wsOwner,
   you: wsOwner ? "u1" : "u3",
   members: [
@@ -831,35 +1022,59 @@ const WORKSPACE = {
       name: "Sam Okafor",
       group: "admin",
       joinedAt: "2026-02-14T16:40:00Z",
+      alerts: wsOwner ? true : undefined,
     },
     {
       id: "u3",
       name: "Mia Chen",
       group: "maintain",
       joinedAt: "2026-05-03T08:15:00Z",
+      expiresAt: "2027-03-31T23:59:59Z",
+      alerts: true,
     },
     {
       id: "u4",
       name: "Jordan Lee",
       group: "view",
       joinedAt: "2026-09-21T19:02:00Z",
+      alerts: wsOwner ? false : undefined,
     },
     {
       id: "u5",
       name: null,
       group: "manager",
       joinedAt: "2026-03-01T10:00:00Z",
+      alerts: wsOwner ? false : undefined,
     },
   ],
   apps: [
     { id: "a1", name: "my-bot", lang: "javascript", ram: 512, mine: wsOwner },
     { id: "a2", name: "api-gateway", lang: "go", ram: 256, mine: wsOwner },
-    { id: "a9", name: "landing", lang: "static", ram: 128, mine: false },
+    { id: "a13", name: "landing", lang: "static", ram: 256, mine: false },
   ],
   yours: [
     { id: "a3", name: "billing", lang: "java" },
     { id: "a5", name: "dashboard", lang: "typescript" },
   ],
+  databases: [
+    {
+      id: dbId,
+      name: "main-pg",
+      type: "postgres",
+      ram: 1024,
+      running: true,
+      mine: wsOwner,
+    },
+    {
+      id: "d1",
+      name: "cache",
+      type: "redis",
+      ram: 512,
+      running: true,
+      mine: wsOwner,
+    },
+  ],
+  yourDatabases: [{ id: "d2", name: "events", type: "mongo" }],
 };
 const WORKSPACE_RPC = {
   info: () => ok(WORKSPACE),
@@ -867,7 +1082,8 @@ const WORKSPACE_RPC = {
   copy: () => ok(undefined),
 };
 
-// The Blob panel (?view=blob&state=default|uploading|noplan|scope).
+// The Blob panel (?view=blob&state=default|uploading|noplan|scope|overage|
+// full). Without a plan every call is refused, `stats` first.
 const blobUrl = (name) => `https://public-blob.squarecloud.dev/u1/${name}`;
 const object = (name, size, minutesAgo, extra) => ({
   id: `u1/${name}`,
@@ -880,7 +1096,7 @@ const object = (name, size, minutesAgo, extra) => ({
 });
 const BLOB_TREE = {
   "": {
-    folders: ["avatars/", "backups/", "docs/"],
+    folders: ["avatars/", "exports/", "docs/"],
     objects: [
       object("logo.svg", 18_204, 35),
       object("hero.webp", 412_880, 220),
@@ -902,12 +1118,30 @@ const BLOB_RPC = {
   stats: () =>
     appState === "scope"
       ? fail(403, "MISSING_SCOPE", "")
-      : ok({
-          storage: appState === "noplan" ? 0 : 3_435_973_837,
-          objects: appState === "noplan" ? 0 : 1_204,
-          included: appState === "noplan" ? 0 : 10 * 1024 ** 3,
-          plan: appState !== "noplan",
-        }),
+      : appState === "noplan"
+        ? fail(401, "PERMISSION_DENIED", "")
+        : ok({
+            storage:
+              appState === "full"
+                ? 1_000_000_000
+                : appState === "overage"
+                  ? 3_200_000_000
+                  : 640_000_000,
+            objects: 1_204,
+            // A plan includes 1 GB (decimal); with overage on, the limit
+            // is past it.
+            ceiling: appState === "overage" ? 6_000_000_000 : 1_000_000_000,
+            overage: appState === "overage",
+            // The daily limit is a multiple of what is stored (5x here);
+            // it resets at the next 00:00 UTC.
+            downloads: {
+              bytes: 1_100_000_000,
+              count: 212,
+              limitBytes: 3_200_000_000,
+              limitCount: 150_000,
+              resetsAt: new Date(now + 9 * 3_600_000).toISOString(),
+            },
+          }),
   list: ({ prefix }) => ok(BLOB_TREE[prefix] ?? { folders: [], objects: [] }),
   info: ({ id }) => {
     const found = Object.values(BLOB_TREE)
@@ -923,6 +1157,8 @@ const BLOB_RPC = {
       : fail(404, "OBJECT_NOT_FOUND", "Object not found.");
   },
   copy: () => ok(undefined),
+  "link.temporary": ({ expires }) =>
+    ok(new Date(now + expires * 1000).toISOString()),
 };
 if (params.get("view") === "blob" && appState === "uploading")
   // A finished file, a large one going up in parts, and one waiting.
@@ -937,7 +1173,7 @@ if (params.get("view") === "blob" && appState === "uploading")
       },
       {
         key: "2",
-        name: "backup-2026-11-15.tar.gz",
+        name: "export-2026-11-15.tar.gz",
         sent: 141 * MB,
         total: 312 * MB,
         state: "sending",
@@ -968,6 +1204,8 @@ const PANEL_RPC = {
   database: DATABASE_RPC,
   workspace: WORKSPACE_RPC,
   blob: BLOB_RPC,
+  // The host answers `watch` with a state message; here it boots with one.
+  account: { watch: () => ({}) },
 };
 const panelBoot = (view, id, tab) => ({
   view,
@@ -985,18 +1223,29 @@ const boot =
     : view === "database"
       ? panelBoot(view, dbId, params.get("tab") ?? "overview")
       : view === "workspace"
-        ? panelBoot(view, "w1", params.get("tab") ?? "members")
+        ? panelBoot(view, wsId, params.get("tab") ?? "members")
         : view === "blob"
           ? panelBoot(view, "account")
-          : sidebar
+          : view === "account"
             ? {
-                view: "sidebar",
-                l10n: window.__PREVIEW_L10N ?? {},
+                ...panelBoot(view, "account"),
                 initial: {
-                  ...empty,
-                  ...SIDEBAR[params.get("state") ?? "signed-in"],
+                  id: "account",
+                  overview: {
+                    ...empty,
+                    ...SIDEBAR[params.get("state") ?? "signed-in"],
+                  },
                 },
-                brand: "../../resources/brand",
               }
-            : gallery;
+            : sidebar
+              ? {
+                  view: "sidebar",
+                  l10n: window.__PREVIEW_L10N ?? {},
+                  initial: {
+                    ...empty,
+                    ...SIDEBAR[params.get("state") ?? "signed-in"],
+                  },
+                  brand: "../../resources/brand",
+                }
+              : gallery;
 document.getElementById("sq-boot").textContent = JSON.stringify(boot);

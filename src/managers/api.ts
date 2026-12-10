@@ -104,9 +104,13 @@ export class APIManager implements Disposable {
    */
   refresh(): Promise<void> {
     if (this.refreshInFlight) return this.refreshInFlight;
-    const run = this.runRefresh().finally(() => {
-      if (this.refreshInFlight === run) this.refreshInFlight = null;
-    });
+    const run = this.runRefresh()
+      // API failures become `problem`; this is the secret storage or the
+      // sidebar failing, and most callers don't wait for the answer.
+      .catch((error) => this.logger.error("refresh failed", error))
+      .finally(() => {
+        if (this.refreshInFlight === run) this.refreshInFlight = null;
+      });
     this.refreshInFlight = run;
     return run;
   }
@@ -125,6 +129,7 @@ export class APIManager implements Disposable {
   private async fetchState(): Promise<void> {
     const generation = this.generation;
     const api = await this.getClient();
+    const apiKey = this.clientApiKey;
 
     if (!api) {
       this.logger.log("API key not found.");
@@ -143,6 +148,9 @@ export class APIManager implements Disposable {
     if (generation !== this.generation) return;
 
     if (accountResult.status === "rejected") {
+      // Another window may have stored a new key since: a 401 for the old
+      // one must not delete it.
+      if ((await this.extension.config.apiKey.get()) !== apiKey) return;
       await this.handleRefreshFailure(accountResult.reason);
       return;
     }
@@ -292,7 +300,9 @@ export class APIManager implements Disposable {
     this.refreshInFlight = null;
     // Open panels and app file tabs: reload for the same account, close
     // for another one or none.
-    void this.extension.panels.keyChanged();
+    this.extension.panels
+      .keyChanged()
+      .catch((error) => this.logger.error("panels not updated", error));
   }
 
   /**
@@ -357,6 +367,8 @@ export class APIManager implements Disposable {
     const { appsLoaded, applications, user } = this.extension.store.value;
     // Keep polling while the account has never loaded — otherwise a single
     // failed refresh froze the extension until a manual refresh.
+    // Signed out, there is nothing to ask for.
+    if (appsLoaded && !this.clientApiKey) return false;
     if (!appsLoaded || !user) return true;
     // Skip polling while showing paywall/empty state; user can still refresh manually.
     return applications.size > 0;

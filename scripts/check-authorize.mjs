@@ -35,10 +35,6 @@ await esbuild.build({
       "vscode.mjs",
       "export class CancellationError extends Error {}",
     ),
-    "vscode-ext-localisation": stub(
-      "i18n.mjs",
-      "export const t = (key) => key;",
-    ),
     "@squarecloud/api": stub(
       "sdk.mjs",
       `export class SquareCloudAPIError extends Error {
@@ -69,7 +65,7 @@ const json = (data, status = 200) =>
 const GRANT = {
   id: "key-id",
   api_key: "user-secret",
-  account: { id: "account-id", email: "maria@empresa.com" },
+  account: { id: "account-id", email: "maria@example.com" },
   scopes: ["apps:read"],
   expires_at: "2026-11-09T12:00:00.000Z",
 };
@@ -151,7 +147,7 @@ assert.equal(
   "redirect_uri must be identical at start and claim",
 );
 assert.equal(result.value.apiKey, "user-secret");
-assert.equal(result.value.account.email, "maria@empresa.com");
+assert.equal(result.value.account.email, "maria@example.com");
 assert.equal(result.value.expiresAt, "2026-11-09T12:00:00.000Z");
 assert.equal(claims, 1, "the redirect should claim once, not poll a burst");
 

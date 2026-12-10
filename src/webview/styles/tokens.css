@@ -1,8 +1,10 @@
 /*
- * Square Cloud's semantic tokens, copied from the site
+ * Square Cloud's semantic tokens: the site's colours
  * (front-end/packages/tailwind-config/colors.css, Tailwind's palette for the
- * hues, packages/tailwind-config/index.css for radii and shadows). Components
- * read only these `--sq-*` names, never a raw colour.
+ * hues) on the square material of the 2026 retrospective, softened towards
+ * the dashboard: a 2 to 4 px radius, short stepped shadows over the
+ * dashboard's diffuse one. Components read only these `--sq-*` names, never a
+ * raw colour. test/contrast.test.ts holds every text and graphic pair to AA.
  *
  * The theme is the class VS Code puts on <body>: `vscode-dark` and
  * `vscode-light` get Square's dark and light themes. High contrast (both
@@ -14,7 +16,7 @@
  * Declared on <body>, not :root: VS Code sets its --vscode-* variables on
  * <html>, and a var() resolves where it is declared, so tokens on <html>
  * would miss variables defined on <body> (the preview) and derived tokens
- * (--sq-shadow-md from --sq-shadow) would freeze before the theme applies.
+ * (--sq-shadow-md from --sq-step) would freeze before the theme applies.
  */
 
 body {
@@ -25,7 +27,6 @@ body {
   --sq-popover: var(--vscode-editorWidget-background, var(--sq-background));
   --sq-muted: var(--vscode-editor-background);
   --sq-accent: var(--vscode-list-hoverBackground, transparent);
-  --sq-secondary: var(--vscode-button-secondaryBackground, transparent);
   --sq-border: var(--vscode-contrastBorder, var(--vscode-widget-border));
   --sq-input: var(--vscode-input-background);
   --sq-input-border: var(--vscode-input-border, var(--sq-border));
@@ -36,14 +37,26 @@ body {
   --sq-text-link: var(--vscode-textLink-foreground);
   --sq-shadow: transparent;
   --sq-overlay: rgb(0 0 0 / 0.5);
+  /* The square material. Corner marks and strong edges; the outline of a
+     field or an outlined button; the blueprint grid behind a panel's head;
+     an unlit meter tile; the stepped shadows. High contrast draws no grid,
+     no shadow and no tile fill: outlines carry it. */
+  --sq-mark: var(--sq-border);
+  --sq-control-line: var(--sq-border);
+  --sq-grid: transparent;
+  --sq-off: transparent;
+  --sq-step: transparent;
+  --sq-step-brand: transparent;
+  /* Lit tiles, square markers, the active tab's bar. */
+  --sq-brand: var(--vscode-foreground);
+  --sq-tier-standard: var(--vscode-foreground);
+  --sq-tier-pro: var(--vscode-foreground);
+  --sq-tier-enterprise: var(--vscode-foreground);
 
   /* Controls */
   --sq-primary: var(--vscode-button-background);
   --sq-primary-hover: var(--vscode-button-hoverBackground, var(--sq-primary));
   --sq-primary-foreground: var(--vscode-button-foreground);
-  --sq-danger: var(--vscode-button-background);
-  --sq-danger-hover: var(--vscode-button-hoverBackground, var(--sq-danger));
-  --sq-danger-foreground: var(--vscode-button-foreground);
   --sq-control-border: var(
     --vscode-button-border,
     var(--vscode-contrastBorder, transparent)
@@ -97,25 +110,23 @@ body.vscode-light {
   --sq-overlay: rgb(0 0 0 / 0.5);
   --sq-primary: oklch(0.488 0.243 264.376); /* blue-700 */
   --sq-primary-hover: oklch(0.424 0.199 265.638); /* blue-800 */
-  --sq-danger: #d52d37; /* red-600 */
-  --sq-danger-hover: #ac2129; /* red-700 */
   --sq-control-border: transparent;
+  --sq-input-border: var(--sq-control-line);
 
-  --sq-green: oklch(0.723 0.219 149.579); /* green-500 */
-  --sq-amber: oklch(0.769 0.188 70.08); /* amber-500 */
-  --sq-red: #e84b54; /* red-500 */
   --sq-blue: oklch(0.623 0.214 259.815); /* blue-500 */
 
+  /* An alert's title is the status word of its tone: the fixed 600s were
+     ~3:1 on white. */
   --sq-info-edge: oklch(0.546 0.245 262.881); /* blue-600 */
-  --sq-info-text: oklch(0.623 0.214 259.815); /* blue-500 */
+  --sq-info-text: var(--sq-blue-text);
   --sq-success-edge: oklch(0.792 0.209 151.711); /* green-400 */
-  --sq-success-text: oklch(0.627 0.194 149.214); /* green-600 */
+  --sq-success-text: var(--sq-green-text);
   --sq-warning-edge: oklch(0.852 0.199 91.936); /* yellow-400 */
-  --sq-warning-text: oklch(0.681 0.162 75.834); /* yellow-600 */
+  --sq-warning-text: var(--sq-amber-text);
   --sq-danger-edge: #f3767d; /* red-400 */
-  --sq-danger-text: #d52d37; /* red-600 */
-  --sq-tint: 5%;
-  --sq-tint-strong: 20%;
+  --sq-danger-text: var(--sq-red-text);
+  --sq-tint: 6%;
+  --sq-tint-strong: 18%;
   --sq-badge-border: transparent;
 
   --sq-chart-1: oklch(0.488 0.243 264.376);
@@ -136,10 +147,20 @@ body.vscode-dark {
   --sq-popover: oklch(0.128 0.006 262.01);
   --sq-muted: oklch(0.177 0.007 258.37); /* square-700 */
   --sq-accent: oklch(0.149 0.007 258.04); /* square-800 */
-  --sq-secondary: oklch(0.269 0 0);
   --sq-border: oklch(0.189 0.008 248.23); /* square-600 */
   --sq-input: oklch(0.128 0.006 262.01);
-  --sq-input-border: oklch(0.189 0.008 248.23);
+  /* Marks at 18% of the text, softer than the retrospective's; a control's
+     outline at 42%, which is 3:1 on the background. */
+  --sq-mark: color-mix(in srgb, var(--sq-foreground) 18%, transparent);
+  --sq-control-line: color-mix(in srgb, var(--sq-foreground) 42%, transparent);
+  --sq-grid: color-mix(in srgb, var(--sq-foreground) 4%, transparent);
+  --sq-off: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
+  --sq-step: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
+  --sq-step-brand: #1d3380;
+  --sq-brand: #4f7cff; /* the retrospective's blue */
+  --sq-tier-standard: #587af8;
+  --sq-tier-pro: #e8586e;
+  --sq-tier-enterprise: #9678f8;
   /* The site rings focus in blue-700, ~2.4:1 on this background; blue-500
      clears 3:1 so keyboard focus stays visible. */
   --sq-ring: oklch(0.623 0.214 259.815);
@@ -149,14 +170,16 @@ body.vscode-dark {
   --sq-text-link: oklch(0.707 0.165 254.624); /* blue-400 */
   --sq-shadow: oklch(0.128 0.006 262.01);
   --sq-primary-foreground: oklch(0.923 0.007 247.87);
-  --sq-danger-foreground: oklch(0.923 0.007 247.87);
 
+  --sq-green: oklch(0.723 0.219 149.579); /* green-500 */
+  --sq-amber: #fbbf24; /* amber-400, the retrospective's accent */
+  --sq-red: #e84b54; /* red-500 */
   /* status-tone.ts: dark:text-green-500, amber-400, red-400, blue-400 */
   --sq-green-text: oklch(0.723 0.219 149.579);
-  --sq-amber-text: oklch(0.828 0.189 84.429);
+  --sq-amber-text: #fbbf24;
   --sq-red-text: #f3767d;
   --sq-blue-text: oklch(0.707 0.165 254.624);
-  --sq-purple-text: oklch(0.627 0.265 303.9); /* purple-500 */
+  --sq-purple-text: oklch(0.714 0.203 305.504); /* purple-400 */
   --sq-series-2: #d95926;
 }
 
@@ -167,10 +190,18 @@ body.vscode-light {
   --sq-popover: oklch(1 0 0);
   --sq-muted: oklch(0.96 0.002 264); /* light-200 */
   --sq-accent: oklch(0.92 0.003 257); /* light-300 */
-  --sq-secondary: oklch(0.92 0.003 257);
   --sq-border: oklch(0.92 0.003 257);
   --sq-input: oklch(1 0 0);
-  --sq-input-border: oklch(0.92 0.003 257);
+  --sq-mark: color-mix(in srgb, var(--sq-foreground) 20%, transparent);
+  --sq-control-line: color-mix(in srgb, var(--sq-foreground) 46%, transparent);
+  --sq-grid: color-mix(in srgb, var(--sq-foreground) 4%, transparent);
+  --sq-off: color-mix(in srgb, var(--sq-foreground) 11%, transparent);
+  --sq-step: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
+  --sq-step-brand: #a9bdf6;
+  --sq-brand: #1447e6; /* blue-700 */
+  --sq-tier-standard: #253cbe;
+  --sq-tier-pro: #c83250;
+  --sq-tier-enterprise: #663cc8;
   --sq-ring: oklch(0.546 0.245 262.881); /* blue-600 */
   --sq-text-primary: oklch(0.128 0.006 262.01); /* square-900 */
   --sq-text-secondary: oklch(0.149 0.007 258.04); /* square-800 */
@@ -178,12 +209,15 @@ body.vscode-light {
   --sq-text-link: oklch(0.488 0.243 264.376); /* blue-700 */
   --sq-shadow: rgba(15, 23, 42, 0.08);
   --sq-primary-foreground: oklch(1 0 0);
-  --sq-danger-foreground: oklch(1 0 0);
 
-  /* status-tone.ts: text-green-700, amber-700, red-700, blue-700 (the 500s
-     are ~2:1 on white) */
-  --sq-green-text: oklch(0.527 0.154 150.069);
-  --sq-amber-text: oklch(0.555 0.163 48.998);
+  /* The 500s are ~2:1 on white: a square or a tile needs 3:1, so the fills
+     are green-700, amber-600 and red-600; the words one step darker, so
+     they also hold 4.5:1 on their own badge's wash. */
+  --sq-green: oklch(0.527 0.154 150.069);
+  --sq-amber: #e17100;
+  --sq-red: #d52d37;
+  --sq-green-text: oklch(0.448 0.119 151.328); /* green-800 */
+  --sq-amber-text: #a84400;
   --sq-red-text: #ac2129;
   --sq-blue-text: oklch(0.488 0.243 264.376);
   --sq-purple-text: oklch(0.496 0.265 301.924); /* purple-700 */
@@ -192,11 +226,16 @@ body.vscode-light {
 
 /* Shape, type and motion: theme-independent. */
 body {
-  --sq-radius-sm: 4px;
-  --sq-radius: 8px; /* controls */
-  --sq-radius-lg: 12px; /* cards */
-  --sq-shadow-sm: 0 0 8px 2px var(--sq-shadow);
-  --sq-shadow-md: 0 0 12px 4px var(--sq-shadow);
+  /* Square, a little softened. Status squares, tiles and pixel art stay at
+     0: they are the material itself. */
+  --sq-radius-sm: 2px; /* controls, tags, menu items */
+  --sq-radius: 4px; /* cards, tables, overlays */
+  /* A short hard step over the dashboard's diffuse shadow: a raised control,
+     a menu or tooltip, a dialog or toast, the primary button. */
+  --sq-shadow-sm: 2px 2px 0 var(--sq-step);
+  --sq-shadow-md: 3px 3px 0 var(--sq-step), 0 0 12px 4px var(--sq-shadow);
+  --sq-shadow-lg: 4px 4px 0 var(--sq-step), 0 0 16px 8px var(--sq-shadow);
+  --sq-shadow-brand: 2px 2px 0 var(--sq-step-brand);
 
   --sq-font:
     "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -205,6 +244,27 @@ body {
   --sq-font-size: 13px;
 
   --sq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The retrospective's spring, for a toast coming in and nothing else. */
+  --sq-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017 18.4%,
+    1.077 20.4%,
+    1.121 22.8%,
+    1.149 25.7%,
+    1.159 29.6%,
+    1.14 34.9%,
+    1.079 43%,
+    1.04 48.3%,
+    1.016 53.4%,
+    0.999 61.6%,
+    0.995 71.2%,
+    1
+  );
   --sq-duration-fast: 120ms;
   --sq-duration: 180ms;
   --sq-duration-slow: 240ms;
@@ -245,5 +305,4 @@ body.vscode-light.surface-sidebar,
 .vscode-dark .surface-sidebar,
 .vscode-light .surface-sidebar {
   --sq-border: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
-  --sq-input-border: var(--sq-border);
 }

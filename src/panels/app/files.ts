@@ -1,9 +1,9 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { commands, Uri, window, workspace } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { SquareCloudExtension } from "@/managers/extension";
+import { t } from "@/lib/l10n";
 import { describeError } from "@/lib/utils/errors";
 import { paced } from "@/lib/utils/pace";
 import { AppFileSystem } from "@/providers/files";
@@ -15,12 +15,10 @@ import {
 } from "@/webview/lib/files";
 
 import type { Handlers } from "../panel-manager";
+import { field } from "../resource";
 
 const pathOf = (params: unknown, key = "path"): string => {
-  const value =
-    typeof params === "object" && params !== null
-      ? (params as Record<string, unknown>)[key]
-      : undefined;
+  const value = field(params, key);
   const path = typeof value === "string" ? normalizePath(value) : undefined;
   if (!path) throw new Error(t("files.invalidPath"));
   return path;

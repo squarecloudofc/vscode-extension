@@ -4,8 +4,8 @@ import { rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Writable } from "node:stream";
 import { ProgressLocation, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
+import { t } from "@/lib/l10n";
 import { ApplicationCommand } from "@/structures/application/command";
 
 /**
@@ -23,7 +23,7 @@ export async function saveSnapshot(
   await stream
     .pipeTo(Writable.toWeb(createWriteStream(partial)))
     .catch(async (error) => {
-      // A half-written zip looks like a backup and isn't one.
+      // A half-written zip looks like a snapshot and isn't one.
       await rm(partial, { force: true });
       throw error;
     });

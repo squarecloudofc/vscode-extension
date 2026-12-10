@@ -19,10 +19,13 @@ import { call, RpcError } from "../../rpc";
 import { AnalyticsSection } from "./network-analytics";
 import { DomainsSection } from "./network-domains";
 import { ErrorsSection, LogsSection, PerformanceSection } from "./network-edge";
+import { OutboundSection } from "./network-outbound";
 
 // The Network tab: the site's Analytics pages (traffic, access logs,
 // errors, performance) and its Network settings (domains, DNS, cache), as
-// sections over one time range. The host side is src/panels/app/network.ts.
+// sections over one time range, plus the connections the app opens
+// (outbound), the one section an app that isn't a website has. The host
+// side is src/panels/app/network.ts.
 
 /** What a section reads: the window, and a key that changes on refresh. */
 export type Query = Window & { key: string };
@@ -55,6 +58,11 @@ const SECTIONS: Record<
     icon: NAV_ICON.performance,
     label: () => t("app.network.section.performance"),
     description: () => t("app.network.performance.description"),
+  },
+  outbound: {
+    icon: NAV_ICON.network,
+    label: () => t("app.network.section.outbound"),
+    description: () => t("app.network.outbound.description"),
   },
 };
 
@@ -168,23 +176,28 @@ export function NetworkTab({
   const [draftError, setDraftError] = useState(false);
   const [filters, setFilters] = useState<Filters>({});
 
+  // Not a website: no traffic to count, but its own connections show.
   if (!info.subdomain && !info.custom)
     return (
-      <EmptyState
-        action={
-          <Button
-            icon={NAV_ICON.logs}
-            onClick={onOpenLogs}
-            size="xs"
-            variant="secondary"
-          >
-            {t("app.network.notWebsite.action")}
-          </Button>
-        }
-        description={t("app.network.notWebsite.body")}
-        icon={NAV_ICON.network}
-        title={t("app.network.notWebsite.title")}
-      />
+      <section class="stack">
+        <p class="muted net-lede">{SECTIONS.outbound.description()}</p>
+        <OutboundSection />
+        <EmptyState
+          action={
+            <Button
+              icon={NAV_ICON.logs}
+              onClick={onOpenLogs}
+              size="xs"
+              variant="secondary"
+            >
+              {t("app.network.notWebsite.action")}
+            </Button>
+          }
+          description={t("app.network.notWebsite.body")}
+          icon={NAV_ICON.network}
+          title={t("app.network.notWebsite.title")}
+        />
+      </section>
     );
 
   const pick = (next: string) => {
@@ -217,7 +230,7 @@ export function NetworkTab({
     ...span,
     key: `${span.start}|${span.end}|${round}`,
   };
-  const timed = section !== "domains";
+  const timed = section !== "domains" && section !== "outbound";
   const active = FILTER_KEYS.flatMap((key) => {
     const value = filters[key];
     return value ? [[key, value] as const] : [];
@@ -366,6 +379,8 @@ export function NetworkTab({
         <LogsSection query={query} />
       ) : section === "errors" ? (
         <ErrorsSection query={query} />
+      ) : section === "outbound" ? (
+        <OutboundSection />
       ) : (
         <PerformanceSection query={query} />
       )}

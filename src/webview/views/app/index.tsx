@@ -1,18 +1,18 @@
 import { useEffect, useState } from "preact/hooks";
 
 import {
-  Alert,
   Button,
-  IconButton,
   Menu,
-  Skeleton,
   StatusDot,
   Tabs,
+  Toast,
+  Toasts,
   type Tone,
 } from "../../components";
 import { Logo } from "../../components/icon";
 import { NAV_ICON, type NavIconName } from "../../icons";
 import { locale, t } from "../../l10n";
+import { cx } from "../../lib/cx";
 import { formatBytes } from "../../lib/format";
 import { isFinal } from "../../lib/restore";
 import {
@@ -25,7 +25,13 @@ import {
 } from "../../protocol";
 import { call, onHostMessage, persist, RpcError } from "../../rpc";
 import { MetricsPanel } from "../shared/metrics";
-import { Failure, useRpc, useTask } from "../shared/rpc";
+import {
+  Failure,
+  PanelSkeleton,
+  TaskToast,
+  useRpc,
+  useTask,
+} from "../shared/rpc";
 import { RestoreLine, SnapshotsPanel, useRestore } from "../shared/snapshots";
 import { DeploysTab } from "./deploys";
 import { FilesTab } from "./files";
@@ -33,7 +39,7 @@ import { LogsTab, useLogs } from "./logs";
 import { NetworkTab } from "./network";
 import { OverviewTab } from "./overview";
 import { runtimeName } from "./runtime";
-import { SettingsTab } from "./settings";
+import { DeleteDialog, SettingsTab } from "./settings";
 import { VariablesTab } from "./variables";
 
 // The app panel (sketch in PLANO-ATUALIZACAO-2026-11.md §8): identity and
@@ -54,16 +60,17 @@ function parseTab(tab: unknown): [AppTab, NetworkSection | undefined] {
 }
 const validTab = (tab: unknown) => parseTab(tab)[0];
 
+/** In the order they show: the most used first, so "More" folds the rest. */
 const TABS: Record<AppTab, { icon: NavIconName; label: () => string }> = {
   overview: {
     icon: NAV_ICON.applications,
     label: () => t("panel.tab.overview"),
   },
-  metrics: { icon: NAV_ICON.metrics, label: () => t("panel.tab.metrics") },
   logs: { icon: NAV_ICON.logs, label: () => t("panel.tab.logs") },
-  deploys: { icon: NAV_ICON.deploys, label: () => t("panel.tab.deploys") },
+  metrics: { icon: NAV_ICON.metrics, label: () => t("panel.tab.metrics") },
   variables: { icon: NAV_ICON.env, label: () => t("panel.tab.variables") },
   files: { icon: NAV_ICON.files, label: () => t("panel.tab.files") },
+  deploys: { icon: NAV_ICON.deploys, label: () => t("panel.tab.deploys") },
   snapshots: {
     icon: NAV_ICON.snapshots,
     label: () => t("panel.tab.snapshots"),
@@ -95,6 +102,9 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
   const action = useTask();
   const [pending, setPending] = useState<Action>();
   const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  /** The recovery snapshot wasn't ready, so the delete didn't happen. */
+  const [notDeleted, setNotDeleted] = useState(false);
 
   const setTab = (next: AppTab) => {
     setTabState(next);
@@ -157,9 +167,26 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
     });
   const informational =
     action.error instanceof RpcError && INFORMATIONAL.has(action.error.code);
+  const lifecycle = (
+    next: Action,
+    icon: "play" | "arrow-clockwise" | "square",
+    label: string,
+  ) => (
+    <Button
+      busy={pending === next}
+      disabled={busy}
+      icon={icon}
+      onClick={() => act(next)}
+      size="xs"
+      // One primary, and only when there is one obvious next step.
+      variant={next === "start" && running === false ? "primary" : "secondary"}
+    >
+      {label}
+    </Button>
+  );
 
   return (
-    <main class="page">
+    <main class={cx("page", tab === "logs" && "page--fill")}>
       <header class="page__head">
         <div class="page__identity">
           <span class="page__logo">
@@ -197,24 +224,17 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
           </div>
         </div>
         <div class="page__actions">
-          <IconButton
-            disabled={busy || running === true}
-            icon="play"
-            label={t("command.start")}
-            onClick={() => act("start")}
-          />
-          <IconButton
-            disabled={busy || running === false}
-            icon="arrow-clockwise"
-            label={t("command.restart")}
-            onClick={() => act("restart")}
-          />
-          <IconButton
-            disabled={busy || running === false}
-            icon="square"
-            label={t("command.stop")}
-            onClick={() => act("stop")}
-          />
+          {/* Stopped: Start alone. Running: Restart and Stop. Until the
+              status is read, all three. */}
+          {running === true
+            ? null
+            : lifecycle("start", "play", t("command.start"))}
+          {running === false ? null : (
+            <>
+              {lifecycle("restart", "arrow-clockwise", t("command.restart"))}
+              {lifecycle("stop", "square", t("command.stop"))}
+            </>
+          )}
           {app.domain ? (
             <Button
               icon="arrow-square-out"
@@ -222,11 +242,16 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
               size="xs"
               variant="secondary"
             >
-              {t("app.open")}
+              {t("app.openSite")}
             </Button>
           ) : null}
           <Menu
             items={[
+              {
+                label: t("command.commit"),
+                icon: "upload-simple",
+                onSelect: () => void call("commit"),
+              },
               { label: t("command.copyId"), icon: "copy", onSelect: copyId },
               {
                 label: t("command.open"),
@@ -246,7 +271,7 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
                 label: t("command.delete"),
                 icon: "trash",
                 danger: true,
-                onSelect: () => setTab("settings"),
+                onSelect: () => setDeleting(true),
               },
             ]}
             label={t("dashboard.more")}
@@ -254,21 +279,14 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
         </div>
       </header>
 
-      {action.error ? (
-        informational ? (
-          <Alert intent="info" title={(action.error as Error).message} />
-        ) : (
-          <Failure error={action.error} />
-        )
-      ) : null}
-
       <Tabs
-        items={APP_TABS.map((id) => ({
+        items={(Object.keys(TABS) as AppTab[]).map((id) => ({
           id,
           icon: TABS[id].icon,
           label: TABS[id].label(),
         }))}
         label={t("panel.tabs")}
+        moreLabel={t("panel.more")}
         onChange={(id) => setTab(validTab(id))}
         value={tab}
       />
@@ -307,30 +325,35 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
           section={section}
         />
       ) : (
-        <SettingsTab name={app.name} />
+        <SettingsTab onDelete={() => setDeleting(true)} />
       )}
-    </main>
-  );
-}
 
-function PanelSkeleton() {
-  return (
-    <main aria-busy="true" class="page">
-      <header class="page__head">
-        <div class="page__identity">
-          <Skeleton height={40} width={40} />
-          <div class="page__names">
-            <Skeleton height={20} width={180} />
-            <Skeleton height={14} width={320} />
-          </div>
-        </div>
-      </header>
-      <Skeleton height={40} />
-      <div class="row row--fill">
-        {[0, 1, 2, 3].map((col) => (
-          <Skeleton col={col} height={104} key={col} />
-        ))}
-      </div>
+      <DeleteDialog
+        name={app.name}
+        onClose={() => setDeleting(false)}
+        onPending={() => setNotDeleted(true)}
+        open={deleting}
+      />
+      <Toasts>
+        {informational ? (
+          <Toast
+            dismiss={{ label: t("panel.dismiss"), onClick: action.clear }}
+            title={(action.error as Error).message}
+          />
+        ) : (
+          // While it runs, the status word and the button already say so.
+          <TaskToast task={action} />
+        )}
+        {notDeleted ? (
+          <Toast
+            dismiss={{
+              label: t("panel.dismiss"),
+              onClick: () => setNotDeleted(false),
+            }}
+            title={t("delete.snapshotPending")}
+          />
+        ) : null}
+      </Toasts>
     </main>
   );
 }

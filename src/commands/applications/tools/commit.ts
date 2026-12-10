@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
-import JSZip from "jszip";
 import { ProgressLocation, type Uri, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
+import { t } from "@/lib/l10n";
 import { confirm } from "@/lib/utils/dialogs";
+import { describeCode } from "@/lib/utils/errors";
 import { loadIgnore, walkDir } from "@/lib/utils/walk-dir";
+import { ZipWriter } from "@/lib/utils/zip";
 import { ApplicationCommand } from "@/structures/application/command";
 
 export type CommitKind = "file" | "folder";
@@ -35,11 +36,16 @@ export async function zipForCommit(
   uris: readonly Uri[],
   cancelled: () => boolean = () => false,
 ): Promise<Buffer | undefined> {
-  const zip = new JSZip();
+  const zip = new ZipWriter();
+  const add = async (name: string, content: Buffer) => {
+    await zip.file(name, content);
+    // What the SDK would say after the whole zip was built.
+    if (!zip.fits) throw new Error(describeCode("FILE_TOO_LARGE"));
+  };
   if (kind === "file") {
     for (const uri of uris) {
       if (cancelled()) return undefined;
-      zip.file(basename(uri.fsPath), await readFile(uri.fsPath));
+      await add(basename(uri.fsPath), await readFile(uri.fsPath));
     }
   } else {
     const root = uris[0]?.fsPath;
@@ -48,36 +54,41 @@ export async function zipForCommit(
     const folderName = basename(root);
     for await (const entry of walkDir(root, ig)) {
       if (cancelled()) return undefined;
-      zip.file(`${folderName}/${entry.relPath}`, entry.content);
+      await add(`${folderName}/${entry.relPath}`, entry.content);
     }
   }
-  return zip.generateAsync({
-    type: "nodebuffer",
-    compression: "DEFLATE",
-    compressionOptions: { level: 6 },
-  });
+  return zip.end();
 }
 
+/**
+ * "Commit" in an application's menu (the sidebar's and its panel's) and in
+ * the palette. One choice, files or a folder, since Windows and Linux have
+ * no dialog that picks either; then the system's picker opens straight
+ * away. Whether to restart is asked once there is something to send.
+ */
 export const commitEntry = new ApplicationCommand(
   "commitEntry",
   async (extension, { application }, api) => {
     const kindLabel = await window.showQuickPick(
       [
-        { label: t("generic.file"), id: "file" as const },
-        { label: t("generic.folder"), id: "folder" as const },
+        { label: `$(files) ${t("app.settings.files")}`, id: "file" as const },
+        {
+          label: `$(folder) ${t("app.settings.folder")}`,
+          id: "folder" as const,
+        },
       ],
       {
-        title: t("commit.fileOrFolder"),
-        placeHolder: t("generic.choose"),
+        title: `${t("command.commit")} - ${application.name}`,
+        placeHolder: t("commit.fileOrFolder"),
       },
     );
     if (!kindLabel) return;
     const kind: CommitKind = kindLabel.id;
 
-    const shouldRestart = await confirm(t("commit.restart"), { modal: false });
-
     const dialog = await pickCommitSource(kind, application.name);
     if (!dialog) return;
+
+    const shouldRestart = await confirm(t("commit.restart"), { modal: false });
 
     await window.withProgress(
       {

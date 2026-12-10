@@ -1,8 +1,8 @@
 import type { Workspace } from "@squarecloud/api";
 import { commands, env, ProgressLocation, window } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import { ExtensionID } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { confirm } from "@/lib/utils/dialogs";
 import { Command } from "@/structures/command";
 

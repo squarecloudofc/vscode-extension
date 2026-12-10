@@ -1,14 +1,10 @@
 import type { SquareCloudAPI } from "@squarecloud/api";
-import { t } from "vscode-ext-localisation";
 
+import { t } from "@/lib/l10n";
 import { cleanFilters, normalizeDomain } from "@/webview/lib/network";
 
 import type { Handlers } from "../panel-manager";
-
-const field = (params: unknown, key: string): unknown =>
-  typeof params === "object" && params !== null
-    ? (params as Record<string, unknown>)[key]
-    : undefined;
+import { field } from "../resource";
 
 /** The window the webview asked for: two ISO timestamps. */
 function windowOf(params: unknown): [string, string] {
@@ -25,7 +21,8 @@ function windowOf(params: unknown): [string, string] {
 
 /**
  * The Network tab's RPC methods (`network.*` in AppMethod). Analytics,
- * errors and performance answer null for a window without traffic.
+ * errors and performance answer null for a window without traffic. Only
+ * `network.outbound` works for an app that isn't a website.
  */
 export function networkHandlers(
   id: string,
@@ -65,5 +62,8 @@ export function networkHandlers(
     },
 
     "network.purge": async () => (await network()).purgeCache(id),
+
+    /** The last 15 minutes of connections the app opened; 10 calls a minute. */
+    "network.outbound": async () => (await network()).outbound(id),
   };
 }

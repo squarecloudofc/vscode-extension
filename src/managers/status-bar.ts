@@ -1,31 +1,37 @@
 import {
   type Disposable,
+  env,
   MarkdownString,
   StatusBarAlignment,
   type StatusBarItem,
   ThemeColor,
   window,
 } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import { ExtensionID, LINKS } from "@/lib/constants";
+import { t } from "@/lib/l10n";
+import { needsCount, needsYou } from "@/lib/needs";
 import { type ExtensionStore, selectAndSubscribe } from "@/lib/store";
 import { describeCode } from "@/lib/utils/errors";
+import { needsLabel } from "@/lib/utils/locale";
 import { serviceSummary } from "@/lib/utils/service-status";
 
 import type { SquareCloudExtension } from "./extension";
 
+const OVERVIEW = `${ExtensionID}.openAccount`;
 const REFRESH = `${ExtensionID}.refreshCache`;
 const SERVICE = `${ExtensionID}.showServiceStatus`;
 const CONNECT = `${ExtensionID}.setApiKey`;
 
 /**
  * Lightweight status bar item that surfaces extension state at a glance —
- * loading, sign in, offline, rate-limited, maintenance or degraded service,
- * or how many apps are online — with the detail and the next step in its
- * tooltip. The service has three looks: online (the app count), a warning
- * (maintenance or degraded), or unknown ("couldn't check" in the tooltip,
- * never an error look).
+ * loading, sign in, offline, rate-limited, or how many apps are online
+ * ("8/12 online") — with the detail and the next step in its tooltip. It
+ * takes the warning look only when something needs the user ("· 1 needs
+ * you", as the sidebar's strip and the activity bar's badge count it) or the
+ * platform is in maintenance or degraded; an unknown service status is
+ * "couldn't check" in the tooltip, never an error look. With an account,
+ * clicking it opens the account overview.
  *
  * Subscribes per slice so the render only runs when something it actually
  * displays changed.
@@ -44,6 +50,7 @@ export class StatusBarManager implements Disposable {
     this.disposables.push(
       selectAndSubscribe((s) => s.applications, onChange),
       selectAndSubscribe((s) => s.statuses, onChange),
+      selectAndSubscribe((s) => s.favorited, onChange),
       selectAndSubscribe((s) => s.user, onChange),
       selectAndSubscribe((s) => s.appsLoaded, onChange),
       selectAndSubscribe((s) => s.serviceStatus, onChange),
@@ -56,7 +63,7 @@ export class StatusBarManager implements Disposable {
     const { appsLoaded, serviceStatus, user, problem } = state;
     const summary = serviceSummary(serviceStatus);
 
-    this.item.command = REFRESH;
+    this.item.command = user ? OVERVIEW : REFRESH;
     this.item.backgroundColor = undefined;
     this.item.tooltip = this.tooltip(state);
 
@@ -67,22 +74,31 @@ export class StatusBarManager implements Disposable {
     } else if (problem?.kind === "rateLimit") {
       this.item.text = "$(watch) Square Cloud";
     } else if (!user && !problem) {
+      // An invitation, not a warning: no background.
       this.item.text = `$(key) ${t("statusBar.signIn")}`;
-      this.item.backgroundColor = new ThemeColor(
-        "statusBarItem.warningBackground",
-      );
       this.item.command = CONNECT;
     } else if (!user) {
       this.item.text = "$(warning) Square Cloud";
-    } else if (summary === "maintenance" || summary === "degraded") {
-      // The count stays; the tooltip says what the status page lists.
-      this.item.text = `$(warning) ${online(state)}/${state.applications.size}`;
-      this.item.backgroundColor = new ThemeColor(
-        "statusBarItem.warningBackground",
-      );
-      this.item.command = SERVICE;
     } else {
-      this.item.text = `$(cloud) ${online(state)}/${state.applications.size}`;
+      const needs = needsCount(needsYou(state));
+      const warning =
+        needs > 0 || summary === "maintenance" || summary === "degraded";
+      const total = state.applications.size;
+      const parts = [
+        total
+          ? t("statusBar.count", {
+              ONLINE: String(online(state)),
+              TOTAL: String(total),
+            })
+          : "Square Cloud",
+      ];
+      // The tooltip lists what needs the user and what the status page says.
+      if (needs) parts.push(needsLabel(needs));
+      this.item.text = `$(${warning ? "warning" : "cloud"}) ${parts.join(" · ")}`;
+      if (warning)
+        this.item.backgroundColor = new ThemeColor(
+          "statusBarItem.warningBackground",
+        );
     }
   }
 
@@ -90,7 +106,7 @@ export class StatusBarManager implements Disposable {
   private tooltip(state: ExtensionStore): MarkdownString {
     const { appsLoaded, serviceStatus, user, problem } = state;
     const md = new MarkdownString("**Square Cloud**\n\n", true);
-    md.isTrusted = { enabledCommands: [REFRESH, SERVICE, CONNECT] };
+    md.isTrusted = { enabledCommands: [OVERVIEW, REFRESH, SERVICE, CONNECT] };
 
     if (!user && !appsLoaded) return md.appendText(t("generic.loading"));
     if (!user && !problem) return md.appendMarkdown(t("view.welcome"));
@@ -107,6 +123,18 @@ export class StatusBarManager implements Disposable {
           TOTAL: String(state.applications.size),
         }),
       );
+      const needs = needsYou(state);
+      for (const app of needs.stopped)
+        line("star-full", `${app.name} · ${t("dashboard.offline")}`);
+      if (needs.planDays !== undefined)
+        line(
+          "calendar",
+          t("needs.plan", {
+            WHEN: new Intl.RelativeTimeFormat(env.language, {
+              numeric: "auto",
+            }).format(needs.planDays, "day"),
+          }),
+        );
     }
     const summary = serviceSummary(serviceStatus);
     line(SUMMARY_ICON[summary], SUMMARY[summary]());
@@ -123,13 +151,20 @@ export class StatusBarManager implements Disposable {
       line(icon, describeCode(problem.code));
     }
 
-    return md.appendMarkdown(
-      [
-        `\n[$(refresh) ${t("command.refresh")}](command:${REFRESH})`,
-        `[$(pulse) ${t("serviceStatus.title")}](command:${SERVICE})`,
-        `[$(link-external) ${t("upload.openDashboard")}](${LINKS.dashboard})`,
-      ].join(" · "),
-    );
+    return md
+      .appendMarkdown("\n")
+      .appendMarkdown(
+        [
+          ...(user
+            ? [
+                `[$(dashboard) ${t("command.openAccount")}](command:${OVERVIEW})`,
+              ]
+            : []),
+          `[$(refresh) ${t("command.refresh")}](command:${REFRESH})`,
+          `[$(pulse) ${t("serviceStatus.title")}](command:${SERVICE})`,
+          `[$(link-external) ${t("upload.openDashboard")}](${LINKS.dashboard})`,
+        ].join(" · "),
+      );
   }
 
   dispose(): void {

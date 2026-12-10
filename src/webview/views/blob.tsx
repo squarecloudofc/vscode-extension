@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { JSX, TargetedDragEvent } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 
 import type { BlobObject, BlobPage, BlobStats, BlobUpload } from "../protocol";
@@ -14,21 +14,29 @@ import {
   Stat,
   StatGrid,
   Table,
+  Toast,
+  Toasts,
   UsageBar,
 } from "../components";
 import { Icon } from "../components/icon";
 import { NAV_ICON } from "../icons";
 import { locale, t } from "../l10n";
-import { CHUNKED_BYTES, crumbs, folderName } from "../lib/blob";
+import {
+  CHUNKED_BYTES,
+  crumbs,
+  downloadsPercent,
+  folderName,
+} from "../lib/blob";
 import {
   formatBytes,
   formatBytesParts,
   formatCount,
   formatDateTime,
   formatPercent,
+  formatTime,
 } from "../lib/format";
 import { call, needsReconnect, onHostMessage, RpcError } from "../rpc";
-import { Canceled, Failure, useRpc, useTask } from "./shared/rpc";
+import { Canceled, Failure, TaskToast, useRpc, useTask } from "./shared/rpc";
 
 // The Blob panel: the account's objects by folder, uploads (picker or drop),
 // links, details and deletes. Credentials and temporary links stay on the
@@ -60,7 +68,7 @@ type Info = {
   originalName: string | null;
 };
 
-/** Plan refusals: Blob needs a plan to write, and some keys can't read it. */
+/** An account without a plan has no Blob: every call is refused as one of these. */
 const NO_PLAN = new Set(["PERMISSION_DENIED", "UPGRADE_REQUIRED"]);
 
 const VALIDITY = [
@@ -149,8 +157,6 @@ export function BlobPanel() {
   const copy = useTask();
   const [copied, setCopied] = useState<string>();
   const prefix = listing.prefix;
-  // Without a plan, objects can be read and deleted, not uploaded or linked.
-  const writable = stats.data?.plan !== false;
 
   const refresh = () => {
     stats.reload();
@@ -172,11 +178,11 @@ export function BlobPanel() {
       );
     });
 
-  const onDrop = (event: JSX.TargetedDragEvent<HTMLElement>) => {
+  const onDrop = (event: TargetedDragEvent<HTMLElement>) => {
     event.preventDefault();
     setDragging(false);
     const data = event.dataTransfer;
-    if (!data || !writable) return;
+    if (!data) return;
     // VS Code's explorer gives URIs (any size, read from disk by the host);
     // the system gives files, sent as bytes up to the 90 MiB of one request.
     const uris = (
@@ -237,10 +243,7 @@ export function BlobPanel() {
         />
       </Shell>
     );
-  if (
-    (refused instanceof RpcError && NO_PLAN.has(refused.code)) ||
-    (stats.data && !stats.data.plan && !stats.data.objects)
-  )
+  if (refused instanceof RpcError && NO_PLAN.has(refused.code))
     return (
       <Shell>
         <EmptyState
@@ -250,7 +253,7 @@ export function BlobPanel() {
             </Button>
           }
           description={t("blob.panel.notInPlanBody")}
-          icon={NAV_ICON.blob}
+          glyph="cloud"
           title={t("blob.panel.notInPlan")}
         />
       </Shell>
@@ -291,15 +294,28 @@ export function BlobPanel() {
           >
             <Icon class="blob-name__icon" name="file" />
             <span class="blob-name__text">{row.name}</span>
-            {row.private ? (
-              <Icon
-                aria-label={t("blob.panel.private")}
-                class="blob-name__lock"
-                name="lock-simple"
-                size={12}
-              />
-            ) : null}
           </button>
+        ),
+    },
+    {
+      key: "visibility",
+      label: t("blob.panel.visibility"),
+      width: "110px",
+      // In words, with the legend's icons: a lock beside the name was easy
+      // to miss.
+      render: (row) =>
+        row.kind === "folder" ? null : (
+          <span class="blob-legend">
+            {row.private ? (
+              <span>
+                <Icon name="lock-simple" size={14} /> {t("blob.panel.private")}
+              </span>
+            ) : (
+              <span>
+                <Icon name="globe" size={14} /> {t("blob.panel.public")}
+              </span>
+            )}
+          </span>
         ),
     },
     {
@@ -325,26 +341,35 @@ export function BlobPanel() {
       key: "actions",
       label: <span class="visually-hidden">{t("panel.actions")}</span>,
       align: "end",
-      width: "136px",
+      width: "232px",
+      // The link is what a row is for: always there, and named. A public
+      // object has its own; a private one gets a temporary link.
       render: (row) =>
         row.kind === "folder" ? null : (
           <span class="row row--end">
             {row.url ? (
-              <IconButton
+              <Button
                 icon={copied === row.id ? "check" : "link"}
-                label={
-                  copied === row.id ? t("app.copied") : t("blob.panel.copyLink")
-                }
                 onClick={() => copyLink(row)}
-              />
-            ) : null}
-            {writable ? (
-              <IconButton
+                size="xs"
+                variant="ghost"
+              >
+                <span aria-live="polite">
+                  {copied === row.id
+                    ? t("app.copied")
+                    : t("blob.panel.copyLink")}
+                </span>
+              </Button>
+            ) : (
+              <Button
                 icon="clock-counter-clockwise"
-                label={t("blob.panel.tempLink")}
                 onClick={() => setLinking(row)}
-              />
-            ) : null}
+                size="xs"
+                variant="ghost"
+              >
+                {t("blob.panel.tempLink")}
+              </Button>
+            )}
             <IconButton
               icon="info"
               label={t("app.info.title")}
@@ -363,55 +388,37 @@ export function BlobPanel() {
   return (
     <Shell
       actions={
-        writable ? (
-          <>
-            <Select
-              aria-label={t("blob.panel.visibility")}
-              onChange={(event) =>
-                setVisibility(event.currentTarget.value as "public" | "private")
-              }
-              options={[
-                { value: "public", label: t("blob.panel.public") },
-                { value: "private", label: t("blob.panel.private") },
-              ]}
-              value={visibility}
-            />
-            <Button
-              busy={send.busy}
-              icon="upload-simple"
-              onClick={pick}
-              size="xs"
-            >
-              {t("blob.panel.upload")}
-            </Button>
-          </>
-        ) : undefined
+        <>
+          <Select
+            aria-label={t("blob.panel.visibility")}
+            onChange={(event) =>
+              setVisibility(event.currentTarget.value as "public" | "private")
+            }
+            options={[
+              { value: "public", label: t("blob.panel.public") },
+              { value: "private", label: t("blob.panel.private") },
+            ]}
+            value={visibility}
+          />
+          <Button
+            busy={send.busy}
+            icon="upload-simple"
+            onClick={pick}
+            size="xs"
+          >
+            {t("blob.panel.upload")}
+          </Button>
+        </>
       }
       onRefresh={refresh}
       refreshing={stats.loading || listing.loading}
     >
       <BlobStatsGrid lang={lang} stats={stats.data} />
 
-      {stats.data && !stats.data.plan ? (
-        <Alert
-          action={
-            <Button
-              onClick={() => void call("pricing")}
-              size="xs"
-              variant="secondary"
-            >
-              {t("problem.plan.action")}
-            </Button>
-          }
-          intent="info"
-          title={t("blob.panel.noPlan")}
-        >
-          {t("blob.panel.noPlanBody")}
-        </Alert>
+      {/* Full: the next upload is refused, so the way out is said first. */}
+      {stats.data?.ceiling && stats.data.storage >= stats.data.ceiling ? (
+        <Alert intent="warning" title={t("apiError.STORAGE_QUOTA_EXCEEDED")} />
       ) : null}
-      {send.error ? <Failure error={send.error} /> : null}
-      {notice ? <Alert intent="info" title={notice} /> : null}
-      {copy.error ? <Failure error={copy.error} /> : null}
       <Uploads lang={lang} onClear={clear} uploads={uploads} />
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a drop target; the Upload button is the keyboard way */}
@@ -423,7 +430,6 @@ export function BlobPanel() {
             setDragging(false);
         }}
         onDragOver={(event) => {
-          if (!writable) return;
           event.preventDefault();
           setDragging(true);
         }}
@@ -463,7 +469,7 @@ export function BlobPanel() {
                 ? t("blob.panel.emptyFolderBody")
                 : t("blob.panel.emptyBody")
             }
-            icon={NAV_ICON.blob}
+            glyph={prefix ? "folder" : "upload"}
             title={prefix ? t("blob.panel.emptyFolder") : t("blob.panel.empty")}
           />
         ) : (
@@ -527,6 +533,20 @@ export function BlobPanel() {
       >
         {remove.error ? <Failure error={remove.error} /> : null}
       </Dialog>
+      {/* How an upload or a copy went, in the corner: the list stays put. */}
+      <Toasts>
+        <TaskToast task={send} />
+        <TaskToast task={copy} />
+        {notice ? (
+          <Toast
+            dismiss={{
+              label: t("panel.dismiss"),
+              onClick: () => setNotice(undefined),
+            }}
+            title={notice}
+          />
+        ) : null}
+      </Toasts>
     </Shell>
   );
 }
@@ -557,7 +577,7 @@ function Shell({
             </p>
           </div>
         </div>
-        <div class="page__actions blob-actions">
+        <div class="page__actions">
           {actions}
           {onRefresh ? (
             <IconButton
@@ -583,42 +603,59 @@ function BlobStatsGrid({ stats, lang }: { stats?: BlobStats; lang: string }) {
         ))}
       </div>
     );
-  const used = formatBytesParts(stats.storage, lang, 1);
-  const percent = stats.included ? (stats.storage / stats.included) * 100 : 0;
+  // Decimal units, like the plan's 1 GB.
+  const used = formatBytesParts(stats.storage, lang, 1, 1000);
+  // Against what uploads can reach: with overage on, past what the plan
+  // includes, so the bar isn't full and red while uploads still pass.
+  const percent = stats.ceiling ? (stats.storage / stats.ceiling) * 100 : 0;
+  const share = {
+    PERCENT: formatPercent(percent, lang, 0),
+    SIZE: formatBytes(stats.ceiling, lang, 1, 1000),
+  };
+  // Today's downloads by temporary links and the S3 API. The bytes limit
+  // follows what is stored: 0 with nothing stored, so no "/ limit" then. The
+  // bar fills with whichever limit is closer, the bytes or the count.
+  const { downloads } = stats;
+  const downloaded = formatBytesParts(downloads.bytes, lang, 1, 1000);
+  const downloadShare = downloadsPercent(downloads);
   return (
     <StatGrid columns={3}>
       <Stat
         hint={
-          stats.included
-            ? t("blob.panel.included", {
-                PERCENT: formatPercent(percent, lang, 0),
-                SIZE: formatBytes(stats.included, lang, 1),
-              })
-            : undefined
+          !stats.ceiling
+            ? undefined
+            : stats.overage
+              ? t("blob.panel.includedOverage", share)
+              : t("blob.panel.included", share)
         }
         label={t("panel.metrics.storage")}
         unit={used.unit}
         value={used.value}
       >
-        {stats.included ? <UsageBar percent={percent} /> : null}
+        {stats.ceiling ? <UsageBar percent={percent} /> : null}
       </Stat>
       <Stat
         label={t("blob.panel.files")}
         value={formatCount(stats.objects, lang)}
       />
       <Stat
-        label={t("blob.panel.visibility")}
-        value={
-          <span class="blob-legend">
-            <span>
-              <Icon name="globe" size={14} /> {t("blob.panel.public")}
-            </span>
-            <span>
-              <Icon name="lock-simple" size={14} /> {t("blob.panel.private")}
-            </span>
-          </span>
+        hint={t("blob.panel.downloadsHint", {
+          COUNT: downloads.count.toLocaleString(lang),
+          LIMIT: downloads.limitCount.toLocaleString(lang),
+          TIME: formatTime(Date.parse(downloads.resetsAt), lang),
+        })}
+        label={t("blob.panel.downloads")}
+        unit={
+          downloads.limitBytes
+            ? `${downloaded.unit} / ${formatBytes(downloads.limitBytes, lang, 1, 1000)}`
+            : downloaded.unit
         }
-      />
+        value={downloaded.value}
+      >
+        {downloadShare === undefined ? null : (
+          <UsageBar percent={downloadShare} />
+        )}
+      </Stat>
     </StatGrid>
   );
 }

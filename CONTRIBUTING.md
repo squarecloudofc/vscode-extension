@@ -8,8 +8,8 @@ Thanks for taking the time to contribute to the **Square Cloud** VSCode extensio
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | **≥ 22.18** | Required by the publishing tools (`@vscode/vsce` 4, `ovsx` 1.2); `pnpm test` runs the `.ts` tests with Node's type stripping. CI runs Node 24. |
-| pnpm | **11.28.2** | Pinned via `packageManager` in `package.json`. If you have [Corepack](https://nodejs.org/api/corepack.html) enabled (default since Node 16), it activates the right version on first command, no global install needed. |
+| Node.js | **≥ 22.18** | Required by the publishing tools (`@vscode/vsce` 4, `ovsx` 1.4); `pnpm test` runs the `.ts` tests with Node's type stripping. CI runs Node 24. |
+| pnpm | **12.28.0** | Pinned via `packageManager` in `package.json`. If you have [Corepack](https://nodejs.org/api/corepack.html) enabled (default since Node 16), it activates the right version on first command, no global install needed. |
 | VSCode | **≥ 1.125** | Matches the extension's declared engine. |
 
 ---
@@ -22,7 +22,7 @@ cd vscode-extension
 pnpm install
 ```
 
-A first install also fetches build prerequisites flagged in `pnpm-workspace.yaml` (`esbuild`, `@biomejs/biome`, `@vscode/vsce-sign`, `keytar`). pnpm 11 may ask you to approve the build scripts with `pnpm approve-builds`; accept once and you're set.
+A first install also fetches build prerequisites flagged in `pnpm-workspace.yaml` (`esbuild`, `@biomejs/biome`, `@vscode/vsce-sign`). pnpm may ask you to approve the build scripts with `pnpm approve-builds`; accept once and you're set.
 
 > **Tip for Windows:** if `corepack enable` fails with `EPERM` opening `C:\Program Files\nodejs\pnpm`, run the terminal as Administrator once. Corepack just needs to write its shim there.
 
@@ -33,7 +33,7 @@ A first install also fetches build prerequisites flagged in `pnpm-workspace.yaml
 1. Open the project in VSCode.
 2. Press **F5** (or run the *Run Extension* launch config).
 
-This automatically starts the `watch` task (`pnpm watch`) which runs `tsc --watch` and `esbuild --watch` in parallel, then launches a new VSCode window, the **Extension Development Host**, with the extension loaded.
+This automatically starts the `watch` task, which runs `tsc --watch` and `esbuild --watch` in parallel, then launches a new VSCode window, the **Extension Development Host**, with the extension loaded.
 
 Code edits trigger a rebuild but **do not auto-reload** the host. After a change:
 - Reload the host window: `Ctrl+R` (`Cmd+R` on macOS).
@@ -52,7 +52,7 @@ Breakpoints in `.ts` files inside `src/` work directly thanks to source maps (`s
 | `pnpm watch` | Run `tsc --watch` + `esbuild --watch` in parallel (used by F5). |
 | `pnpm check-types` | One-shot TypeScript check. |
 | `pnpm lint` | Run Biome with `--write` (formats and auto-fixes). Run before committing. |
-| `pnpm build` | Production build: type-check, run the self-checks (`scripts/check-*.mjs`), then bundle with esbuild. The CI gate. |
+| `pnpm build` | Production build: type-check, run the self-checks (`scripts/check-*.mjs`, except `check-authorize`, which opens a local port: run `pnpm check-authorize` after touching the sign-in flow), then bundle with esbuild. The CI gate, with `pnpm test`. |
 | `pnpm test` | Unit tests for the pure logic (formatters, chart scale, ANSI and `.env` parsers, protocol...) with `node --test`. |
 | `pnpm package` | Produce a `.vsix` you can side-load with `code --install-extension`. |
 | `pnpm publish:vsce` / `pnpm publish:ovsx` | Publish to the VS Marketplace / Open VSX. Maintainers only. |
@@ -63,7 +63,7 @@ Breakpoints in `.ts` files inside `src/` work directly thanks to source maps (`s
 
 ```
 src/
-├── core/                 activate / deactivate entry points
+├── extension.ts          activate / deactivate entry points
 ├── managers/             long-lived stateful pieces (one per responsibility)
 │   ├── extension.ts      composition root, owns the disposable graph
 │   ├── api.ts            SDK client cache, polling, refresh coalescing
@@ -80,7 +80,7 @@ src/
 ├── providers/            config-file completion, hover and quick fixes; the
 │                         squarecloud: file system; the MCP server definition
 ├── structures/           reusable classes (Command, ApplicationCommand, Logger)
-├── lib/                  shared helpers (store, utils, api-key, constants)
+├── lib/                  shared helpers (store, l10n, utils, api-key, constants)
 └── types/                cross-cutting type aliases
 ```
 
@@ -108,7 +108,7 @@ The `squarecloud.app` / `squarecloud.config` IntelliSense is data-driven. To add
 3. If the field has a small known value set, add a branch to `src/providers/config-file/completion.ts` (autocomplete trigger) and `src/providers/config-file/action.ts` (quick-fix lightbulbs).
 4. Add the hover text and the diagnostic messages to every `package.nls*.json` under `configFile.hover.*` and `configFile.error.*`.
 
-For required-when-X dependencies, return a function from `required`, e.g. `MAIN` is `(keys) => !keys.has("START")`.
+For required-when-X dependencies, return a function from `required`, e.g. `MAIN` is required unless `RUNTIME` has a value.
 
 ---
 
@@ -122,7 +122,7 @@ In TypeScript, prefer `t("scope.key")` over inlining strings. Do **not** compare
 
 ## Lint & format
 
-The project uses [Biome](https://biomejs.dev). Run `pnpm lint` before committing. The config lives at `biome.json` and matches what CI enforces.
+The project uses [Biome](https://biomejs.dev). Run `pnpm lint` before committing. The config lives at `biome.json`; CI runs the same rules without writing (`biome ci`), so anything `pnpm lint` would change fails there.
 
 ---
 

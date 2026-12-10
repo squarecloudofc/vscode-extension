@@ -38,11 +38,22 @@ export const needsReconnect = (error: unknown) =>
   error.status === 403 &&
   error.code === "MISSING_SCOPE";
 
+/**
+ * The member's workspace role doesn't allow it (a Viewer reading deploys):
+ * nothing failed, and trying again won't help. Blob's 401 of the same code
+ * is an account without a plan, not this.
+ */
+export const isRoleDenied = (error: unknown) =>
+  error instanceof RpcError &&
+  error.status === 403 &&
+  error.code === "PERMISSION_DENIED";
+
 /** No key is stored: the panel offers "Connect account" instead. */
 export const isSignedOut = (error: unknown) =>
   error instanceof RpcError && error.code === SIGNED_OUT;
 
-let nextId = 0;
+// Not from 0: after a reload, the host may still answer the old page's calls.
+let nextId = Math.floor(Math.random() * 2 ** 30);
 const pending = new Map<
   number,
   { resolve(value: unknown): void; reject(error: RpcError): void }

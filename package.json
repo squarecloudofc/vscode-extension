@@ -12,7 +12,7 @@
     "color": "#030405",
     "theme": "dark"
   },
-  "packageManager": "pnpm@11.28.2",
+  "packageManager": "pnpm@12.28.0",
   "keywords": [
     "squarecloud",
     "square cloud",
@@ -56,6 +56,7 @@
     "onWebviewPanel:squarecloud.database",
     "onWebviewPanel:squarecloud.workspace",
     "onWebviewPanel:squarecloud.blob",
+    "onWebviewPanel:squarecloud.account",
     "onFileSystem:squarecloud"
   ],
   "main": "./dist/extension.js",
@@ -64,13 +65,13 @@
     "build": "pnpm run check-types && pnpm run check-strings && pnpm run check-realtime && pnpm run check-problems && pnpm run check-key-sync && pnpm run check-env-quote && node esbuild.js --production",
     "check-types": "tsc --noEmit",
     "check-authorize": "node scripts/check-authorize.mjs",
-    "watch": "concurrently --raw \"pnpm:watch:*\"",
+    "watch": "pnpm run \"/^watch:/\"",
     "watch:tsc": "tsc --noEmit --watch",
     "watch:esbuild": "node esbuild.js --watch",
     "vscode:prepublish": "pnpm run build",
-    "publish:vsce": "vsce publish --allow-star-activation --no-dependencies",
+    "publish:vsce": "vsce publish --no-dependencies",
     "publish:ovsx": "ovsx publish --no-dependencies",
-    "package": "vsce package --allow-star-activation --no-dependencies",
+    "package": "vsce package --no-dependencies",
     "check-strings": "node scripts/check-strings.mjs",
     "check-realtime": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-realtime.mjs",
     "check-problems": "node scripts/check-problems.mjs",
@@ -79,23 +80,19 @@
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"test/*.test.ts\""
   },
   "dependencies": {
-    "@squarecloud/api": "^6.1.0",
-    "@squarecloud/blob": "^4.2.0",
-    "ignore": "^7.0.14",
-    "jszip": "^3.10.2",
-    "preact": "^10.29.8",
-    "vscode-ext-localisation": "^1.1.0",
-    "xoid": "^1.0.1"
+    "@squarecloud/api": "^6.2.0",
+    "@squarecloud/blob": "^4.3.0",
+    "ignore": "^7.0.17",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource/fira-mono": "^5.3.0",
+    "@biomejs/biome": "^2.6.10",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/fira-mono": "^5.3.1",
     "@phosphor-icons/core": "^2.1.1",
-    "@types/node": "^26.6.6",
-    "@types/vscode": "^1.125.0",
-    "@vscode/vsce": "^4.0.0",
-    "concurrently": "^10.0.7",
+    "@types/node": "^26.6.11",
+    "@types/vscode": "~1.125.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "ovsx": "^1.4.0",
     "typescript": "^7.0.2"
@@ -176,6 +173,10 @@
           "when": "squarecloud.connected"
         },
         {
+          "command": "squarecloud.openAccount",
+          "when": "squarecloud.connected"
+        },
+        {
           "command": "squarecloud.openBlob",
           "when": "squarecloud.connected"
         },
@@ -250,6 +251,11 @@
           "command": "squarecloud.uploadApplication",
           "when": "view == squarecloud.sidebar && squarecloud.connected",
           "group": "navigation@2"
+        },
+        {
+          "command": "squarecloud.openAccount",
+          "when": "view == squarecloud.sidebar && squarecloud.connected",
+          "group": "0_overview@1"
         },
         {
           "command": "squarecloud.createDatabase",
@@ -467,6 +473,11 @@
         "category": "Square Cloud"
       },
       {
+        "command": "squarecloud.openAccount",
+        "title": "%command.openAccount%",
+        "category": "Square Cloud"
+      },
+      {
         "command": "squarecloud.openBlob",
         "title": "%command.openBlob%",
         "category": "Square Cloud"
@@ -587,15 +598,6 @@
             ]
           },
           {
-            "id": "config",
-            "title": "%walkthrough.config.title%",
-            "description": "%walkthrough.config.description%",
-            "media": {
-              "svg": "resources/walkthrough/config.svg",
-              "altText": "%walkthrough.config.alt%"
-            }
-          },
-          {
             "id": "upload",
             "title": "%walkthrough.upload.title%",
             "description": "%walkthrough.upload.description%",
@@ -617,43 +619,12 @@
               "altText": "%walkthrough.panel.alt%"
             },
             "completionEvents": [
+              "onCommand:squarecloud.logsEntry",
+              "onCommand:squarecloud.realtimeEntry",
               "onCommand:squarecloud.metricsEntry",
               "onCommand:squarecloud.startEntry",
               "onCommand:squarecloud.stopEntry",
-              "onCommand:squarecloud.restartEntry"
-            ]
-          },
-          {
-            "id": "logs",
-            "title": "%walkthrough.logs.title%",
-            "description": "%walkthrough.logs.description%",
-            "media": {
-              "svg": "resources/walkthrough/logs.svg",
-              "altText": "%walkthrough.logs.alt%"
-            },
-            "completionEvents": [
-              "onCommand:squarecloud.logsEntry",
-              "onCommand:squarecloud.realtimeEntry"
-            ]
-          },
-          {
-            "id": "files",
-            "title": "%walkthrough.files.title%",
-            "description": "%walkthrough.files.description%",
-            "media": {
-              "svg": "resources/walkthrough/files.svg",
-              "altText": "%walkthrough.files.alt%"
-            }
-          },
-          {
-            "id": "snapshots",
-            "title": "%walkthrough.snapshots.title%",
-            "description": "%walkthrough.snapshots.description%",
-            "media": {
-              "svg": "resources/walkthrough/snapshots.svg",
-              "altText": "%walkthrough.snapshots.alt%"
-            },
-            "completionEvents": [
+              "onCommand:squarecloud.restartEntry",
               "onCommand:squarecloud.snapshotEntry",
               "onCommand:squarecloud.snapshotRestoreEntry"
             ]

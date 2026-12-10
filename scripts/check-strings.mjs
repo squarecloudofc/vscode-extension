@@ -9,8 +9,11 @@
  * UI just renders `command.commitEntry` and nobody notices until a screenshot.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import * as esbuild from "esbuild";
 
 // English first; every package.nls.<locale>.json next to it is a locale.
 const LOCALES = readdirSync(".")
@@ -28,12 +31,18 @@ const tables = LOCALES.map((file) => ({
   strings: JSON.parse(readFileSync(file, "utf-8")),
 }));
 
-/** Mirrors vscode-ext-localisation: flat key first, then a deep walk. */
-function resolves(strings, key) {
-  if (typeof strings[key] === "string") return true;
-  const value = key.split(".").reduce((node, part) => node?.[part], strings);
-  return typeof value === "string";
-}
+// The extension's own loader and t() (src/lib/l10n.ts), not a copy of them.
+const bundle = join(mkdtempSync(join(tmpdir(), "sq-strings-")), "l10n.mjs");
+await esbuild.build({
+  entryPoints: ["src/lib/l10n.ts"],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  outfile: bundle,
+});
+const { loadStrings, t } = await import(pathToFileURL(bundle).href);
+/** "package.nls.pt-br.json" is VS Code's "pt-br"; "package.nls.json", "en". */
+const languageOf = (file) => file.split(".").at(-2).replace("nls", "en");
 
 function sources(dir) {
   return readdirSync(dir).flatMap((entry) => {
@@ -85,9 +94,11 @@ assert.equal(
 );
 
 const missing = [];
-for (const [key, where] of used) {
-  for (const { file, strings } of tables) {
-    if (!resolves(strings, key))
+for (const { file } of tables) {
+  // As VS Code may spell it ("pt-BR"): the file names are lower case.
+  loadStrings(".", languageOf(file).toUpperCase());
+  for (const [key, where] of used) {
+    if (t(key) === key)
       missing.push(`${key} — missing in ${file} (used in ${where})`);
   }
 }
@@ -97,6 +108,11 @@ assert.equal(
   0,
   `Unresolved translation keys:\n  ${missing.join("\n  ")}`,
 );
+
+// A language without a file reads English, and placeholders are filled in.
+loadStrings(".", "zh-tw");
+assert.equal(t("command.start"), tables[0].strings["command.start"]);
+assert.ok(t("upload.fileCount", { COUNT: 25 }).includes("25"));
 
 const unsent = [...webviewKeys]
   .filter(([key]) => !hostSource.includes(`"${key}"`))
@@ -145,8 +161,10 @@ assert.equal(
 );
 
 // A string nothing reads still gets translated and reviewed eight times.
-// Keys built at runtime: t(`apiError.${code}`), t(`${action}.loading`).
-const DYNAMIC = /^apiError\.|^(start|stop|restart)\.loading$/;
+// Keys built at runtime: t(`apiError.${code}`), t(`${action}.loading`),
+// t(`workspace.panel.icons.${name}`) and its colors.
+const DYNAMIC =
+  /^apiError\.|^(start|stop|restart)\.loading$|^workspace\.panel\.(icons|colors)\./;
 const orphans = [...english.flat.keys()].filter(
   (key) => !used.has(key) && !DYNAMIC.test(key),
 );

@@ -1,9 +1,9 @@
 import type { SecretStorage } from "vscode";
 import { SquareCloudAPI } from "@squarecloud/api";
 import { commands } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import { ExtensionID } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { showMessageWithActions } from "@/lib/utils/dialogs";
 import { isApiError } from "@/lib/utils/errors";
 

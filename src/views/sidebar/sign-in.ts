@@ -6,7 +6,6 @@ import {
   Uri,
   window,
 } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import type { ApiKeyAccount } from "@/lib/api-key";
 import type { SquareCloudExtension } from "@/managers/extension";
@@ -16,6 +15,7 @@ import {
   beginAuthorization,
   type PendingAuthorization,
 } from "@/lib/api-key/authorize";
+import { t } from "@/lib/l10n";
 import { confirm } from "@/lib/utils/dialogs";
 import {
   describeCode,
@@ -52,6 +52,16 @@ export class SignIn {
       return;
     }
     this.state = { step: "choose", reconnecting };
+    this.onChange();
+  }
+
+  /**
+   * The flow is over (a key was stored) or dropped: whatever was still
+   * waiting stops, and the next sign-in starts from the first step.
+   */
+  finish(): void {
+    this.abort();
+    this.state = { step: "choose", reconnecting: false };
     this.onChange();
   }
 
@@ -252,8 +262,9 @@ export class SignIn {
     account: ApiKeyAccount | undefined,
   ): Promise<void> {
     await this.extension.config.apiKey.set(apiKey, account);
-    this.extension.api.invalidateClient();
-    await this.extension.api.refresh();
+    // Like a key changed in another window: nothing fetched with the old
+    // one stays on screen under the new one.
+    await this.extension.api.restartForNewKey();
   }
 
   private abort(): void {

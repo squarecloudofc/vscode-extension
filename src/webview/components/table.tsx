@@ -19,7 +19,6 @@ export function Table<T>({
   rows,
   rowKey,
   empty,
-  onRowClick,
   label,
   class: className,
 }: {
@@ -28,7 +27,6 @@ export function Table<T>({
   rowKey: (row: T) => string;
   /** Shown in place of the rows when there are none. */
   empty?: ComponentChildren;
-  onRowClick?: (row: T) => void;
   label?: string;
   class?: string;
 }) {
@@ -52,11 +50,7 @@ export function Table<T>({
         <tbody>
           {rows.length ? (
             rows.map((row) => (
-              <tr
-                data-clickable={onRowClick ? "" : undefined}
-                key={rowKey(row)}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-              >
+              <tr key={rowKey(row)}>
                 {columns.map((column) => (
                   <td
                     class={cx(

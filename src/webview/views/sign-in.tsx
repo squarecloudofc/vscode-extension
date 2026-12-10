@@ -4,13 +4,8 @@ import type { SignInState } from "../protocol";
 import { Alert, Button, IconButton, StatusDot } from "../components";
 import { Icon, LogoMark } from "../components/icon";
 import { locale, t } from "../l10n";
+import { formatTime } from "../lib/format";
 import { call } from "../rpc";
-
-const time = (ms: number) =>
-  new Date(ms).toLocaleTimeString(locale(), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 /**
  * Signed out, or reconnecting: the browser flow with the 8-character code,
@@ -136,7 +131,9 @@ function Waiting({ state }: { state: SignInState }) {
         <StatusDot label={t("setApiKey.panel.waitingHint")} tone="amber" />
         {state.expiresAt ? (
           <span class="sign-in__fine">
-            {t("sidebar.signIn.expires", { TIME: time(state.expiresAt) })}
+            {t("sidebar.signIn.expires", {
+              TIME: formatTime(state.expiresAt, locale()),
+            })}
           </span>
         ) : null}
       </div>

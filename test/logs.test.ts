@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { capLines, mergeLogs, splitLogs } from "../src/webview/lib/logs.ts";
+import {
+  capLines,
+  mergeHistory,
+  mergeLogs,
+  splitLogs,
+} from "../src/webview/lib/logs.ts";
 
 const merge = (a: string[], b: string[]) => mergeLogs(a, b, (s) => s);
 
@@ -49,6 +54,23 @@ test("the match needs the lines before it too", () => {
 test("history arriving after live lines", () => {
   // The stream replayed history and went on; the history call answers late.
   assert.deepEqual(merge(["h1", "h2"], ["h1", "h2", "n1"]), ["h1", "h2", "n1"]);
+});
+
+test("a reloaded history goes around what is on screen", () => {
+  const history = (h: string[], screen: string[]) =>
+    mergeHistory(h, screen, (s) => s);
+  // The stream is live: the screen is ahead.
+  assert.deepEqual(history(["a", "b"], ["a", "b", "c"]), ["a", "b", "c"]);
+  // The stream is off and the app kept logging: the history is ahead.
+  assert.deepEqual(history(["a", "b", "c", "d"], ["a", "b", "c"]), [
+    "a",
+    "b",
+    "c",
+    "d",
+  ]);
+  assert.deepEqual(history(["a", "b"], ["a", "b"]), ["a", "b"]);
+  assert.deepEqual(history(["a"], ["x"]), ["a", "x"]);
+  assert.deepEqual(history(["a"], []), ["a"]);
 });
 
 test("capLines keeps the newest", () => {

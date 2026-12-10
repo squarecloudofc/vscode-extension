@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { commands, env, Uri, window, workspace } from "vscode";
-import { t } from "vscode-ext-localisation";
 
 import {
   pickCommitSource,
@@ -11,6 +10,7 @@ import {
   deleteWithRecovery,
 } from "@/commands/applications/tools/delete";
 import { ExtensionID, LINKS } from "@/lib/constants";
+import { t } from "@/lib/l10n";
 import { isApiError } from "@/lib/utils/errors";
 import { shellQuote } from "@/lib/utils/format";
 import { ENV_KEY } from "@/webview/lib/env";
@@ -24,7 +24,7 @@ import {
 } from "@/webview/protocol";
 
 import type { Handlers, PanelContext } from "../panel-manager";
-import { resourceHandlers } from "../resource";
+import { field, resourceHandlers } from "../resource";
 import { defaultDir, filesHandlers } from "./files";
 import { liveFromFrame, liveFromStats, printableLine } from "./live";
 import { networkHandlers } from "./network";
@@ -50,18 +50,21 @@ const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 /** Every open stream, so deactivation can stop them all. */
 const streams = new Set<AbortController>();
 
-/** Stops every app panel's realtime stream (the extension is going away). */
-export function stopAllStreams(): void {
+/** Deactivated: no stream opens again and no poll runs. */
+let stopped = false;
+
+/**
+ * Stops every app panel's realtime stream. A visible panel opens its own
+ * again (a new key's client), unless this is `forGood`: the extension is
+ * going away.
+ */
+export function stopAllStreams(forGood = false): void {
+  stopped ||= forGood;
   for (const controller of streams) controller.abort();
 }
 
 /** A variables answer as the webview gets it: the names alone. */
 const keysOf = (envs: Record<string, string>): string[] => Object.keys(envs);
-
-const field = (params: unknown, key: string): unknown =>
-  typeof params === "object" && params !== null
-    ? (params as Record<string, unknown>)[key]
-    : undefined;
 
 /**
  * The app panel's host side: its RPC methods (`AppMethod` in
@@ -95,7 +98,8 @@ export function appPanel({
   let replay = false;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const active = () => wanted && panel.visible && !disposed;
+  // `disposed` first: a disposed panel throws when asked if it's visible.
+  const active = () => !disposed && !stopped && wanted && panel.visible;
 
   const setLive = (next: AppLive) => {
     live = next;
@@ -198,8 +202,11 @@ export function appPanel({
   const viewState = panel.onDidChangeViewState(() =>
     panel.visible ? resume() : pause(),
   );
+  /** A commit still zipping or uploading when the panel closes stops there. */
+  const closing = new AbortController();
   panel.onDidDispose(() => {
     disposed = true;
+    closing.abort();
     viewState.dispose();
     pause();
     clearTimeout(flushTimer);
@@ -277,13 +284,6 @@ export function appPanel({
           application: { id },
         });
     },
-
-    copy: async (params) => {
-      const text = field(params, "text");
-      if (typeof text === "string") await env.clipboard.writeText(text);
-    },
-
-    reconnect: () => extension.views.sidebar.signIn(),
 
     logs: async () => (await client()).apps.logs(id),
 
@@ -400,16 +400,29 @@ export function appPanel({
       return (await client()).apps.deploys.setWebhook(id, token.trim());
     },
 
-    /** Files or a folder the user picks; false when canceled. */
+    /**
+     * Files or a folder the user picks; false when canceled. Without a
+     * `kind` (the header menu's "Commit") the command runs instead: it asks
+     * which, opens the picker and reports its own progress.
+     */
     commit: async (params) => {
       const kind = field(params, "kind");
+      if (kind === undefined) {
+        await commands.executeCommand(`${ExtensionID}.commitEntry`, {
+          application: { id, name: info?.name ?? id },
+        });
+        return false;
+      }
       if (kind !== "file" && kind !== "folder") return false;
       const uris = await pickCommitSource(kind, info?.name ?? id);
       if (!uris) return false;
-      const buffer = await zipForCommit(kind, uris);
+      const buffer = await zipForCommit(kind, uris, () => disposed);
       if (!buffer) return false;
       const api = await client();
-      await api.apps.commit(id, buffer, { filename: `${id}.zip` });
+      await api.apps.commit(id, buffer, {
+        filename: `${id}.zip`,
+        signal: closing.signal,
+      });
       if (field(params, "restart") === true) await api.apps.restart(id);
       extension.api.scheduleStatusRefresh(id);
       return true;

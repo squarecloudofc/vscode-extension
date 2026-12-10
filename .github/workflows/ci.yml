@@ -4,6 +4,9 @@ on:
   - push
   - pull_request
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -19,14 +22,19 @@ jobs:
           run_install: false
       - uses: actions/setup-node@v7
         with:
-          # @vscode/vsce 4 and ovsx 1.2 need Node 22 or later.
+          # @vscode/vsce 4 and ovsx 1.4 need Node 22 or later.
           node-version: 24
+          cache: "pnpm"
 
       - name: Install Dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
+      # Checks only: `pnpm lint` writes its fixes, so it would never fail here.
       - name: Lint
-        run: pnpm lint
+        run: pnpm exec biome ci .
 
       - name: Build
         run: pnpm build
+
+      - name: Test
+        run: pnpm test

@@ -1,8 +1,8 @@
-import { type Disposable, type ExtensionContext, workspace } from "vscode";
-import { getVscodeLang, loadTranslations } from "vscode-ext-localisation";
+import { type Disposable, type ExtensionContext, env, workspace } from "vscode";
 
 import { offerWalkthroughOnce } from "@/commands/get-started";
 import { Config } from "@/lib/constants";
+import { loadStrings } from "@/lib/l10n";
 import { $extensionStore, selectAndSubscribe } from "@/lib/store";
 import { PanelManager } from "@/panels/panel-manager";
 import { AppFileSystem } from "@/providers/files";
@@ -39,8 +39,8 @@ export class SquareCloudExtension implements Disposable {
   constructor(public readonly context: ExtensionContext) {
     this.logger.log("Initializing extension...");
 
-    // Translations must load BEFORE any manager that calls t() during init.
-    this.loadLanguage();
+    // Before any manager that calls t() while it is built.
+    loadStrings(context.extensionPath, env.language);
 
     this.config = new ConfigManager(context.secrets);
     this.mcp = new SquareCloudMcp(this.config.apiKey);
@@ -68,23 +68,19 @@ export class SquareCloudExtension implements Disposable {
 
     // Connecting or disconnecting in one window applies to all of them.
     this.disposables.push(
-      this.config.apiKey.onDidChangeElsewhere(
-        () => void this.api.restartForNewKey(),
+      this.config.apiKey.onDidChangeElsewhere(() =>
+        this.api
+          .restartForNewKey()
+          .catch((error) => this.logger.error("key change failed", error)),
       ),
     );
 
     // Sign-in or the account: the sidebar shows its skeleton until this has
     // read the stored key.
-    void this.views.sidebar.sync();
+    this.views.sidebar
+      .sync()
+      .catch((error) => this.logger.error("sidebar not ready", error));
     void offerWalkthroughOnce(this);
-  }
-
-  private loadLanguage() {
-    loadTranslations(
-      getVscodeLang(process.env.VSCODE_NLS_CONFIG),
-      this.context.extensionPath,
-    );
-    this.logger.log("Language loaded.");
   }
 
   private initializeStores() {
@@ -94,17 +90,19 @@ export class SquareCloudExtension implements Disposable {
     );
     this.store.actions.setFavorited(favoritedApps);
 
-    // Persist favorites only when they actually change — was previously firing
-    // a config.update() on every store tick.
+    // Saved only when they change: not what was just read, which would
+    // write an empty list into every user's settings.
+    const loaded = this.store.value.favorited;
     this.disposables.push(
       selectAndSubscribe(
         (s) => s.favorited,
         (favorited) => {
-          this.config.root.update(
-            Config.FavoritedApps,
-            Array.from(favorited),
-            true,
-          );
+          if (favorited === loaded) return;
+          this.config.root
+            .update(Config.FavoritedApps, Array.from(favorited), true)
+            .then(undefined, (error) =>
+              this.logger.error("favorites not saved", error),
+            );
         },
       ),
     );

@@ -9,14 +9,15 @@ import {
   Input,
   StatusDot,
   Table,
+  Toasts,
   type Tone,
 } from "../../components";
 import { Icon } from "../../components/icon";
 import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { formatDateTime } from "../../lib/format";
-import { call } from "../../rpc";
-import { Failure, useRpc, useTask } from "../shared/rpc";
+import { call, isRoleDenied } from "../../rpc";
+import { Failure, TaskToast, useRpc, useTask } from "../shared/rpc";
 
 /** `DeployEvent` in the SDK. */
 type DeployEvent = {
@@ -96,7 +97,16 @@ export function DeploysTab() {
   const [copied, setCopied] = useState(false);
 
   if (load.error && !load.data)
-    return <Failure error={load.error} onRetry={load.reload} />;
+    // A workspace Viewer can't read deploys: that is its role, not a failure.
+    return isRoleDenied(load.error) ? (
+      <EmptyState
+        description={t("app.deploys.role")}
+        icon="lock-simple"
+        title={t("app.role")}
+      />
+    ) : (
+      <Failure error={load.error} onRetry={load.reload} />
+    );
 
   const current = load.data?.current;
   const linked = current?.app?.name ? current.app : undefined;
@@ -220,7 +230,6 @@ export function DeploysTab() {
               </div>
             </form>
           )}
-          {link.error ? <Failure error={link.error} /> : null}
         </Card>
 
         <Card title={t("app.deploys.webhook")}>
@@ -295,7 +304,6 @@ export function DeploysTab() {
               </div>
             </form>
           )}
-          {hook.error ? <Failure error={hook.error} /> : null}
         </Card>
       </div>
 
@@ -353,6 +361,10 @@ export function DeploysTab() {
             : t("app.deploys.unlinkTitle")
         }
       />
+      <Toasts>
+        <TaskToast task={link} />
+        <TaskToast task={hook} />
+      </Toasts>
     </section>
   );
 }

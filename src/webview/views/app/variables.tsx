@@ -9,12 +9,13 @@ import {
   IconButton,
   Input,
   Table,
+  Toasts,
 } from "../../components";
 import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { ENV_KEY, parseEnv } from "../../lib/env";
 import { call } from "../../rpc";
-import { Failure, useRpc, useTask } from "../shared/rpc";
+import { Failure, TaskToast, useRpc, useTask } from "../shared/rpc";
 
 /** The names only: a value comes from the host when it's asked for. */
 type Keys = string[];
@@ -195,9 +196,6 @@ export function VariablesTab() {
         </div>
       </header>
 
-      {imported.error ? <Failure error={imported.error} /> : null}
-      {peek.error ? <Failure error={peek.error} /> : null}
-
       {envs.error && !envs.data ? (
         <Failure error={envs.error} onRetry={envs.reload} />
       ) : envs.data && !rows.length ? (
@@ -335,6 +333,10 @@ export function VariablesTab() {
           {save.error ? <Failure error={save.error} /> : null}
         </div>
       </Dialog>
+      <Toasts>
+        <TaskToast task={imported} />
+        <TaskToast task={peek} />
+      </Toasts>
     </section>
   );
 }
