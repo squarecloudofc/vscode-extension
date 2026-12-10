@@ -2,6 +2,72 @@
 
 All notable changes to this project will be documented in this file.
 
+## 6.1.0
+
+A new look, drawn from the Square Cloud logo, and your whole account at a glance: what needs you comes first, in the sidebar, the status bar and a new account overview.
+
+### Added
+
+- **Account overview.** `Square Cloud: Open account overview`, the account's name in the sidebar or the status bar item opens the whole account in an editor tab: your plan's RAM, how many applications and databases are online, Blob storage, and every application and database with its status, CPU and memory. Start, restart or stop from a row.
+- **Needs you.** The top of the sidebar and of the account overview lists what's waiting for you, each with its next step: a favorite application that's offline, or a plan about to end. The activity bar's badge counts the same items, and the status bar reads `8/12 online · 1 needs you`.
+- **Outbound connections.** The Network tab is now there for every application, with an **Outbound** section: the hosts the application connected to in the last 15 minutes, with connections per minute.
+- **Workspace databases.** A workspace panel has a **Databases** tab to share your databases with it, several at once. A database shared with you opens with what your role includes, and says which role has the rest.
+- **Several applications at once.** A workspace's Applications tab adds up to 20 of your applications in one go, like the Databases tab.
+- **Workspace name, icon and color.** The owner changes them in the workspace's Settings tab.
+- **Access deadline and email alerts for members.** Add a member with an optional date their access ends, change it later, and turn their email alerts on or off. Each role shows a one-line summary of what it allows.
+- **Logs toolbar.** **Errors only**, how many lines the search shows, and **Jump to latest** after you scroll up.
+- **DNS records say where they stand.** Each record of a custom domain shows whether public DNS already holds it, holds another value or doesn't have it yet, and which records are optional. A domain behind your own proxy says its SSL records are optional.
+- **Blob downloads today.** The Blob panel shows what was downloaded today through temporary links and the S3 gateway against your account's daily limit, and when it resets. Public links don't count.
+- **An icon for each panel's tab**, so an application, a database, a workspace and Blob are told apart in the editor's tab bar.
+
+### Changes
+
+- **A new look.** Square status marks (green for Online, a red outline for Offline, amber while a start or stop is on its way), usage meters made of tiles, stepped charts, pixel icons for the main actions and a blueprint grid behind each panel's header. Dark and light themes meet AA contrast, high contrast follows VS Code's own palette, and every animation stops with reduced motion.
+- **A header with the next action.** An application's header shows **Start** when it's stopped, **Restart** and **Stop** when it's running, and **Open site** for a website. **Commit** is in its ⋯ menu and in each sidebar row's, and **Open in dashboard** is back in the sidebar row's menu.
+- **Tabs that fit.** On a narrow editor, the tabs that don't fit fold into **More**.
+- **Results show as toasts.** The outcome of a one-click action (start, stop, a snapshot, a restore, a certificate download, a copied invite code) shows in a toast at the corner of the panel, instead of pushing the page down. Errors in a form or while loading stay where they happen.
+- **The sidebar shows 20 rows per list** with **Show all**, instead of pages of 10.
+- **The database panel starts with the connection URL** and says TLS is required. Changing the memory says when it restarts the database.
+- **Blob shows your storage against your plan's limit,** overage included when it's on, and says what happens to the files of an account without a plan.
+- **Workspace roles read as on the website:** Owner, Admin, Development, Manager and View, each with what it allows, now covering databases too.
+- **Create database is one input in four steps.** Name, engine, memory and version show as steps 1 to 4 with a Back button, and the memory is a list of the sizes the engine takes instead of a number to type.
+- **`Square Cloud: Edit application environment variables...` opens the Variables tab** of the application's panel, instead of a second editor in the palette. Its ID is the same, so your keybindings keep working.
+- **"Application ID copied" shows in the status bar** for two seconds, instead of a notification.
+- **A shorter walkthrough:** six steps, with new illustrations in the new look.
+- **Half the size to load.** The extension's own code went from 280 KB to 146 KB: zips are now built with Node's zlib, and the display language's strings are read directly.
+- **Official SDKs:** `@squarecloud/api` 6.2 and `@squarecloud/blob` 4.3.
+
+### Fixes
+
+- **The plan line shows only when the plan is due.** "Your plan ends in N days" no longer shows to an account whose saved card renews the plan.
+- **A domain waiting for DNS no longer waits on optional records.** The Domains section stops checking once the required records are in place.
+- **A database restore names each step,** with the website's wording, instead of a raw identifier.
+- **A refused action in a workspace says why:** your role doesn't include it, and who to ask. A tab your role doesn't reach shows a calm notice instead of an error.
+- **Opening many files at once no longer hits the rate limit.** File reads are queued, four at a time.
+- **Sign-in starts over each time.** After connecting in the browser, a later sign-in (after disconnecting, or **Reconnect**) no longer opens on the previous attempt's waiting screen with a dead code. Pasting a key stops a browser sign-in that was still waiting.
+- **Switching accounts clears the previous one.** Applications, databases and workspaces of the account you left no longer stay on screen when the new account's first read fails.
+- **Reloading the logs no longer repeats them** when the live stream is off and the application kept logging.
+- **`MAIN` is no longer flagged in an application's own `squarecloud.app`** opened from the Files tab, where there is no local folder to check it against. `MAIN` completion skips `node_modules`.
+- **Problems leave with the file.** A closed `squarecloud.app` no longer keeps its entries in the Problems panel.
+- **Your settings stay untouched.** `squarecloud.favApps` is written only when you change a favorite, not as an empty list every time VS Code starts.
+- **One tab per resource.** Opening an application whose tab VS Code had not restored yet no longer leaves two panels for it.
+- **Closing a panel stops its commit** instead of leaving the upload running, and no longer logs an error for its live readings.
+- **A confirmation stays open while it works.** Esc and Cancel no longer close a dialog whose request is still running, so a failure always shows.
+- **A row keeps its own pending state.** Clicking Stop right after Start no longer has the first action's timer clear the second one.
+- **A key that just expired can't remove the one that replaced it** when both happen at the same moment, in this window or another.
+- **Clearer errors** for analytics that are busy, a daily restore quota that ran out, a database being moved to a new version, a config file without its `SUBDOMAIN`, an application without a domain, an `.env` file with an unclosed quote, and Blob storage at its limit.
+
+### Docs
+
+- README updated for 6.1, with new screenshots.
+
+### Dependencies
+
+- `jszip`, `xoid` and `vscode-ext-localisation` are no longer used: the extension ships with `@squarecloud/api`, `@squarecloud/blob`, `ignore` 7.0.17 and `preact` 11.3 only.
+- Biome 2.6.10, `@types/node` 26.6.11, the Inter and Fira Mono font packages 5.3.1 and pnpm 12.28.0 for development. `concurrently` is gone: pnpm runs the two watch scripts itself. `@types/vscode` stays at 1.125 to match the minimum VS Code.
+- One security floor is left, for `minimatch` (publishing tools only, never shipped in the `.vsix`); `pnpm audit` reports nothing.
+- Webviews load images from the extension only, and CI now runs the tests and fails on lint instead of fixing it.
+
 ## 6.0.0
 
 Everything you'd do on the website, inside VS Code: a sidebar for the whole account, a panel for each application, database, workspace and your Blob storage, your application's files in regular editors, and Square Cloud's tools in agent mode. Redesigned with the website's own look.
@@ -238,7 +304,7 @@ Major release: migrated to `@squarecloud/api` v4 and added first-class support f
 ### Added
 
 - **Workspaces view** — create, delete, leave, generate invite codes; inline member and shared-app rendering.
-- **Databases view** — create/start/stop/delete managed databases (MongoDB, MySQL, Redis, Postgres); TLS bundle download split into `.pem`, `.crt` and `.key`.
+- **Databases view** — create/start/stop/delete databases (MongoDB, MySQL, Redis, Postgres); TLS bundle download split into `.pem`, `.crt` and `.key`.
 - **Application: Upload** — create a brand new app from any folder, with client-side `squarecloud.app`/`squarecloud.config` validation and cancellable progress.
 - **Application: Environment variables** — full CRUD over `application.envs` via QuickPick.
 - **Application: 24h metrics** — CPU/RAM/network time series rendered in a per-app output channel.
@@ -361,7 +427,7 @@ Major release: migrated to `@squarecloud/api` v4 and added first-class support f
 
 ### Changes
 
-- Backups renamed to snapshots.
+- A copy of an application's files is now called a snapshot.
 
 ### Fixes
 
@@ -419,7 +485,7 @@ Major release: migrated to `@squarecloud/api` v4 and added first-class support f
 ### Fixes
 
 - Fix application commit.
-- Fix application backup.
+- Fix application snapshot.
 - Duplication of logs output channels.
 
 ### Tweaks
