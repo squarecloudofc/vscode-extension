@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## 6.1.1
+
+The config file's problems now match what Square Cloud checks on upload, and an upload from the extension or the CLI sends the same files.
+
+### Fixes
+
+- **Config file problems match the upload.** `squarecloud.app` shows what Square Cloud would refuse: a `MAIN` that isn't a file with content in your project (or that `squarecloud.ignore` leaves out), `MEMORY` outside what's allowed, and the limits of `DISPLAY_NAME`, `SUBDOMAIN`, `RUNTIME` and `VERSION`.
+- **An empty `squarecloud.app` gives way to `squarecloud.config`**, as on Square Cloud.
+- **The same files as the CLI.** Upload and commit leave out the same files the CLI does, with the same `squarecloud.ignore` rules.
+
 ## 6.1.0
 
 A new look, drawn from the Square Cloud logo, and your whole account at a glance: what needs you comes first, in the sidebar, the status bar and a new account overview.
