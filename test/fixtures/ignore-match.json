@@ -1,0 +1,229 @@
+{
+  "about": "Shared byte for byte by the CLI (pkg/squareignore/testdata) and the VS Code extension (test/fixtures): change both copies together. Each case adds its rules, as squarecloud.ignore lines, after the defaults. A path ending in / is a folder. true: the path goes in the zip; a path inside a left-out folder never does.",
+  "defaults": [
+    "node_modules",
+    ".git",
+    ".github",
+    ".vscode",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock"
+  ],
+  "cases": [
+    {
+      "name": "defaults only",
+      "rules": [],
+      "paths": {
+        "node_modules/": false,
+        "node_modules/lib/index.js": false,
+        "packages/app/node_modules/": false,
+        ".git/": false,
+        ".github/": false,
+        ".vscode/": false,
+        "package-lock.json": false,
+        "pnpm-lock.yaml": false,
+        "sub/yarn.lock": false,
+        "src/index.js": true,
+        ".env": true,
+        ".gitignore": true,
+        "node_modules.txt": true,
+        "squarecloud.app": true
+      }
+    },
+    {
+      "name": "defaults can be re-included",
+      "rules": ["!yarn.lock", "!.github"],
+      "paths": {
+        "yarn.lock": true,
+        ".github/": true,
+        ".github/workflows/ci.yml": true,
+        "package-lock.json": false
+      }
+    },
+    {
+      "name": "a name without a slash matches at any depth",
+      "rules": ["dist"],
+      "paths": {
+        "dist/": false,
+        "dist": false,
+        "src/dist/": false,
+        "dist/app.js": false,
+        "nodist/": true,
+        "dist.js": true
+      }
+    },
+    {
+      "name": "a leading slash anchors to the root",
+      "rules": ["/build", "/*.txt"],
+      "paths": {
+        "build/": false,
+        "build": false,
+        "src/build/": true,
+        "src/build/app.js": true,
+        "notes.txt": false,
+        "docs/notes.txt": true
+      }
+    },
+    {
+      "name": "a slash in the middle anchors to the root",
+      "rules": ["src/build"],
+      "paths": {
+        "src/build/": false,
+        "build/": true,
+        "app/src/build/": true
+      }
+    },
+    {
+      "name": "a trailing slash matches folders only",
+      "rules": ["logs/"],
+      "paths": {
+        "logs/": false,
+        "app/logs/": false,
+        "logs/today.txt": false,
+        "logs": true
+      }
+    },
+    {
+      "name": "leading and trailing slash",
+      "rules": ["/out/"],
+      "paths": {
+        "out/": false,
+        "out": true,
+        "src/out/": true
+      }
+    },
+    {
+      "name": "negation: the last matching rule wins",
+      "rules": ["*.log", "!keep.log"],
+      "paths": {
+        "app.log": false,
+        "logs/app.log": false,
+        "keep.log": true,
+        "sub/keep.log": true
+      }
+    },
+    {
+      "name": "a later rule beats a negation",
+      "rules": ["*.log", "!keep.log", "keep.log"],
+      "paths": {
+        "keep.log": false
+      }
+    },
+    {
+      "name": "nothing inside a left-out folder comes back",
+      "rules": ["logs/", "!logs/keep.txt"],
+      "paths": {
+        "logs/": false,
+        "logs/keep.txt": false
+      }
+    },
+    {
+      "name": "leave out a folder's contents, then re-include one",
+      "rules": ["logs/*", "!logs/keep.txt"],
+      "paths": {
+        "logs/": true,
+        "logs/today.txt": false,
+        "logs/old/": false,
+        "logs/old/keep.txt": false,
+        "logs/keep.txt": true
+      }
+    },
+    {
+      "name": "a negated folder rule spares only folders",
+      "rules": ["build", "!build/"],
+      "paths": {
+        "build/": true,
+        "build": false
+      }
+    },
+    {
+      "name": "leading **/",
+      "rules": ["**/tmp"],
+      "paths": {
+        "tmp/": false,
+        "a/b/tmp": false,
+        "tmpx/": true
+      }
+    },
+    {
+      "name": "/**/ in the middle",
+      "rules": ["a/**/b"],
+      "paths": {
+        "a/b": false,
+        "a/x/b": false,
+        "a/x/y/b/": false,
+        "x/a/b": true,
+        "a/bb": true
+      }
+    },
+    {
+      "name": "trailing /** leaves out the contents, not the folder",
+      "rules": ["x/**"],
+      "paths": {
+        "x/": true,
+        "x/a": false,
+        "x/a/": false
+      }
+    },
+    {
+      "name": "* and ? stay inside one folder",
+      "rules": ["src/*.js", "file?.txt"],
+      "paths": {
+        "src/a.js": false,
+        "src/x/a.js": true,
+        "file1.txt": false,
+        "file10.txt": true
+      }
+    },
+    {
+      "name": "* also matches a leading dot",
+      "rules": ["*.env"],
+      "paths": {
+        ".env": false,
+        "prod.env": false,
+        "config/.env": false,
+        ".envrc": true
+      }
+    },
+    {
+      "name": "bracket classes",
+      "rules": ["[ab].js", "[!0-9]x"],
+      "paths": {
+        "a.js": false,
+        "b.js": false,
+        "c.js": true,
+        "yx": false,
+        "5x": true
+      }
+    },
+    {
+      "name": "comments, blank lines, escapes and trailing spaces",
+      "rules": [
+        "# dist",
+        "",
+        "\\#hash",
+        "\\!bang",
+        "spaced   ",
+        "keep\\ ",
+        "crlf\r"
+      ],
+      "paths": {
+        "dist/": true,
+        "#hash": false,
+        "!bang": false,
+        "spaced": false,
+        "keep ": false,
+        "keep": true,
+        "crlf": false
+      }
+    },
+    {
+      "name": "case does not matter",
+      "rules": ["Dist"],
+      "paths": {
+        "dist/": false,
+        "DIST/": false
+      }
+    }
+  ]
+}

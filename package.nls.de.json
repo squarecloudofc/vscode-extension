@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} ist mehrfach gesetzt.",
       "missingKey": "Fügen Sie {{key}} hinzu: Dieser Schlüssel ist erforderlich.",
       "long": {
-        "displayName": "DISPLAY_NAME darf bis zu 32 Zeichen haben.",
         "description": "DESCRIPTION darf bis zu 280 Zeichen haben.",
-        "subdomain": "SUBDOMAIN darf bis zu 63 Zeichen haben.",
         "start": "START darf bis zu 256 Zeichen haben."
       },
       "invalid": {
-        "mainFile": "„{{file}}“ gibt es in Ihrem Projekt nicht.",
-        "memory": "MEMORY wird in MB angegeben und muss mindestens {{memory}} betragen.",
+        "mainFile": "„{{file}}“ ist keine Datei mit Inhalt in Ihrem Projekt, oder squarecloud.ignore lässt sie weg.",
+        "memory": "MEMORY wird in MB angegeben und muss zwischen {{memory}} und {{max}} liegen.",
         "autoRestart": "AUTORESTART muss true oder false sein.",
         "version": "VERSION muss recommended oder latest sein.",
-        "subdomain": "SUBDOMAIN darf nur Buchstaben, Ziffern und Bindestriche enthalten.",
-        "runtime": "RUNTIME muss einer dieser Werte sein: nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html."
+        "subdomain": "SUBDOMAIN darf bis zu 63 Buchstaben, Ziffern und Bindestriche haben und nicht mit einem Bindestrich beginnen oder enden.",
+        "runtime": "RUNTIME muss einer dieser Werte sein: {{VALUES}}.",
+        "mainName": "MAIN darf bis zu 32 Zeichen haben: Buchstaben, Ziffern, _, ., / und -.",
+        "mainType": "Die Endung von „{{file}}“ verrät Square Cloud die Sprache nicht: Setzen Sie RUNTIME.",
+        "displayName": "DISPLAY_NAME muss 1 bis 32 Zeichen haben: Buchstaben ohne Akzente, Ziffern, Leerzeichen, - und _.",
+        "dependency": "Das Projektverzeichnis braucht eine dieser Dateien, mit Inhalt und nicht von squarecloud.ignore weggelassen: {{files}}."
       },
       "missing": {
-        "displayName": "Geben Sie für DISPLAY_NAME einen Namen mit bis zu 32 Zeichen an.",
         "description": "Schreiben Sie eine Beschreibung mit bis zu 280 Zeichen oder entfernen Sie DESCRIPTION.",
         "subdomain": "Geben Sie eine Subdomain an, um eine Website oder API zu veröffentlichen, oder entfernen Sie SUBDOMAIN.",
         "start": "Geben Sie einen Startbefehl an oder entfernen Sie START.",

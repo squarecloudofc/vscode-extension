@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, posix, sep } from "node:path";
 import ignore, { type Ignore } from "ignore";
@@ -5,17 +6,36 @@ import ignore, { type Ignore } from "ignore";
 /**
  * What a zip of `root` leaves out: the bundled defaults, then the folder's own
  * squarecloud.ignore. Nothing else, .gitignore included: git often leaves out
- * exactly what the app needs to run (.env, build output). The CLI does the same.
+ * exactly what the app needs to run (.env, build output). The CLI does the same
+ * with the same defaults; test/fixtures/ignore-match.json, shared with it,
+ * checks both. Synchronous: the config file's diagnostics read it too.
  */
-export async function loadIgnore(root: string): Promise<Ignore> {
-  const defaults = await readFile(
-    join(__dirname, "..", "resources", "squarecloud.ignore"),
-    "utf-8",
-  );
-  const own = await readFile(join(root, "squarecloud.ignore"), "utf-8").catch(
-    () => "",
-  );
-  return ignore().add(defaults).add(own);
+export function loadIgnore(root: string): Ignore {
+  let own = "";
+  try {
+    own = readFileSync(join(root, "squarecloud.ignore"), "utf-8");
+  } catch {} // none: the defaults alone
+  return ignore()
+    .add(
+      readFileSync(
+        join(__dirname, "..", "resources", "squarecloud.ignore"),
+        "utf-8",
+      ),
+    )
+    .add(own);
+}
+
+/**
+ * Whether `rel` (POSIX, relative to the root) goes in the zip, as walkDir
+ * decides it: no folder above it is left out, and neither is it.
+ */
+export function included(ig: Ignore, rel: string, isDirectory = false) {
+  const parts = rel.split("/");
+  return parts.every((_, i) => {
+    const folder = i < parts.length - 1 || isDirectory;
+    const path = parts.slice(0, i + 1).join("/");
+    return !ig.ignores(folder ? `${path}/` : path);
+  });
 }
 
 export interface WalkedFile {

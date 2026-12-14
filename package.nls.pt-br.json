@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} aparece mais de uma vez.",
       "missingKey": "Adicione {{key}}: é obrigatório.",
       "long": {
-        "displayName": "DISPLAY_NAME pode ter até 32 caracteres.",
         "description": "DESCRIPTION pode ter até 280 caracteres.",
-        "subdomain": "SUBDOMAIN pode ter até 63 caracteres.",
         "start": "START pode ter até 256 caracteres."
       },
       "invalid": {
-        "mainFile": "\"{{file}}\" não está no seu projeto.",
-        "memory": "MEMORY é em MB e precisa ser de pelo menos {{memory}}.",
+        "mainFile": "\"{{file}}\" não é um arquivo com conteúdo no seu projeto, ou o squarecloud.ignore o deixa de fora.",
+        "memory": "MEMORY é em MB e precisa ser de {{memory}} a {{max}}.",
         "autoRestart": "AUTORESTART precisa ser true ou false.",
         "version": "VERSION precisa ser recommended ou latest.",
-        "subdomain": "SUBDOMAIN só pode ter letras, dígitos e hífens.",
-        "runtime": "RUNTIME precisa ser um destes: nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html."
+        "subdomain": "SUBDOMAIN pode ter até 63 letras, dígitos e hífens, sem começar nem terminar com hífen.",
+        "runtime": "RUNTIME precisa ser um destes: {{VALUES}}.",
+        "mainName": "MAIN pode ter até 32 caracteres: letras, dígitos, _, ., / e -.",
+        "mainType": "A extensão de \"{{file}}\" não diz à Square Cloud qual é a linguagem: defina RUNTIME.",
+        "displayName": "DISPLAY_NAME precisa ter de 1 a 32 caracteres: letras sem acento, dígitos, espaços, - e _.",
+        "dependency": "A raiz do projeto precisa de um destes arquivos, com conteúdo e fora do squarecloud.ignore: {{files}}."
       },
       "missing": {
-        "displayName": "Dê ao DISPLAY_NAME um nome de até 32 caracteres.",
         "description": "Escreva uma descrição de até 280 caracteres, ou remova DESCRIPTION.",
         "subdomain": "Informe um subdomínio para publicar um site ou API, ou remova SUBDOMAIN.",
         "start": "Informe um comando de início, ou remova START.",

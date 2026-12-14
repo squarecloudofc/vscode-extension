@@ -12,12 +12,5 @@ export const START = {
         createDiagnostic(document, line, t("configFile.error.missing.start")),
       );
     }
-
-    // Validate if the START exceeds 256 characters (official docs limit)
-    if (value.length > 256) {
-      diagnostics.push(
-        createDiagnostic(document, line, t("configFile.error.long.start")),
-      );
-    }
   },
 } satisfies ConfigFileParameter;

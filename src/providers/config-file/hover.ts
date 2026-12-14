@@ -1,10 +1,8 @@
 import * as vscode from "vscode";
 
-import type {
-  ConfigFileAllowedParams,
-  ConfigFileKeys,
-} from "@/types/config-file";
+import type { ConfigFileAllowedParams } from "@/types/config-file";
 import { ConfigFileParameters } from "@/config-file/parameters";
+import { parseConfig } from "@/config-file/platform";
 import { t } from "@/lib/l10n";
 import { getLocale } from "@/lib/utils/locale";
 import { isRequired } from "@/types/config-file";
@@ -23,17 +21,7 @@ export const ConfigHoverProvider: vscode.HoverProvider = {
     if (!(key in ConfigFileParameters)) return undefined;
     const parameter = ConfigFileParameters[key as ConfigFileAllowedParams];
 
-    const keys: ConfigFileKeys = new Map();
-    document
-      .getText()
-      .split(/\r?\n/g)
-      .forEach((line, index) => {
-        const [name, ...rest] = line.split("=");
-        if (name.trim() && !keys.has(name))
-          keys.set(name, { line: index, value: rest.join("=") });
-      });
-
-    const status = isRequired(parameter, keys)
+    const status = isRequired(parameter, parseConfig(document.getText()))
       ? t("configFile.hover.required")
       : t("configFile.hover.optional");
     const reference = `https://docs.squarecloud.app/${getLocale()}/getting-started/config-file#${key.toLowerCase()}`;

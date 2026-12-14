@@ -1,59 +1,22 @@
-import { existsSync, statSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative } from "node:path";
 import * as vscode from "vscode";
 
 import type { ConfigFileKeys, ConfigFileParameter } from "@/types/config-file";
 import { AllowedExtensions } from "@/lib/constants";
 import { t } from "@/lib/l10n";
-import { createDiagnostic } from "@/lib/utils/diagnostic";
 
+// Suggestions only: what MAIN may be is the platform's rule (platform.ts).
 const notAllowedFolders = ["/node_modules", "/__pycache__", "/."];
 
 /** RUNTIME with a value (an empty one counts as none, as on the platform). */
 const hasRuntime = (keys: ConfigFileKeys) =>
-  Boolean(keys.get("RUNTIME")?.value.trim());
+  Boolean(keys.get("RUNTIME")?.value);
 
 export const MAIN = {
   // The platform needs MAIN unless RUNTIME is set: an upload with neither
   // is refused as MISSING_MAIN, as the docs say. START doesn't replace it.
   required: (keys) => !hasRuntime(keys),
   docs: () => t("configFile.hover.main"),
-  validation(keys, value, line, diagnostics, document) {
-    const configFilePath = dirname(document.uri.fsPath);
-    const mainFilePath = resolve(configFilePath, value);
-    const stats = existsSync(mainFilePath) ? statSync(mainFilePath) : undefined;
-    // Judged relative to the config file: a project that lives under a
-    // dot-folder is fine, and "../" (caught by "/.") leaves the project.
-    const relativePath = relative(configFilePath, mainFilePath);
-    const inProject = `/${relativePath.replaceAll("\\", "/")}`;
-
-    // An empty MAIN is no file: fine next to RUNTIME, missing without it.
-    if (!value) {
-      if (!hasRuntime(keys))
-        diagnostics.push(
-          createDiagnostic(document, line, t("configFile.error.missing.main")),
-        );
-      return;
-    }
-
-    // An application's own file (squarecloud:) has no folder on this disk.
-    if (document.uri.scheme !== "file") return;
-
-    // Validate if the file exists, is a file, and is inside config file root path
-    if (
-      !stats?.isFile() ||
-      isAbsolute(relativePath) ||
-      notAllowedFolders.some((folder) => inProject.includes(folder))
-    ) {
-      diagnostics.push(
-        createDiagnostic(
-          document,
-          line,
-          t("configFile.error.invalid.mainFile", { file: value }),
-        ),
-      );
-    }
-  },
   autocomplete(document, position) {
     /**
      * This function maps all project files relative to the config file

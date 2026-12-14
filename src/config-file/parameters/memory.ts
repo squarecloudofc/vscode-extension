@@ -47,32 +47,12 @@ export const MEMORY = {
         return completion;
       });
   },
-  validation(keys, value, line, diagnostics, document, extension) {
-    const memory = keys.has("SUBDOMAIN") ? 512 : 256;
-    const inserted = Number(value);
+  // The range is the platform's rule (platform.ts); the plan's free memory
+  // needs the account, which only the editor has.
+  validation(_keys, value, line, diagnostics, document, extension) {
+    const inserted = Number(Number(value).toFixed(0)); // as the platform reads it
     const available = extension.store.value.user?.plan.memory.available;
 
-    if (
-      // Prevent spaces on the end or start
-      value !== value.trim() ||
-      // Prevent to be NaN, such as "MEMORY=dasdasd"
-      Number.isNaN(inserted) ||
-      /**
-       * Verifies if the memory exceeds the minimum limit
-       * @see {@link memory} for the minimum limit definition
-       */
-      memory > inserted
-    ) {
-      diagnostics.push(
-        createDiagnostic(
-          document,
-          line,
-          t("configFile.error.invalid.memory", { memory }),
-        ),
-      );
-    }
-
-    // Verifies that the user has available memory
     if (
       typeof available === "number" &&
       !Number.isNaN(inserted) &&

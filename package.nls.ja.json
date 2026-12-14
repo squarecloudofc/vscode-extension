@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} が 2 回以上設定されています。",
       "missingKey": "{{key}} を追加してください。必須の項目です。",
       "long": {
-        "displayName": "DISPLAY_NAME は最大 32 文字です。",
         "description": "DESCRIPTION は最大 280 文字です。",
-        "subdomain": "SUBDOMAIN は最大 63 文字です。",
         "start": "START は最大 256 文字です。"
       },
       "invalid": {
-        "mainFile": "「{{file}}」がプロジェクト内にありません。",
-        "memory": "MEMORY は MB 単位で、{{memory}} 以上にしてください。",
+        "mainFile": "「{{file}}」はプロジェクト内の内容のあるファイルではないか、squarecloud.ignore で除外されています。",
+        "memory": "MEMORY は MB 単位で、{{memory}} から {{max}} までにしてください。",
         "autoRestart": "AUTORESTART は true または false にしてください。",
         "version": "VERSION は recommended または latest にしてください。",
-        "subdomain": "SUBDOMAIN に使えるのは英字、数字、ハイフンだけです。",
-        "runtime": "RUNTIME は次のいずれかにしてください：nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html。"
+        "subdomain": "SUBDOMAIN は 63 文字以内の英字、数字、ハイフンで、先頭と末尾にハイフンは使えません。",
+        "runtime": "RUNTIME は次のいずれかにしてください：{{VALUES}}。",
+        "mainName": "MAIN は 32 文字以内で、英字、数字、_、.、/、- のみ使用できます。",
+        "mainType": "「{{file}}」の拡張子から Square Cloud は言語を判別できません。RUNTIME を指定してください。",
+        "displayName": "DISPLAY_NAME は 1 から 32 文字で、アクセントのない英字、数字、スペース、-、_ のみ使用できます。",
+        "dependency": "プロジェクトのルートに、内容があり squarecloud.ignore で除外されていない次のいずれかのファイルが必要です：{{files}}。"
       },
       "missing": {
-        "displayName": "DISPLAY_NAME に 32 文字以内の名前を指定してください。",
         "description": "280 文字以内の説明を書くか、DESCRIPTION を削除してください。",
         "subdomain": "ウェブサイトや API を公開するならサブドメインを入力し、そうでなければ SUBDOMAIN を削除してください。",
         "start": "起動コマンドを入力するか、START を削除してください。",

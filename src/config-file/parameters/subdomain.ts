@@ -16,23 +16,5 @@ export const SUBDOMAIN = {
         ),
       );
     }
-
-    // Validate if the SUBDOMAIN exceeds 63 characters (DNS label limit)
-    if (value.length > 63) {
-      diagnostics.push(
-        createDiagnostic(document, line, t("configFile.error.long.subdomain")),
-      );
-    }
-
-    // Validate if the SUBDOMAIN contains invalid characters
-    if (!/^[a-zA-Z0-9-]+$/.test(value)) {
-      diagnostics.push(
-        createDiagnostic(
-          document,
-          line,
-          t("configFile.error.invalid.subdomain"),
-        ),
-      );
-    }
   },
 } satisfies ConfigFileParameter;

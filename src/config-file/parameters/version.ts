@@ -2,18 +2,10 @@ import * as vscode from "vscode";
 
 import type { ConfigFileParameter } from "@/types/config-file";
 import { t } from "@/lib/l10n";
-import { createDiagnostic } from "@/lib/utils/diagnostic";
 
 export const VERSION = {
   required: true,
   docs: () => t("configFile.hover.version"),
-  validation(_keys, value, line, diagnostics, document) {
-    if (value !== "recommended" && value !== "latest") {
-      diagnostics.push(
-        createDiagnostic(document, line, t("configFile.error.invalid.version")),
-      );
-    }
-  },
   autocomplete(document, position) {
     return ["recommended", "latest"].map((value, i) => {
       const item = new vscode.CompletionItem(

@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} se define más de una vez.",
       "missingKey": "Añade {{key}}: es obligatorio.",
       "long": {
-        "displayName": "DISPLAY_NAME puede tener hasta 32 caracteres.",
         "description": "DESCRIPTION puede tener hasta 280 caracteres.",
-        "subdomain": "SUBDOMAIN puede tener hasta 63 caracteres.",
         "start": "START puede tener hasta 256 caracteres."
       },
       "invalid": {
-        "mainFile": "\"{{file}}\" no está en tu proyecto.",
-        "memory": "MEMORY se indica en MB y debe ser al menos {{memory}}.",
+        "mainFile": "\"{{file}}\" no es un archivo con contenido en tu proyecto, o squarecloud.ignore lo deja fuera.",
+        "memory": "MEMORY se indica en MB y debe estar entre {{memory}} y {{max}}.",
         "autoRestart": "AUTORESTART debe ser true o false.",
         "version": "VERSION debe ser recommended o latest.",
-        "subdomain": "SUBDOMAIN solo puede tener letras, dígitos y guiones.",
-        "runtime": "RUNTIME debe ser uno de: nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html."
+        "subdomain": "SUBDOMAIN puede tener hasta 63 letras, dígitos y guiones, sin empezar ni terminar con guion.",
+        "runtime": "RUNTIME debe ser uno de: {{VALUES}}.",
+        "mainName": "MAIN puede tener hasta 32 caracteres: letras, dígitos, _, ., / y -.",
+        "mainType": "La extensión de \"{{file}}\" no le indica a Square Cloud el lenguaje: define RUNTIME.",
+        "displayName": "DISPLAY_NAME debe tener de 1 a 32 caracteres: letras sin tilde, dígitos, espacios, - y _.",
+        "dependency": "La raíz del proyecto necesita uno de estos archivos, con contenido y fuera de squarecloud.ignore: {{files}}."
       },
       "missing": {
-        "displayName": "Dale a DISPLAY_NAME un nombre de hasta 32 caracteres.",
         "description": "Escribe una descripción de hasta 280 caracteres o elimina DESCRIPTION.",
         "subdomain": "Indica un subdominio para publicar un sitio web o una API, o elimina SUBDOMAIN.",
         "start": "Indica un comando de inicio o elimina START.",

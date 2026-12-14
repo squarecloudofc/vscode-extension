@@ -50,7 +50,7 @@ export async function zipForCommit(
   } else {
     const root = uris[0]?.fsPath;
     if (!root) return undefined;
-    const ig = await loadIgnore(root);
+    const ig = loadIgnore(root);
     const folderName = basename(root);
     for await (const entry of walkDir(root, ig)) {
       if (cancelled()) return undefined;

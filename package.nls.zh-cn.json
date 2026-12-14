@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} 被设置了多次。",
       "missingKey": "请添加 {{key}}：它是必填项。",
       "long": {
-        "displayName": "DISPLAY_NAME 最多 32 个字符。",
         "description": "DESCRIPTION 最多 280 个字符。",
-        "subdomain": "SUBDOMAIN 最多 63 个字符。",
         "start": "START 最多 256 个字符。"
       },
       "invalid": {
-        "mainFile": "“{{file}}”不在你的项目中。",
-        "memory": "MEMORY 以 MB 为单位，且至少为 {{memory}}。",
+        "mainFile": "“{{file}}”不是你项目中有内容的文件，或已被 squarecloud.ignore 排除。",
+        "memory": "MEMORY 以 MB 为单位，必须在 {{memory}} 到 {{max}} 之间。",
         "autoRestart": "AUTORESTART 必须为 true 或 false。",
         "version": "VERSION 必须为 recommended 或 latest。",
-        "subdomain": "SUBDOMAIN 只能包含字母、数字和连字符。",
-        "runtime": "RUNTIME 必须是以下之一：nodejs、javascript、typescript、python、dotnet、csharp、c#、java、elixir、rust、ruby、rb、php、go、golang、static、html。"
+        "subdomain": "SUBDOMAIN 最多 63 个字母、数字和连字符，且不能以连字符开头或结尾。",
+        "runtime": "RUNTIME 必须是以下之一：{{VALUES}}。",
+        "mainName": "MAIN 最多 32 个字符，只能使用字母、数字、_、.、/ 和 -。",
+        "mainType": "Square Cloud 无法从“{{file}}”的扩展名判断语言：请设置 RUNTIME。",
+        "displayName": "DISPLAY_NAME 必须为 1 到 32 个字符：不带重音的字母、数字、空格、- 和 _。",
+        "dependency": "项目根目录需要以下文件之一，且有内容、未被 squarecloud.ignore 排除：{{files}}。"
       },
       "missing": {
-        "displayName": "为 DISPLAY_NAME 设置一个最多 32 个字符的名称。",
         "description": "写一段最多 280 个字符的描述，或删除 DESCRIPTION。",
         "subdomain": "输入子域名以发布网站或 API，或删除 SUBDOMAIN。",
         "start": "输入启动命令，或删除 START。",

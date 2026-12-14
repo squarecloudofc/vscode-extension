@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 
-import type { RUNTIME_VALUES } from "@/config-file/parameters/runtime";
+import { LANGUAGES } from "@/config-file/platform";
 import { t } from "@/lib/l10n";
 
 /**
@@ -26,21 +26,9 @@ export class ConfigFileActionProvider implements vscode.CodeActionProvider {
       ]);
     }
     if (line.startsWith("RUNTIME=")) {
-      // Offer the canonical names only — full alias list would clutter the
-      // quick-fix menu and aliases are also valid via autocomplete.
-      const canonical = [
-        "nodejs",
-        "typescript",
-        "python",
-        "dotnet",
-        "java",
-        "elixir",
-        "rust",
-        "ruby",
-        "php",
-        "go",
-        "static",
-      ] satisfies Array<(typeof RUNTIME_VALUES)[number]>;
+      // The canonical names only: every alias would clutter the menu, and
+      // autocomplete offers them.
+      const canonical = LANGUAGES.map(({ runtimes }) => runtimes[0]);
       return this.enumFixes(document, range, "RUNTIME", canonical);
     }
     return undefined;

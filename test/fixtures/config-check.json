@@ -1,0 +1,318 @@
+{
+  "about": "Shared byte for byte by the CLI (internal/cmdutil/testdata) and the VS Code extension (test/fixtures): change both copies together. Each case is a project folder, its config in squarecloud.app, and what Square Cloud would refuse on upload, in order: missing:<KEY> for a required key, else the CLI's message name.",
+  "cases": [
+    {
+      "name": "a valid bot",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": []
+    },
+    {
+      "name": "trimmed lines: BOM, CRLF, spaces, VERSION in any case",
+      "files": {
+        "squarecloud.app": "\ufeffMAIN=index.js\r\n  MEMORY=256  \r\nVERSION=Latest\r\nDISPLAY_NAME=My bot\r\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": []
+    },
+    {
+      "name": "a repeated key keeps its last value",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\nMEMORY=100\nMEMORY=300\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": []
+    },
+    {
+      "name": "required keys",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["missing:MEMORY", "missing:DISPLAY_NAME", "missing:VERSION"]
+    },
+    {
+      "name": "an empty value is missing",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["missing:DISPLAY_NAME"]
+    },
+    {
+      "name": "a key with a space before = is another key",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY =256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["missing:MEMORY"]
+    },
+    {
+      "name": "neither MAIN nor RUNTIME",
+      "files": {
+        "squarecloud.app": "MEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["missing_main"]
+    },
+    {
+      "name": "MAIN with a space",
+      "files": {
+        "squarecloud.app": "MAIN=my bot.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["main_name"]
+    },
+    {
+      "name": "MAIN over 32 characters",
+      "files": {
+        "squarecloud.app": "MAIN=src/abcdefghijklmnopqrstuvwxyz.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["main_name"]
+    },
+    {
+      "name": "MAIN in a dot folder",
+      "files": {
+        "squarecloud.app": "MAIN=.next/standalone/server.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        ".next/standalone/server.js": "x",
+        "package.json": "{}"
+      },
+      "problems": []
+    },
+    {
+      "name": "MAIN left out by squarecloud.ignore",
+      "files": {
+        "squarecloud.app": "MAIN=dist/index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "dist/index.js": "x",
+        "package.json": "{}",
+        "squarecloud.ignore": "dist/\n"
+      },
+      "problems": ["main_file"]
+    },
+    {
+      "name": "MAIN left out by the defaults",
+      "files": {
+        "squarecloud.app": "MAIN=node_modules/app/a.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "node_modules/app/a.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["main_file"]
+    },
+    {
+      "name": "MAIN empty",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "",
+        "package.json": "{}"
+      },
+      "problems": ["main_file"]
+    },
+    {
+      "name": "MAIN outside the folder",
+      "files": {
+        "squarecloud.app": "MAIN=../index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["main_file"]
+    },
+    {
+      "name": "MAIN without an extension",
+      "files": {
+        "squarecloud.app": "MAIN=bot\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "bot": "x",
+        "package.json": "{}"
+      },
+      "problems": ["main_type"]
+    },
+    {
+      "name": "MAIN with an extension in capitals",
+      "files": {
+        "squarecloud.app": "MAIN=index.JS\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.JS": "x",
+        "package.json": "{}"
+      },
+      "problems": ["main_type"]
+    },
+    {
+      "name": "a Java build file as MAIN, no dependency file",
+      "files": {
+        "squarecloud.app": "MAIN=pom.xml\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "pom.xml": "<project/>"
+      },
+      "problems": []
+    },
+    {
+      "name": "RUNTIME without its dependency file",
+      "files": {
+        "squarecloud.app": "RUNTIME=Python\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n"
+      },
+      "problems": ["dependency"]
+    },
+    {
+      "name": "RUNTIME with either dependency file",
+      "files": {
+        "squarecloud.app": "RUNTIME=python\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "pyproject.toml": "[project]"
+      },
+      "problems": []
+    },
+    {
+      "name": "RUNTIME=rb is not a runtime",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\nRUNTIME=rb\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["runtime"]
+    },
+    {
+      "name": "an empty dependency file",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": ""
+      },
+      "problems": ["dependency"]
+    },
+    {
+      "name": "a dependency file left out by squarecloud.ignore",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}",
+        "squarecloud.ignore": "package.json\n"
+      },
+      "problems": ["dependency"]
+    },
+    {
+      "name": "a pinned VERSION",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=22\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["version"]
+    },
+    {
+      "name": "a site needs 512 MB, SUBDOMAIN even empty",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\nSUBDOMAIN=\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["memory"]
+    },
+    {
+      "name": "MEMORY is rounded",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=511.5\nVERSION=recommended\nDISPLAY_NAME=My bot\nSUBDOMAIN=my-site.squareweb.app\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": []
+    },
+    {
+      "name": "MEMORY with a space after =",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY= 512\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": []
+    },
+    {
+      "name": "MEMORY not a number",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=lots\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["memory"]
+    },
+    {
+      "name": "MEMORY over 32768",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=32769\nVERSION=recommended\nDISPLAY_NAME=My bot\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["memory"]
+    },
+    {
+      "name": "DISPLAY_NAME with an accent",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=Café\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["display_name"]
+    },
+    {
+      "name": "DISPLAY_NAME without a word character",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=- -\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["display_name"]
+    },
+    {
+      "name": "DISPLAY_NAME over 32 characters",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=abcdefghijklmnopqrstuvwxyz1234567\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["display_name"]
+    },
+    {
+      "name": "START and DESCRIPTION over their limits, counted in UTF-16",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=256\nVERSION=recommended\nDISPLAY_NAME=My bot\nSTART=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nDESCRIPTION=😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["start", "description"]
+    },
+    {
+      "name": "SUBDOMAIN starting with a hyphen",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=512\nVERSION=recommended\nDISPLAY_NAME=My bot\nSUBDOMAIN=-site\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["subdomain"]
+    },
+    {
+      "name": "SUBDOMAIN ending with a hyphen",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=512\nVERSION=recommended\nDISPLAY_NAME=My bot\nSUBDOMAIN=site-\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["subdomain"]
+    },
+    {
+      "name": "SUBDOMAIN over 63 characters",
+      "files": {
+        "squarecloud.app": "MAIN=index.js\nMEMORY=512\nVERSION=recommended\nDISPLAY_NAME=My bot\nSUBDOMAIN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+        "index.js": "x",
+        "package.json": "{}"
+      },
+      "problems": ["subdomain"]
+    }
+  ]
+}

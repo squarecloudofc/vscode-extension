@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} is set more than once.",
       "missingKey": "Add {{key}}: it's required.",
       "long": {
-        "displayName": "DISPLAY_NAME can have up to 32 characters.",
         "description": "DESCRIPTION can have up to 280 characters.",
-        "subdomain": "SUBDOMAIN can have up to 63 characters.",
         "start": "START can have up to 256 characters."
       },
       "invalid": {
-        "mainFile": "\"{{file}}\" isn't in your project.",
-        "memory": "MEMORY is in MB and must be at least {{memory}}.",
+        "mainFile": "\"{{file}}\" isn't a file with content in your project, or squarecloud.ignore leaves it out.",
+        "memory": "MEMORY is in MB and must be from {{memory}} to {{max}}.",
         "autoRestart": "AUTORESTART must be true or false.",
         "version": "VERSION must be recommended or latest.",
-        "subdomain": "SUBDOMAIN can only have letters, digits and hyphens.",
-        "runtime": "RUNTIME must be one of: nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html."
+        "subdomain": "SUBDOMAIN can have up to 63 letters, digits and hyphens, and can't start or end with a hyphen.",
+        "runtime": "RUNTIME must be one of: {{VALUES}}.",
+        "mainName": "MAIN can have up to 32 characters: letters, digits, _, ., / and -.",
+        "mainType": "The extension of \"{{file}}\" doesn't tell Square Cloud the language: set RUNTIME.",
+        "displayName": "DISPLAY_NAME must have 1 to 32 characters: letters without accents, digits, spaces, - and _.",
+        "dependency": "The project root needs one of these files, with content, that squarecloud.ignore doesn't leave out: {{files}}."
       },
       "missing": {
-        "displayName": "Give DISPLAY_NAME a name of up to 32 characters.",
         "description": "Write a description of up to 280 characters, or remove DESCRIPTION.",
         "subdomain": "Enter a subdomain to publish a website or API, or remove SUBDOMAIN.",
         "start": "Enter a start command, or remove START.",

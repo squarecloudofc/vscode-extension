@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} est défini plusieurs fois.",
       "missingKey": "Ajoutez {{key}} : il est obligatoire.",
       "long": {
-        "displayName": "DISPLAY_NAME peut contenir jusqu’à 32 caractères.",
         "description": "DESCRIPTION peut contenir jusqu’à 280 caractères.",
-        "subdomain": "SUBDOMAIN peut contenir jusqu’à 63 caractères.",
         "start": "START peut contenir jusqu’à 256 caractères."
       },
       "invalid": {
-        "mainFile": "« {{file}} » ne se trouve pas dans votre projet.",
-        "memory": "MEMORY est en Mo et doit être d’au moins {{memory}}.",
+        "mainFile": "« {{file}} » n’est pas un fichier non vide de votre projet, ou squarecloud.ignore l’exclut.",
+        "memory": "MEMORY est en Mo et doit être comprise entre {{memory}} et {{max}}.",
         "autoRestart": "AUTORESTART doit valoir true ou false.",
         "version": "VERSION doit valoir recommended ou latest.",
-        "subdomain": "SUBDOMAIN ne peut contenir que des lettres, des chiffres et des tirets.",
-        "runtime": "RUNTIME doit valoir l’une de ces valeurs : nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html."
+        "subdomain": "SUBDOMAIN peut contenir jusqu’à 63 lettres, chiffres et tirets, sans commencer ni finir par un tiret.",
+        "runtime": "RUNTIME doit valoir l’une de ces valeurs : {{VALUES}}.",
+        "mainName": "MAIN peut contenir jusqu’à 32 caractères : lettres, chiffres, _, ., / et -.",
+        "mainType": "L’extension de « {{file}} » n’indique pas le langage à Square Cloud : définissez RUNTIME.",
+        "displayName": "DISPLAY_NAME doit contenir de 1 à 32 caractères : lettres sans accent, chiffres, espaces, - et _.",
+        "dependency": "La racine du projet doit contenir l’un de ces fichiers, non vide et non exclu par squarecloud.ignore : {{files}}."
       },
       "missing": {
-        "displayName": "Donnez à DISPLAY_NAME un nom de 32 caractères maximum.",
         "description": "Rédigez une description de 280 caractères maximum, ou supprimez DESCRIPTION.",
         "subdomain": "Saisissez un sous-domaine pour publier un site web ou une API, ou supprimez SUBDOMAIN.",
         "start": "Saisissez une commande de démarrage, ou supprimez START.",

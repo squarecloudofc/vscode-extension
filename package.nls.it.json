@@ -478,21 +478,22 @@
       "duplicateKey": "{{key}} è impostato più di una volta.",
       "missingKey": "Aggiungi {{key}}: è obbligatorio.",
       "long": {
-        "displayName": "DISPLAY_NAME può avere al massimo 32 caratteri.",
         "description": "DESCRIPTION può avere al massimo 280 caratteri.",
-        "subdomain": "SUBDOMAIN può avere al massimo 63 caratteri.",
         "start": "START può avere al massimo 256 caratteri."
       },
       "invalid": {
-        "mainFile": "\"{{file}}\" non è nel tuo progetto.",
-        "memory": "MEMORY è in MB e deve essere almeno {{memory}}.",
+        "mainFile": "\"{{file}}\" non è un file con contenuto nel tuo progetto, oppure squarecloud.ignore lo esclude.",
+        "memory": "MEMORY è in MB e deve essere tra {{memory}} e {{max}}.",
         "autoRestart": "AUTORESTART deve essere true o false.",
         "version": "VERSION deve essere recommended o latest.",
-        "subdomain": "SUBDOMAIN può contenere solo lettere, cifre e trattini.",
-        "runtime": "RUNTIME deve essere uno tra: nodejs, javascript, typescript, python, dotnet, csharp, c#, java, elixir, rust, ruby, rb, php, go, golang, static, html."
+        "subdomain": "SUBDOMAIN può avere al massimo 63 lettere, cifre e trattini, senza iniziare o finire con un trattino.",
+        "runtime": "RUNTIME deve essere uno tra: {{VALUES}}.",
+        "mainName": "MAIN può avere al massimo 32 caratteri: lettere, cifre, _, ., / e -.",
+        "mainType": "L'estensione di \"{{file}}\" non indica a Square Cloud il linguaggio: imposta RUNTIME.",
+        "displayName": "DISPLAY_NAME deve avere da 1 a 32 caratteri: lettere senza accenti, cifre, spazi, - e _.",
+        "dependency": "La radice del progetto ha bisogno di uno di questi file, con contenuto e non escluso da squarecloud.ignore: {{files}}."
       },
       "missing": {
-        "displayName": "Dai a DISPLAY_NAME un nome di massimo 32 caratteri.",
         "description": "Scrivi una descrizione di massimo 280 caratteri, oppure rimuovi DESCRIPTION.",
         "subdomain": "Inserisci un sottodominio per pubblicare un sito web o un'API, oppure rimuovi SUBDOMAIN.",
         "start": "Inserisci un comando di avvio, oppure rimuovi START.",

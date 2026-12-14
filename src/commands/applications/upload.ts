@@ -62,7 +62,7 @@ export const uploadApplication = new Command(
       return;
     }
 
-    const ig = await loadIgnore(rootPath);
+    const ig = loadIgnore(rootPath);
 
     const proceed = await confirm(t("upload.confirm", { PATH: rootPath }), {
       modal: true,
@@ -163,11 +163,16 @@ async function pickSourceFolder(): Promise<Uri | undefined> {
   return dialog?.[0];
 }
 
+/**
+ * The config file the platform reads from the upload: squarecloud.app, or
+ * squarecloud.config when the first is missing or empty (an empty one is
+ * refused as MISSING_CONFIG). The CLI picks the same way.
+ */
 async function findConfigFile(rootPath: string): Promise<string | null> {
   for (const filename of CONFIG_FILENAMES) {
     const candidate = join(rootPath, filename);
     const exists = await stat(candidate)
-      .then((s) => s.isFile())
+      .then((s) => s.isFile() && s.size > 0)
       .catch(() => false);
     if (exists) return candidate;
   }

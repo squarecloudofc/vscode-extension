@@ -16,16 +16,5 @@ export const DESCRIPTION = {
         ),
       );
     }
-
-    // Validate if the DESCRIPTION exceeds 280 characters
-    if (value.length > 280) {
-      diagnostics.push(
-        createDiagnostic(
-          document,
-          line,
-          t("configFile.error.long.description"),
-        ),
-      );
-    }
   },
 } satisfies ConfigFileParameter;
