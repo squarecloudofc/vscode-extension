@@ -86,7 +86,7 @@
     "preact": "^11.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/fira-mono": "^5.3.1",
     "@phosphor-icons/core": "^2.1.1",
