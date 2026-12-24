@@ -1,11 +1,11 @@
-<div align="center">
-  <img alt="Square Cloud Banner" src="https://cdn.squarecloud.app/png/github-readme.png">
-</div>
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=squarecloud.squarecloud"><img alt="Square Cloud for VS Code: your whole cloud in the editor" src="https://cdn.squarecloud.app/png/github/cover/vscode.png" width="100%"></a>
+</p>
 
 <h1 align="center">Square Cloud for VS Code</h1>
 
 <p align="center">
-  Deploy, follow and configure your <a href="https://squarecloud.app" target="_blank">Square Cloud</a> applications, databases and Blob storage without leaving the editor.
+  Your whole cloud in the editor. Deploy to <a href="https://squarecloud.app/en">Square Cloud</a>, the all-in-one cloud hosting platform, read logs and metrics, edit files and manage databases and Blob Storage without leaving VS Code.
 </p>
 
 <p align="center">
@@ -18,7 +18,22 @@
   <img alt="An application panel in VS Code: the header with Restart, Stop and Open site, the tabs, live CPU, RAM, network and storage, the application's details and its latest logs." src="resources/readme/overview.png" width="900">
 </p>
 
+**On this page:** [What it does](#what-it-does) · [Getting started](#getting-started) · [Sign-in and permissions](#sign-in-and-permissions) · [Application panel](#application-panel) · [Files](#files) · [Agent mode](#agent-mode) · [Upload and commit](#upload-and-commit) · [The squarecloud.app file](#the-squarecloudapp-file) · [Commands](#commands) · [Security and privacy](#security-and-privacy) · [Troubleshooting](#troubleshooting)
+
 ## What it does
+
+<table>
+<tr>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/cloud-dark.png"><img alt="A cloud that takes an upload" src="https://cdn.squarecloud.app/png/github/tile/cloud-light.png" width="100%"></picture><br><b>Upload and commit</b><br>Send the open folder without leaving the editor.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/chart-dark.png"><img alt="A chart of usage" src="https://cdn.squarecloud.app/png/github/tile/chart-light.png" width="100%"></picture><br><b>Metrics and logs</b><br>CPU, memory, network and a live console.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/editor-dark.png"><img alt="An editor with a file tree" src="https://cdn.squarecloud.app/png/github/tile/editor-light.png" width="100%"></picture><br><b>Remote files</b><br>Edit the application's files and save.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/databases-dark.png"><img alt="A database cylinder" src="https://cdn.squarecloud.app/png/github/tile/databases-light.png" width="100%"></picture><br><b>Databases</b><br>Connection details and live usage.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/blob-dark.png"><img alt="Stacks of stored files" src="https://cdn.squarecloud.app/png/github/tile/blob-light.png" width="100%"></picture><br><b>Blob Storage</b><br>Browse, upload and share.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/mcp-dark.png"><img alt="A bot wired to four tools" src="https://cdn.squarecloud.app/png/github/tile/mcp-light.png" width="100%"></picture><br><b>Agent mode</b><br>Square Cloud tools for your AI agent.</td>
+</tr>
+</table>
 
 - **A sidebar for your whole account.** Applications and databases with their live status, what needs you at the top, your Blob storage, a workspace picker, favorites and the platform's status.
 - **An account overview.** Your plan's RAM, every application and database with its status, CPU and memory, and what needs you, in one editor tab.
@@ -30,7 +45,9 @@
 
 ## Getting started
 
-1. Install the extension and open the **Square Cloud** view in the activity bar.
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/extstart-dark.png"><img alt="Open the editor, connect the account and control the applications" src="https://cdn.squarecloud.app/png/github/band/extstart-light.png" width="100%"></picture></p>
+
+1. Install the extension from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=squarecloud.squarecloud) or [Open VSX](https://open-vsx.org/extension/squarecloud/squarecloud), or run `code --install-extension squarecloud.squarecloud`, and open the **Square Cloud** view in the activity bar.
 2. Click **Connect account**. VS Code shows an 8-character code and opens the approval page in your browser: paste the code there and approve.
 3. Your applications and databases show up in the sidebar. Click one to open its panel.
 
@@ -139,9 +156,13 @@ The Files tab and **Open as folder** use a file system of their own (`squareclou
 
 ## Agent mode
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/agent-dark.png"><img alt="You ask in the chat and the agent uses the tools" src="https://cdn.squarecloud.app/png/github/band/agent-light.png" width="100%"></picture></p>
+
 With an account connected, the extension adds the [Square Cloud MCP server](https://docs.squarecloud.app/en/mcp/overview) (`https://mcp.squarecloud.app/mcp`) to VS Code. In agent mode you can ask in chat for an application's status, logs or metrics, or to restart it, and VS Code asks before each change. There's nothing to configure: the server uses your connected account. If you connected with 5.x or pasted a key, the sidebar offers to reconnect to allow it.
 
 ## Upload and commit
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/upload-dark.png"><img alt="The zip goes up and the application is online" src="https://cdn.squarecloud.app/png/github/band/upload-light.png" width="100%"></picture></p>
 
 **Upload** (`Square Cloud: Upload new application`, or the toolbar's upload icon) creates an application from a folder:
 
@@ -155,6 +176,8 @@ With an account connected, the extension adds the [Square Cloud MCP server](http
 **Ignore rules.** `node_modules`, `.git`, `.github`, `.vscode` and the lockfiles `package-lock.json`, `pnpm-lock.yaml` and `yarn.lock` are left out by default. A `squarecloud.ignore` file at the folder's root adds rules with the `.gitignore` syntax, and a `!` rule brings a default back. `.gitignore` itself is not read: it often lists what the application needs, like `.env`. The Square Cloud CLI reads the same file the same way.
 
 ## The squarecloud.app file
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/config-dark.png"><img alt="The configuration file sets how the application runs" src="https://cdn.squarecloud.app/png/github/band/config-light.png" width="100%"></picture></p>
 
 - **Completion** for every key (Ctrl+Space) and for the values of `MAIN`, `MEMORY`, `VERSION`, `AUTORESTART` and `RUNTIME`.
 - **Validation** as you type: required keys, lengths, a `MAIN` file that doesn't exist, a `MEMORY` below the minimum or above what your plan has available, and invalid `VERSION`, `RUNTIME`, `SUBDOMAIN` or `AUTORESTART` values, with quick fixes for the ones that have a fixed set of values.
@@ -203,6 +226,8 @@ English, Português (Brasil), Español, Deutsch, Français, Italiano, 日本語 
 
 ## Security and privacy
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/security-dark.png"><img alt="The key stays protected" src="https://cdn.squarecloud.app/png/github/band/security-light.png" width="100%"></picture></p>
+
 - The authorization covers only the scopes above, expires in 90 days and can be revoked in **My account › Security**.
 - The sign-in code is shown in VS Code and typed on the approval page; it never travels in a URL. Never enter a code someone else sent you.
 - A password reset in the database panel stays in memory until you reveal or copy it, and is gone once you close the panel. A downloaded certificate's private key is saved readable only by you.
@@ -216,6 +241,12 @@ English, Português (Brasil), Español, Deutsch, Français, Italiano, 日本語 
 - **Upload says the zip is too large.** Add build output, caches and dependencies to `squarecloud.ignore`.
 - **Anything else.** `View → Output → Square Cloud` has the extension's log; include it when you report a bug.
 
+## Related tools
+
+- [Square Cloud CLI](https://github.com/squarecloudofc/cli): the same account, in the terminal.
+- [GitHub Action](https://github.com/squarecloudofc/github-action): deploys on every push or release.
+- SDKs for [JavaScript and TypeScript](https://github.com/squarecloudofc/sdk-api-js), [Python](https://github.com/squarecloudofc/sdk-api-py) and [Go](https://github.com/squarecloudofc/sdk-api-go): the Square Cloud API from your own code.
+
 ## Contributing
 
 Issues and pull requests are welcome in the [GitHub repository](https://github.com/squarecloudofc/vscode-extension). See [`CONTRIBUTING.md`](./CONTRIBUTING.md) to build, test and preview the extension.
@@ -223,3 +254,7 @@ Issues and pull requests are welcome in the [GitHub repository](https://github.c
 ## License
 
 MIT. See [`LICENSE`](./LICENSE).
+
+<p align="center">
+  <a href="https://squarecloud.app/en/signup"><img alt="Square Cloud: all-in-one cloud hosting. Applications, databases, storage, network and AI in one place" src="https://cdn.squarecloud.app/png/github/cover/footer-en.png" width="100%"></a>
+</p>
