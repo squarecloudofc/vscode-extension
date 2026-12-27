@@ -12,6 +12,7 @@ import { cx } from "../lib/cx";
 import { Button, IconButton } from "./button";
 import { Input } from "./form";
 import { Icon } from "./icon";
+import { Drawing, type SceneName } from "./mosaic";
 import { Loader } from "./status";
 
 // Overlays use the platform: the Popover API (top layer, light dismiss, Esc)
@@ -107,6 +108,8 @@ export type MenuEntry =
 /**
  * An overflow menu: the ⋯ button (or a text button, `text`) and its items,
  * grouped by optional headings. Arrow keys, Home and End move between items.
+ * The items are in the page only while it is open: a list has one menu a
+ * row, and closed they were half of the sidebar's elements.
  */
 export function Menu({
   items,
@@ -135,10 +138,13 @@ export function Menu({
       document.querySelector<HTMLElement>(
         `[popovertarget="${CSS.escape(id)}"]`,
       );
-    // Placed before it shows, so it never flashes at the default spot.
+    // Filled and placed before it shows (the render is a microtask, the
+    // `toggle` below a task), so it never flashes empty or at the default spot.
     const before = (event: Event) => {
+      if ((event as ToggleEvent).newState !== "open") return;
+      setOpen(true);
       const r = trigger()?.getBoundingClientRect();
-      if ((event as ToggleEvent).newState !== "open" || !r) return;
+      if (!r) return;
       el.style.top = `${r.bottom + 4}px`;
       el.style.left = align === "start" ? `${r.left}px` : "auto";
       el.style.right =
@@ -217,7 +223,7 @@ export function Menu({
         ref={menu}
         role="menu"
       >
-        {items.map((entry, index) =>
+        {(open ? items : []).map((entry, index) =>
           entry === "separator" ? (
             <hr class="menu__separator" key={index} />
           ) : "group" in entry ? (
@@ -250,7 +256,9 @@ export function Menu({
 
 /**
  * A modal confirmation. With `confirmText` (a resource's name) the confirm
- * button stays off until that text is typed: the guard for deletes.
+ * button stays off until that text is typed: the guard for deletes. `scene`
+ * draws across its top, for a moment and never for a form: what is lost (in
+ * the danger tone), or `alert` before going on (in the warning tone).
  */
 export function Dialog({
   open,
@@ -259,6 +267,7 @@ export function Dialog({
   confirmLabel,
   cancelLabel,
   danger = false,
+  scene,
   confirmText,
   confirmPrompt,
   busy,
@@ -272,6 +281,7 @@ export function Dialog({
   confirmLabel: string;
   cancelLabel: string;
   danger?: boolean;
+  scene?: SceneName;
   /** What must be typed to confirm. */
   confirmText?: string;
   /** The line above that field, e.g. "Type my-bot to confirm". */
@@ -312,6 +322,12 @@ export function Dialog({
       }}
       ref={ref}
     >
+      {scene ? (
+        <Drawing
+          scene={scene}
+          tone={scene === "alert" ? "warning" : "danger"}
+        />
+      ) : null}
       <form
         method="dialog"
         onSubmit={(event) => {
@@ -357,17 +373,15 @@ export function Dialog({
   );
 }
 
-const TOAST_ICON = {
-  info: "info",
-  success: "check-circle",
-  danger: "warning-octagon",
-} as const satisfies Record<string, IconName>;
+/** How a toast ends: a note keeps its icon, an outcome is drawn. */
+type ToastIntent = "info" | "success" | "danger";
 
 /**
  * An action's outcome in the panel's corner (inside <Toasts>), instead of
  * an alert that pushes the page down. `busy` while the action runs: the
- * loading squares, and squares marching along the top edge. A failure is
- * an alert to screen readers; anything else a status.
+ * spinner, and a light crossing the cells of the top edge. A failure is an
+ * alert to screen readers; anything else a status. What went through and
+ * what didn't are drawn small on its left, a tick and a cross in cells.
  */
 export function Toast({
   intent = "info",
@@ -377,7 +391,7 @@ export function Toast({
   action,
   dismiss,
 }: {
-  intent?: keyof typeof TOAST_ICON;
+  intent?: ToastIntent;
   busy?: boolean;
   title: ComponentChildren;
   children?: ComponentChildren;
@@ -386,12 +400,19 @@ export function Toast({
   /** The close button: its name and what it does. Leave out while busy. */
   dismiss?: { label: string; onClick: () => void };
 }) {
+  const failed = intent === "danger";
   return (
     <div
       class={cx("toast", `toast--${busy ? "busy" : intent}`)}
-      role={intent === "danger" && !busy ? "alert" : "status"}
+      role={failed && !busy ? "alert" : "status"}
     >
-      {busy ? <Loader compact /> : <Icon name={TOAST_ICON[intent]} />}
+      {busy ? (
+        <Loader />
+      ) : intent === "info" ? (
+        <Icon name="info" />
+      ) : (
+        <Drawing scene={failed ? "cross" : "tick"} tone={failed && "danger"} />
+      )}
       <p class="toast__title">{title}</p>
       {action || dismiss ? (
         <div class="toast__end">

@@ -1,8 +1,14 @@
-import { Component, type ComponentChildren, type CSSProperties } from "preact";
+import {
+  Component,
+  type ComponentChildren,
+  type CSSProperties,
+  Fragment,
+} from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { type AnsiSegment, parseAnsi } from "../lib/ansi";
 import { cx } from "../lib/cx";
+import { lineRuns } from "../lib/logs";
 import { Button } from "./button";
 
 export type ConsoleLine = {
@@ -107,7 +113,14 @@ export function Console({
       tabIndex={0}
     >
       {lines.length ? (
-        lines.map((line) => <Line key={line.id} line={line} />)
+        // In keyed runs, with no element of their own (lib/logs.ts).
+        lineRuns(lines).map((run) => (
+          <Fragment key={run.key}>
+            {run.lines.map((line) => (
+              <Line key={line.id} line={line} />
+            ))}
+          </Fragment>
+        ))
       ) : (
         <div class="console__empty">{empty}</div>
       )}

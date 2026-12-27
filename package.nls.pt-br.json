@@ -471,7 +471,11 @@
     "DATABASE_ALREADY_IN_WORKSPACE": "Este banco de dados já está na área de trabalho.",
     "DATABASES_LIMIT_REACHED": "Esta área de trabalho já compartilha 100 bancos de dados, o máximo permitido.",
     "SCOPE_NOT_GRANTABLE": "Sua autorização não tem as permissões que isto daria aos membros. Conecte de novo para renová-la.",
-    "INVALID_EXPIRES_AT": "A data precisa ser futura e dentro de 1 ano."
+    "INVALID_EXPIRES_AT": "A data precisa ser futura e dentro de 1 ano.",
+    "DESTINATION_EXISTS": "Já existe um arquivo ou uma pasta com esse nome no destino. Nada foi movido nem substituído.",
+    "DOMAIN_NOT_VERIFIED": "Este domínio é novo na sua conta. Crie o registro TXT {{NAME}} com o valor {{VALUE}} no seu provedor de DNS e tente novamente.",
+    "SNAPSHOT_TOO_LARGE": "Os arquivos desta aplicação somam mais de 10 GB, o máximo que um snapshot comporta. Exclua os arquivos de que não precisa mais e tente novamente.",
+    "TWO_FACTOR_REQUIRED": "Esta área de trabalho exige a verificação em duas etapas, e a sua conta não a tem ativada. Ative nas configurações de segurança da sua conta para usar a área de trabalho."
   },
   "configFile": {
     "error": {
@@ -557,7 +561,7 @@
   "walkthrough.connect.alt": "O VS Code mostra um código de 8 caracteres, você cola na página de aprovação no navegador e aprova.",
   "walkthrough.sidebar.title": "Encontre tudo na barra lateral",
   "walkthrough.sidebar.description": "A barra lateral da Square Cloud lista suas aplicações e bancos de dados com o status ao vivo, além do seu Blob Storage. **Precisa de você** aparece no topo só quando algo precisa: uma favorita que parou, com Iniciar ali mesmo, ou um plano prestes a vencer. Escolha uma área de trabalho para ver as aplicações e os bancos de dados de uma equipe, passe o mouse sobre uma linha para iniciar, parar ou reiniciar e clique nela para abrir o painel; ⋯ tem o resto. A barra de status conta suas aplicações online, e um clique nela abre a visão geral da conta.\n[Abrir a barra lateral](command:workbench.view.extension.squarecloud-container)\n[Abrir visão geral da conta](command:squarecloud.openAccount)",
-  "walkthrough.sidebar.alt": "A barra lateral com a memória da conta em blocos, uma faixa Precisa de você com Iniciar e as linhas das aplicações, cada uma começando por um quadrado de status; ao passar o mouse sobre uma, aparecem iniciar, reiniciar e parar. Ao lado, a visão geral da conta, com um quadrado por aplicação.",
+  "walkthrough.sidebar.alt": "A barra lateral com a memória da conta em blocos, uma faixa Precisa de você com Iniciar e as linhas das aplicações, cada uma começando por um ponto de status; ao passar o mouse sobre uma, aparecem iniciar, reiniciar e parar. Ao lado, a visão geral da conta, com um quadrado por aplicação.",
   "walkthrough.upload.title": "Envie ou faça commit",
   "walkthrough.upload.description": "**Enviar** compacta a pasta de um projeto, deixando de fora o que o squarecloud.ignore lista, e cria uma nova aplicação com ela. O painel da aplicação abre quando termina.\n**Commit** envia arquivos ou uma pasta para uma aplicação que você já tem, mantendo o ID e o endereço dela. Ele também está no menu ⋯ de cada aplicação.\nUm envio pelo VS Code lê o **squarecloud.app** na raiz da pasta: o arquivo principal, a memória, o runtime. A extensão completa as chaves, aponta valores inválidos e explica cada uma quando você passa o mouse. Prefere não escrever? O formulário de deploy da dashboard cria o arquivo para você.\n[Enviar uma aplicação](command:squarecloud.uploadApplication)\n[Fazer commit de arquivos](command:squarecloud.commitEntry)\n[Sobre o squarecloud.app](https://docs.squarecloud.app/pt-br/getting-started/config-file)",
   "walkthrough.upload.alt": "A pasta de um projeto com o arquivo squarecloud.app é compactada e enviada para a Square Cloud, onde a aplicação fica online.",
@@ -613,6 +617,10 @@
     },
     "plan": {
       "action": "Ver planos"
+    },
+    "twoFactor": {
+      "title": "Verificação em duas etapas obrigatória",
+      "action": "Ativar a verificação em duas etapas"
     }
   },
   "statusBar": {
@@ -961,7 +969,11 @@
         "saved": "{{DOMAIN}} foi adicionado a esta aplicação. Os registros DNS abaixo podem levar alguns instantes para aparecer.",
         "remove": "Remover",
         "removeTitle": "Remover o domínio desta aplicação?",
-        "removeBody": "{{DOMAIN}} deixará de apontar para esta aplicação."
+        "removeBody": "{{DOMAIN}} deixará de apontar para esta aplicação.",
+        "verify": {
+          "body": "{{DOMAIN}} é novo na sua conta, então precisa deste registro TXT no seu provedor de DNS antes de ser salvo.",
+          "waiting": "A Square Cloud ainda não encontrou o registro. Mudanças de DNS podem levar alguns minutos para se propagar, então tente novamente em breve."
+        }
       },
       "logs": {
         "description": "Cada requisição na edge, das mais recentes para as mais antigas. As novas podem levar até 5 minutos para aparecer.",

@@ -8,8 +8,8 @@ Thanks for taking the time to contribute to the **Square Cloud** VSCode extensio
 
 | Tool | Version | Notes |
 |---|---|---|
-| Node.js | **≥ 22.18** | Required by the publishing tools (`@vscode/vsce` 4, `ovsx` 1.4); `pnpm test` runs the `.ts` tests with Node's type stripping. CI runs Node 24. |
-| pnpm | **12.28.0** | Pinned via `packageManager` in `package.json`. If you have [Corepack](https://nodejs.org/api/corepack.html) enabled (default since Node 16), it activates the right version on first command, no global install needed. |
+| Node.js | **≥ 22.18** | Required by the publishing tools (`@vscode/vsce` 4, `ovsx` 1.4); `pnpm test` runs the `.ts` tests with Node's type stripping. CI runs Node 26. |
+| pnpm | **12.31.0** | Pinned via `packageManager` in `package.json`. If you have [Corepack](https://nodejs.org/api/corepack.html) enabled (default since Node 16), it activates the right version on first command, no global install needed. |
 | VSCode | **≥ 1.125** | Matches the extension's declared engine. |
 
 ---
@@ -53,6 +53,7 @@ Breakpoints in `.ts` files inside `src/` work directly thanks to source maps (`s
 | `pnpm check-types` | One-shot TypeScript check. |
 | `pnpm lint` | Run Biome with `--write` (formats and auto-fixes). Run before committing. |
 | `pnpm build` | Production build: type-check, run the self-checks (`scripts/check-*.mjs`, except `check-authorize`, which opens a local port: run `pnpm check-authorize` after touching the sign-in flow), then bundle with esbuild. The CI gate, with `pnpm test`. |
+| `pnpm check-idle` | One of the self-checks, part of `pnpm build`: runs the whole host on a stub `vscode`, a canned `fetch` and a mocked clock, and fails when it asks or sends more than it should with nobody touching it (a hidden sidebar, an unchanged status bar, going to another window and back). A new timer, poll or post to a webview belongs in it. |
 | `pnpm test` | Unit tests for the pure logic (formatters, chart scale, ANSI and `.env` parsers, protocol...) with `node --test`. |
 | `pnpm package` | Produce a `.vsix` you can side-load with `code --install-extension`. |
 | `pnpm publish:vsce` / `pnpm publish:ovsx` | Publish to the VS Marketplace / Open VSX. Maintainers only. |
@@ -75,7 +76,13 @@ src/
 ├── commands/             one file per VSCode command, organised by domain
 ├── views/sidebar/        the sidebar view: its state, its handlers, the sign-in flow
 ├── panels/               editor panels per resource, and the webview shell (html.ts)
-├── webview/              the Preact bundle every webview loads (views, components, styles)
+├── webview/              the webviews, in Preact (views, components, styles), as two bundles
+│   ├── main.tsx          the panels: dist/webview.js, and dist/webview.css with every view's styles
+│   ├── sidebar.tsx       the sidebar alone: dist/sidebar.js. It is always open, so it never
+│   │                     loads the panels' code (nor their icons: icons-panels.ts)
+│   ├── boot.tsx          what both start with: the strings and the state the host sent
+│   └── mosaic/           the mosaic drawings, as on the site: scenes on a lattice of small
+│                         squares (no DOM, tested) and the <canvas> painter that moves them
 ├── config-file/          parameter validators/completers (one file per field)
 ├── providers/            config-file completion, hover and quick fixes; the
 │                         squarecloud: file system; the MCP server definition
@@ -85,6 +92,16 @@ src/
 ```
 
 The single rule worth knowing: **every long-lived resource is a `Disposable` registered with `context.subscriptions`**. The extension class itself is one, and it composes children that are also disposable. `setInterval`s, output channels, SSE streams and event listeners all get cleaned up automatically when VSCode tears the extension down, so no global module state survives reloads.
+
+### Fonts
+
+The webviews ship a cut of Inter, a third of the original's size: the two `.woff2` files in `scripts/fonts/`, which the build copies to `dist/fonts` (`FONTS` in `esbuild.js`). `scripts/fonts/subset.py` makes them from `@fontsource-variable/inter`; it is not part of `pnpm build` and needs Python. Run it after upgrading that package, or after changing what the script keeps, and commit the two files it writes:
+
+```bash
+pip install fonttools brotli && python scripts/fonts/subset.py
+```
+
+If the characters it keeps change, give the Latin Extended `@font-face` in `src/webview/styles/base.css` the same `unicode-range`. Fira Mono is copied from `@fontsource/fira-mono` as it comes.
 
 ---
 

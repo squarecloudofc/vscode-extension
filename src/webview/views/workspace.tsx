@@ -19,6 +19,7 @@ import {
   Toasts,
 } from "../components";
 import { Icon, Logo } from "../components/icon";
+import { PageHead } from "../components/mosaic";
 import { NAV_ICON, type NavIconName } from "../icons";
 import { locale, t } from "../l10n";
 import { engineName } from "../lib/database";
@@ -197,8 +198,8 @@ export function WorkspacePanel({ state }: { state: PanelInit | undefined }) {
 
   return (
     <main class="page">
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <span class="page__logo">
             <Avatar icon={workspace.icon} />
           </span>
@@ -222,7 +223,7 @@ export function WorkspacePanel({ state }: { state: PanelInit | undefined }) {
             </p>
           </div>
         </div>
-        <div class="page__actions">
+        <div class="page__actions" data-calm="">
           <Button
             busy={invite.busy}
             icon={invite.done ? "check" : "copy"}
@@ -259,7 +260,7 @@ export function WorkspacePanel({ state }: { state: PanelInit | undefined }) {
             label={t("dashboard.more")}
           />
         </div>
-      </header>
+      </PageHead>
 
       <Tabs
         items={WORKSPACE_TABS.map((id) => ({
@@ -587,6 +588,7 @@ function MembersTab({
         cancelLabel={t("panel.cancel")}
         confirmLabel={t("app.network.domains.remove")}
         danger
+        scene="lost-person"
         description={
           removing
             ? t("workspace.panel.removeMemberBody", { NAME: name(removing) })
@@ -826,7 +828,7 @@ function AppsTab({
           description={
             info.owner ? t("workspace.panel.appsEmptyBody") : undefined
           }
-          glyph="mark"
+          scene="apps"
           title={t("workspace.panel.appsEmpty")}
         />
       )}
@@ -936,7 +938,7 @@ function DatabasesTab({
           description={
             info.owner ? t("workspace.panel.databasesEmptyBody") : undefined
           }
-          glyph="database"
+          scene="databases"
           title={t("workspace.panel.databasesEmpty")}
         />
       )}
@@ -1143,6 +1145,7 @@ function SettingsTab({
         }
         confirmText={owner ? info.name : undefined}
         danger
+        scene={owner ? "lost-team" : "lost-person"}
         description={
           owner
             ? t("workspace.panel.deleteConfirm", { NAME: info.name })

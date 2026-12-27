@@ -3,28 +3,44 @@
   "name": "squarecloud",
   "publisher": "squarecloud",
   "displayName": "Square Cloud",
-  "description": "Deploy, follow and configure your Square Cloud applications, databases and Blob storage without leaving VS Code.",
+  "description": "Deploy Discord bots, websites and APIs to Square Cloud from VS Code: live logs and metrics, environment variables, remote files, databases, Blob storage and MCP tools for agent mode.",
   "categories": [
-    "Other"
+    "Other",
+    "Programming Languages"
   ],
   "icon": "resources/squarecloud.png",
   "galleryBanner": {
     "color": "#030405",
     "theme": "dark"
   },
-  "packageManager": "pnpm@12.28.0",
+  "packageManager": "pnpm@12.31.0",
   "keywords": [
     "squarecloud",
     "square cloud",
+    "discord bot",
     "hosting",
     "deploy",
+    "discord",
     "bot",
-    "website",
+    "bot hosting",
+    "node.js",
+    "python",
+    "logs",
+    "environment variables",
     "database",
+    "postgresql",
+    "mysql",
+    "mongodb",
+    "redis",
+    "blob storage",
     "mcp",
+    "website",
     "intellisense"
   ],
-  "homepage": "https://github.com/squarecloudofc/vscode-extension/",
+  "homepage": "https://docs.squarecloud.app/en/vscode-extension/installation",
+  "bugs": {
+    "url": "https://github.com/squarecloudofc/vscode-extension/issues"
+  },
   "author": {
     "name": "Square Cloud",
     "url": "https://squarecloud.app"
@@ -62,7 +78,7 @@
   "main": "./dist/extension.js",
   "scripts": {
     "lint": "biome check --write .",
-    "build": "pnpm run check-types && pnpm run check-strings && pnpm run check-realtime && pnpm run check-problems && pnpm run check-key-sync && pnpm run check-env-quote && node esbuild.js --production",
+    "build": "pnpm run check-types && pnpm run check-strings && pnpm run check-realtime && pnpm run check-problems && pnpm run check-key-sync && pnpm run check-idle && pnpm run check-env-quote && node esbuild.js --production",
     "check-types": "tsc --noEmit",
     "check-authorize": "node scripts/check-authorize.mjs",
     "watch": "pnpm run \"/^watch:/\"",
@@ -76,26 +92,27 @@
     "check-realtime": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-realtime.mjs",
     "check-problems": "node scripts/check-problems.mjs",
     "check-key-sync": "node scripts/check-key-sync.mjs",
+    "check-idle": "node scripts/check-idle.mjs",
     "check-env-quote": "node scripts/check-env-quote.mjs",
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"test/*.test.ts\""
   },
   "dependencies": {
-    "@squarecloud/api": "^6.2.0",
-    "@squarecloud/blob": "^4.3.0",
-    "ignore": "^7.0.17",
+    "@squarecloud/api": "^6.3.0",
+    "@squarecloud/blob": "^4.3.1",
+    "ignore": "^7.0.18",
     "preact": "^11.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource/fira-mono": "^5.3.1",
+    "@biomejs/biome": "^2.6.12",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource/fira-mono": "^6.0.0",
     "@phosphor-icons/core": "^2.1.1",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/vscode": "~1.125.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "ovsx": "^1.4.0",
-    "typescript": "^7.0.2"
+    "ovsx": "^1.5.0",
+    "typescript": "^7.1.2"
   },
   "contributes": {
     "menus": {

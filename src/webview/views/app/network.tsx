@@ -112,15 +112,7 @@ export function countryName(code: string | null, lang: string): string {
 }
 
 /** A plan without this section: what it gives, and the way to it. */
-export function Paywall({
-  title,
-  body,
-  icon,
-}: {
-  title: string;
-  body: string;
-  icon: NavIconName;
-}) {
+export function Paywall({ title, body }: { title: string; body: string }) {
   return (
     <EmptyState
       action={
@@ -138,7 +130,7 @@ export function Paywall({
           {body} <span class="muted">{t("app.network.plan")}</span>
         </>
       }
-      icon={icon}
+      scene="lock"
       title={title}
     />
   );
@@ -194,7 +186,7 @@ export function NetworkTab({
             </Button>
           }
           description={t("app.network.notWebsite.body")}
-          icon={NAV_ICON.network}
+          scene="address"
           title={t("app.network.notWebsite.title")}
         />
       </section>

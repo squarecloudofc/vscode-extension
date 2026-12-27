@@ -19,6 +19,7 @@ import {
   UsageBar,
 } from "../components";
 import { Icon } from "../components/icon";
+import { Drawing, PageHead } from "../components/mosaic";
 import { NAV_ICON } from "../icons";
 import { locale, t } from "../l10n";
 import {
@@ -238,7 +239,7 @@ export function BlobPanel() {
             </Button>
           }
           description={t("panel.reconnect.body")}
-          icon={NAV_ICON.blob}
+          scene="key"
           title={t("panel.reconnect.title")}
         />
       </Shell>
@@ -253,7 +254,7 @@ export function BlobPanel() {
             </Button>
           }
           description={t("blob.panel.notInPlanBody")}
-          glyph="cloud"
+          scene="stored"
           title={t("blob.panel.notInPlan")}
         />
       </Shell>
@@ -469,7 +470,7 @@ export function BlobPanel() {
                 ? t("blob.panel.emptyFolderBody")
                 : t("blob.panel.emptyBody")
             }
-            glyph={prefix ? "folder" : "upload"}
+            scene={prefix ? "folder" : "upload"}
             title={prefix ? t("blob.panel.emptyFolder") : t("blob.panel.empty")}
           />
         ) : (
@@ -498,8 +499,8 @@ export function BlobPanel() {
         ) : null}
         {dragging ? (
           <div class="blob-drop__hint" aria-hidden="true">
-            <Icon name="upload-simple" size={20} />
-            {t("blob.panel.drop", { FOLDER: prefix || "/" })}
+            <Drawing scene="upload" />
+            <p>{t("blob.panel.drop", { FOLDER: prefix || "/" })}</p>
           </div>
         ) : null}
       </section>
@@ -519,6 +520,7 @@ export function BlobPanel() {
         cancelLabel={t("panel.cancel")}
         confirmLabel={t("command.delete")}
         danger
+        scene="lost-file"
         description={t("blob.panel.deleteBody")}
         onClose={() => setRemoving(undefined)}
         onConfirm={() =>
@@ -565,8 +567,8 @@ function Shell({
 }) {
   return (
     <main class="page">
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <span class="page__logo">
             <Icon name={NAV_ICON.blob} size={20} />
           </span>
@@ -577,7 +579,7 @@ function Shell({
             </p>
           </div>
         </div>
-        <div class="page__actions">
+        <div class="page__actions" data-calm="">
           {actions}
           {onRefresh ? (
             <IconButton
@@ -588,7 +590,7 @@ function Shell({
             />
           ) : null}
         </div>
-      </header>
+      </PageHead>
       {children}
     </main>
   );
@@ -703,7 +705,7 @@ function Uploads({
             {u.state === "sending" && u.total > CHUNKED_BYTES ? (
               <progress
                 aria-label={u.name}
-                class="uploads__bar"
+                class="uploads__bar cells"
                 max={u.total}
                 value={u.sent}
               />

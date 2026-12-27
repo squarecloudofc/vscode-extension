@@ -15,7 +15,6 @@ import {
   Table,
 } from "../../components";
 import { Icon } from "../../components/icon";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import {
   formatCount,
@@ -116,7 +115,6 @@ export function LogsSection({ query }: { query: Query }) {
     return isUpgrade(load.error) ? (
       <Paywall
         body={t("app.network.logs.paywall.body")}
-        icon={NAV_ICON.logs}
         title={t("app.network.logs.paywall.title")}
       />
     ) : (
@@ -127,7 +125,7 @@ export function LogsSection({ query }: { query: Query }) {
     return (
       <EmptyState
         description={t("app.network.logs.empty.body")}
-        icon={NAV_ICON.logs}
+        scene="requests"
         title={t("app.network.logs.empty.title")}
       />
     );
@@ -271,7 +269,7 @@ export function ErrorsSection({ query }: { query: Query }) {
         {toggle}
         <EmptyState
           description={t("app.network.errors.empty.body")}
-          icon={NAV_ICON.errors}
+          scene="done"
           title={t("app.network.errors.empty.title")}
         />
       </div>
@@ -450,7 +448,6 @@ export function PerformanceSection({ query }: { query: Query }) {
     return isUpgrade(load.error) ? (
       <Paywall
         body={t("app.network.performance.paywall.body")}
-        icon={NAV_ICON.performance}
         title={t("app.network.performance.paywall.title")}
       />
     ) : (
@@ -461,7 +458,7 @@ export function PerformanceSection({ query }: { query: Query }) {
     return (
       <EmptyState
         description={t("app.network.performance.empty.body")}
-        icon={NAV_ICON.performance}
+        scene="flat"
         title={t("app.network.performance.empty.title")}
       />
     );

@@ -109,6 +109,7 @@ export const openWorkspace = new Command(
           workspaces.map((w) => ({
             label: w.name,
             description: w.id,
+            detail: w.locked ? t("problem.twoFactor.title") : undefined,
             workspace: w,
           })),
           { placeHolder: t("workspace.pick") },

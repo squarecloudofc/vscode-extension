@@ -136,6 +136,11 @@ export class AppFileSystem implements FileSystemProvider {
     const hit = this.listings.get(key);
     if (hit && Date.now() - hit.at < LIST_TTL) return hit.entries;
     check(dir);
+    // Listings past their time go, or a search across an app keeps every
+    // folder it walked until the key changes. ponytail: a scan per miss,
+    // over the few a 5-second window holds.
+    for (const [old, { at }] of this.listings)
+      if (Date.now() - at >= LIST_TTL) this.listings.delete(old);
     const entries = this.api()
       .then((api) => api.apps.files.list(appId, dir))
       .then(sortEntries);
@@ -298,15 +303,20 @@ export class AppFileSystem implements FileSystemProvider {
         throw FileSystemError.NoPermissions(t("files.otherApp"));
       if (!options.overwrite && (await this.entry(appId, to.path)))
         throw FileSystemError.FileExists(newUri);
+      // Nothing is deleted here to make room. With `overwrite`, VS Code has
+      // already removed the target itself (its own `delete`, after the user
+      // confirmed) before it calls this. If something is there all the same,
+      // the API refuses the move (409) and both sides stay as they were.
       await this.move(appId, from, to.path);
     });
   }
 }
 
 /**
- * 404 → FileNotFound; 401, 403 (BLOCKED_PATH, a role, a scope) and 413 →
- * NoPermissions; no answer, 429 and 5xx → Unavailable; each with the
- * API's error in words. A limit checked here is NoPermissions too.
+ * 404 → FileNotFound; a move onto something that exists → FileExists; 401,
+ * 403 (BLOCKED_PATH, a role, a scope) and 413 → NoPermissions; no answer,
+ * 429 and 5xx → Unavailable; each with the API's error in words. A limit
+ * checked here is NoPermissions too.
  */
 function toFsError(error: unknown, uri: Uri): Error {
   if (error instanceof FileSystemError) return error;
@@ -317,9 +327,11 @@ function toFsError(error: unknown, uri: Uri): Error {
       error instanceof Error ? error.message : uri,
     );
   const message = describeError(error);
-  switch (fsErrorKind(error.status)) {
+  switch (fsErrorKind(error.status, error.code)) {
     case "FileNotFound":
       return FileSystemError.FileNotFound(uri);
+    case "FileExists":
+      return FileSystemError.FileExists(message);
     case "NoPermissions":
       return FileSystemError.NoPermissions(message);
     case "Unavailable":

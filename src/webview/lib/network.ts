@@ -191,6 +191,28 @@ export function normalizeDomain(
   return { domain: host };
 }
 
+/**
+ * What `network.domain` answers when the account has to prove the domain
+ * is its own first: the TXT record to create, or the API's own words when
+ * they don't read as one.
+ */
+export type DomainVerification =
+  { name: string; value: string } | { message: string };
+
+/**
+ * The TXT record in a 403 `DOMAIN_NOT_VERIFIED`'s message ("Create the TXT
+ * record <name> with the value <value> at your DNS provider, then try
+ * again."). Undefined when the API words it another way.
+ */
+export function verificationRecord(
+  message: string,
+): { name: string; value: string } | undefined {
+  const match = /\bTXT record (\S+) with the value (\S+?)[.,;]?(?:\s|$)/.exec(
+    message,
+  );
+  return match ? { name: match[1], value: match[2] } : undefined;
+}
+
 /** What a DNS record is for, from its name: the site's three roles. */
 export function dnsRole(record: {
   name: string;

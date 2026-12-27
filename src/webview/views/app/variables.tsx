@@ -11,7 +11,6 @@ import {
   Table,
   Toasts,
 } from "../../components";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { ENV_KEY, parseEnv } from "../../lib/env";
 import { call } from "../../rpc";
@@ -201,7 +200,7 @@ export function VariablesTab() {
       ) : envs.data && !rows.length ? (
         <EmptyState
           description={t("app.envs.empty.body")}
-          icon={NAV_ICON.env}
+          scene="variables"
           title={t("app.envs.empty.title")}
         />
       ) : (
@@ -276,6 +275,7 @@ export function VariablesTab() {
         cancelLabel={t("panel.cancel")}
         confirmLabel={t("app.envs.delete")}
         danger
+        scene="lost-variable"
         description={t("app.envs.deleteBody")}
         onClose={() => setRemoving(undefined)}
         onConfirm={() =>

@@ -39,6 +39,8 @@ const CONNECT = `${ExtensionID}.setApiKey`;
 export class StatusBarManager implements Disposable {
   private readonly item: StatusBarItem;
   private readonly disposables: Disposable[] = [];
+  /** What the item shows: a refresh that changes none of it writes nothing. */
+  private shown = "";
 
   constructor(private readonly extension: SquareCloudExtension) {
     this.item = window.createStatusBarItem(StatusBarAlignment.Right, 100);
@@ -63,25 +65,25 @@ export class StatusBarManager implements Disposable {
     const { appsLoaded, serviceStatus, user, problem } = state;
     const summary = serviceSummary(serviceStatus);
 
-    this.item.command = user ? OVERVIEW : REFRESH;
-    this.item.backgroundColor = undefined;
-    this.item.tooltip = this.tooltip(state);
+    let command = user ? OVERVIEW : REFRESH;
+    let warning = false;
+    let text: string;
 
     if (!user && !appsLoaded) {
-      this.item.text = "$(sync~spin) Square Cloud";
+      text = "$(sync~spin) Square Cloud";
     } else if (problem?.kind === "offline") {
-      this.item.text = "$(debug-disconnect) Square Cloud";
+      text = "$(debug-disconnect) Square Cloud";
     } else if (problem?.kind === "rateLimit") {
-      this.item.text = "$(watch) Square Cloud";
+      text = "$(watch) Square Cloud";
     } else if (!user && !problem) {
       // An invitation, not a warning: no background.
-      this.item.text = `$(key) ${t("statusBar.signIn")}`;
-      this.item.command = CONNECT;
+      text = `$(key) ${t("statusBar.signIn")}`;
+      command = CONNECT;
     } else if (!user) {
-      this.item.text = "$(warning) Square Cloud";
+      text = "$(warning) Square Cloud";
     } else {
       const needs = needsCount(needsYou(state));
-      const warning =
+      warning =
         needs > 0 || summary === "maintenance" || summary === "degraded";
       const total = state.applications.size;
       const parts = [
@@ -94,12 +96,20 @@ export class StatusBarManager implements Disposable {
       ];
       // The tooltip lists what needs the user and what the status page says.
       if (needs) parts.push(needsLabel(needs));
-      this.item.text = `$(${warning ? "warning" : "cloud"}) ${parts.join(" · ")}`;
-      if (warning)
-        this.item.backgroundColor = new ThemeColor(
-          "statusBarItem.warningBackground",
-        );
+      text = `$(${warning ? "warning" : "cloud"}) ${parts.join(" · ")}`;
     }
+
+    // Every write goes to the window, also one that changes nothing.
+    const tooltip = this.tooltip(state);
+    const shown = [text, command, warning, tooltip.value].join("\n");
+    if (shown === this.shown) return;
+    this.shown = shown;
+    this.item.text = text;
+    this.item.command = command;
+    this.item.tooltip = tooltip;
+    this.item.backgroundColor = warning
+      ? new ThemeColor("statusBarItem.warningBackground")
+      : undefined;
   }
 
   /** Who is connected, what runs, how the platform is, and what to do next. */

@@ -1,10 +1,10 @@
 /*
  * Square Cloud's semantic tokens: the site's colours
  * (front-end/packages/tailwind-config/colors.css, Tailwind's palette for the
- * hues) on the square material of the 2026 retrospective, softened towards
- * the dashboard: a 2 to 4 px radius, short stepped shadows over the
- * dashboard's diffuse one. Components read only these `--sq-*` names, never a
- * raw colour. test/contrast.test.ts holds every text and graphic pair to AA.
+ * hues) and its finish: soft corners, quiet hairlines, a diffuse shadow under
+ * what floats, and the mosaic's cells for what is drawn. Components read only
+ * these `--sq-*` names, never a raw colour. test/contrast.test.ts holds every
+ * text and graphic pair to AA.
  *
  * The theme is the class VS Code puts on <body>: `vscode-dark` and
  * `vscode-light` get Square's dark and light themes. High contrast (both
@@ -16,7 +16,7 @@
  * Declared on <body>, not :root: VS Code sets its --vscode-* variables on
  * <html>, and a var() resolves where it is declared, so tokens on <html>
  * would miss variables defined on <body> (the preview) and derived tokens
- * (--sq-shadow-md from --sq-step) would freeze before the theme applies.
+ * (--sq-shadow-md from --sq-shadow) would freeze before the theme applies.
  */
 
 body {
@@ -37,17 +37,13 @@ body {
   --sq-text-link: var(--vscode-textLink-foreground);
   --sq-shadow: transparent;
   --sq-overlay: rgb(0 0 0 / 0.5);
-  /* The square material. Corner marks and strong edges; the outline of a
-     field or an outlined button; the blueprint grid behind a panel's head;
-     an unlit meter tile; the stepped shadows. High contrast draws no grid,
-     no shadow and no tile fill: outlines carry it. */
-  --sq-mark: var(--sq-border);
+  /* The outline of a field, 3:1 on its ground, and the quieter one of an
+     outlined button, whose label already says it is one. The unlit cells of
+     a meter, a progress bar or a skeleton. */
   --sq-control-line: var(--sq-border);
-  --sq-grid: transparent;
-  --sq-off: transparent;
-  --sq-step: transparent;
-  --sq-step-brand: transparent;
-  /* Lit tiles, square markers, the active tab's bar. */
+  --sq-button-line: var(--sq-border);
+  --sq-off: color-mix(in srgb, var(--sq-foreground) 30%, transparent);
+  /* Lit cells, the active tab's bar. */
   --sq-brand: var(--vscode-foreground);
   --sq-tier-standard: var(--vscode-foreground);
   --sq-tier-pro: var(--vscode-foreground);
@@ -92,9 +88,7 @@ body {
   /* Charts */
   --sq-chart-1: var(--vscode-charts-blue);
   --sq-chart-2: var(--vscode-charts-green);
-  --sq-chart-3: var(--vscode-charts-yellow);
   --sq-chart-4: var(--vscode-charts-purple);
-  --sq-chart-5: var(--vscode-charts-red);
   /* The site's second series (visits, origin latency) and HTTP classes
      (analytics/_shared/chart-colors.ts). */
   --sq-series-2: var(--vscode-charts-orange, var(--vscode-charts-yellow));
@@ -102,6 +96,21 @@ body {
   --sq-http-3xx: var(--vscode-charts-blue);
   --sq-http-4xx: var(--vscode-charts-yellow);
   --sq-http-5xx: var(--vscode-charts-red);
+
+  /* The mosaic (mosaic/painter.ts): an unlit cell of the lattice, four
+     levels of light, the accent; what tints a drawing for a loss or a
+     warning; the brand's solid field and the cells on it. High contrast has
+     no decorative lattice and no field: a drawing is the text's own colour. */
+  --sq-mosaic-1: transparent;
+  --sq-mosaic-2: color-mix(in srgb, var(--sq-foreground) 30%, transparent);
+  --sq-mosaic-3: color-mix(in srgb, var(--sq-foreground) 50%, transparent);
+  --sq-mosaic-4: color-mix(in srgb, var(--sq-foreground) 75%, transparent);
+  --sq-mosaic-5: var(--sq-foreground);
+  --sq-mosaic-6: var(--sq-amber);
+  --sq-mosaic-danger: var(--sq-red);
+  --sq-mosaic-warning: var(--sq-amber);
+  --sq-mosaic-field: var(--sq-background);
+  --sq-mosaic-ink: var(--sq-foreground);
 }
 
 /* Fixed hues, the same in Square's dark and light themes. */
@@ -112,8 +121,6 @@ body.vscode-light {
   --sq-primary-hover: oklch(0.424 0.199 265.638); /* blue-800 */
   --sq-control-border: transparent;
   --sq-input-border: var(--sq-control-line);
-
-  --sq-blue: oklch(0.623 0.214 259.815); /* blue-500 */
 
   /* An alert's title is the status word of its tone: the fixed 600s were
      ~3:1 on white. */
@@ -129,15 +136,15 @@ body.vscode-light {
   --sq-tint-strong: 18%;
   --sq-badge-border: transparent;
 
-  --sq-chart-1: oklch(0.488 0.243 264.376);
-  --sq-chart-2: oklch(0.696 0.17 162.48);
-  --sq-chart-3: oklch(0.769 0.188 70.08);
-  --sq-chart-4: oklch(0.627 0.265 303.9);
-  --sq-chart-5: oklch(0.645 0.246 16.439);
-  --sq-http-2xx: #10b981; /* emerald-500 */
-  --sq-http-3xx: #3b82f6; /* blue-500 */
-  --sq-http-4xx: #f59e0b; /* amber-500 */
-  --sq-http-5xx: #ef4444; /* red-500 */
+  /* The site's status marks, one set for both themes: emerald-700,
+     amber-600 and rose-700 stay apart under colour blindness. */
+  --sq-http-2xx: #007a55;
+  --sq-http-3xx: var(--sq-chart-1);
+  --sq-http-4xx: #e17100;
+  --sq-http-5xx: #c70036;
+
+  --sq-mosaic-field: #1447e6; /* blue-700 */
+  --sq-mosaic-ink: #ffffff;
 }
 
 body.vscode-dark {
@@ -146,18 +153,17 @@ body.vscode-dark {
   --sq-card: oklch(0.128 0.006 262.01); /* square-900 */
   --sq-popover: oklch(0.128 0.006 262.01);
   --sq-muted: oklch(0.177 0.007 258.37); /* square-700 */
-  --sq-accent: oklch(0.149 0.007 258.04); /* square-800 */
+  /* What a hover lights: a step above the muted ground, so it shows on a
+     card, a menu and the console alike. */
+  --sq-accent: oklch(0.208 0.009 255.62); /* square-500 */
   --sq-border: oklch(0.189 0.008 248.23); /* square-600 */
   --sq-input: oklch(0.128 0.006 262.01);
-  /* Marks at 18% of the text, softer than the retrospective's; a control's
-     outline at 42%, which is 3:1 on the background. */
-  --sq-mark: color-mix(in srgb, var(--sq-foreground) 18%, transparent);
+  /* A field's outline at 42% of the text, which is 3:1 on the background; a
+     button's is the site's --input-border, a step above the hairline. */
   --sq-control-line: color-mix(in srgb, var(--sq-foreground) 42%, transparent);
-  --sq-grid: color-mix(in srgb, var(--sq-foreground) 4%, transparent);
+  --sq-button-line: oklch(0.3 0.013 257);
   --sq-off: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
-  --sq-step: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
-  --sq-step-brand: #1d3380;
-  --sq-brand: #4f7cff; /* the retrospective's blue */
+  --sq-brand: oklch(0.623 0.214 259.815); /* blue-500 */
   --sq-tier-standard: #587af8;
   --sq-tier-pro: #e8586e;
   --sq-tier-enterprise: #9678f8;
@@ -168,19 +174,34 @@ body.vscode-dark {
   --sq-text-secondary: oklch(0.681 0.03 253.31); /* square-200 */
   --sq-text-muted: oklch(0.65 0.025 257.51);
   --sq-text-link: oklch(0.707 0.165 254.624); /* blue-400 */
-  --sq-shadow: oklch(0.128 0.006 262.01);
+  --sq-shadow: rgb(0 0 0 / 0.55);
   --sq-primary-foreground: oklch(0.923 0.007 247.87);
 
   --sq-green: oklch(0.723 0.219 149.579); /* green-500 */
-  --sq-amber: #fbbf24; /* amber-400, the retrospective's accent */
+  --sq-amber: #fbbf24; /* amber-400 */
   --sq-red: #e84b54; /* red-500 */
+  --sq-blue: oklch(0.707 0.165 254.624); /* blue-400, in progress */
   /* status-tone.ts: dark:text-green-500, amber-400, red-400, blue-400 */
   --sq-green-text: oklch(0.723 0.219 149.579);
   --sq-amber-text: #fbbf24;
   --sq-red-text: #f3767d;
   --sq-blue-text: oklch(0.707 0.165 254.624);
   --sq-purple-text: oklch(0.714 0.203 305.504); /* purple-400 */
+
+  /* The site's chart series, in order (--series-1..5). */
+  --sq-chart-1: #3987e5;
+  --sq-chart-2: #199e70;
+  --sq-chart-4: #9085e9;
   --sq-series-2: #d95926;
+
+  --sq-mosaic-1: color-mix(in srgb, #ffffff 7%, transparent);
+  --sq-mosaic-2: #122250;
+  --sq-mosaic-3: #1b3a97;
+  --sq-mosaic-4: #2f63f0;
+  --sq-mosaic-5: #8ec5ff;
+  --sq-mosaic-6: #ffd43b;
+  --sq-mosaic-danger: #e5484d;
+  --sq-mosaic-warning: #dfa21c;
 }
 
 body.vscode-light {
@@ -192,13 +213,10 @@ body.vscode-light {
   --sq-accent: oklch(0.92 0.003 257); /* light-300 */
   --sq-border: oklch(0.92 0.003 257);
   --sq-input: oklch(1 0 0);
-  --sq-mark: color-mix(in srgb, var(--sq-foreground) 20%, transparent);
   --sq-control-line: color-mix(in srgb, var(--sq-foreground) 46%, transparent);
-  --sq-grid: color-mix(in srgb, var(--sq-foreground) 4%, transparent);
+  --sq-button-line: oklch(0.86 0.004 257); /* light-400 */
   --sq-off: color-mix(in srgb, var(--sq-foreground) 11%, transparent);
-  --sq-step: color-mix(in srgb, var(--sq-foreground) 12%, transparent);
-  --sq-step-brand: #a9bdf6;
-  --sq-brand: #1447e6; /* blue-700 */
+  --sq-brand: oklch(0.546 0.245 262.881); /* blue-600 */
   --sq-tier-standard: #253cbe;
   --sq-tier-pro: #c83250;
   --sq-tier-enterprise: #663cc8;
@@ -207,35 +225,46 @@ body.vscode-light {
   --sq-text-secondary: oklch(0.149 0.007 258.04); /* square-800 */
   --sq-text-muted: oklch(0.47 0.013 257); /* light-700 */
   --sq-text-link: oklch(0.488 0.243 264.376); /* blue-700 */
-  --sq-shadow: rgba(15, 23, 42, 0.08);
+  --sq-shadow: rgb(15 23 42 / 0.16);
   --sq-primary-foreground: oklch(1 0 0);
 
-  /* The 500s are ~2:1 on white: a square or a tile needs 3:1, so the fills
+  /* The 500s are ~2:1 on white: a dot or a lit cell needs 3:1, so the fills
      are green-700, amber-600 and red-600; the words one step darker, so
      they also hold 4.5:1 on their own badge's wash. */
   --sq-green: oklch(0.527 0.154 150.069);
   --sq-amber: #e17100;
   --sq-red: #d52d37;
+  --sq-blue: oklch(0.488 0.243 264.376); /* blue-700, in progress */
   --sq-green-text: oklch(0.448 0.119 151.328); /* green-800 */
   --sq-amber-text: #a84400;
   --sq-red-text: #ac2129;
   --sq-blue-text: oklch(0.488 0.243 264.376);
   --sq-purple-text: oklch(0.496 0.265 301.924); /* purple-700 */
-  --sq-series-2: #eb6834;
+
+  --sq-chart-1: #2a78d6;
+  --sq-chart-2: #00a06c;
+  --sq-chart-4: #6250d6;
+  --sq-series-2: #e76430;
+
+  --sq-mosaic-1: color-mix(in srgb, #0f2f80 7%, transparent);
+  --sq-mosaic-2: #d9e5fe;
+  --sq-mosaic-3: #a9c4fb;
+  --sq-mosaic-4: #5f8bf6;
+  --sq-mosaic-5: #1447e6;
+  --sq-mosaic-6: #e17100;
+  --sq-mosaic-danger: #e5484d;
+  --sq-mosaic-warning: #d6960a;
 }
 
 /* Shape, type and motion: theme-independent. */
 body {
-  /* Square, a little softened. Status squares, tiles and pixel art stay at
-     0: they are the material itself. */
-  --sq-radius-sm: 2px; /* controls, tags, menu items */
-  --sq-radius: 4px; /* cards, tables, overlays */
-  /* A short hard step over the dashboard's diffuse shadow: a raised control,
-     a menu or tooltip, a dialog or toast, the primary button. */
-  --sq-shadow-sm: 2px 2px 0 var(--sq-step);
-  --sq-shadow-md: 3px 3px 0 var(--sq-step), 0 0 12px 4px var(--sq-shadow);
-  --sq-shadow-lg: 4px 4px 0 var(--sq-step), 0 0 16px 8px var(--sq-shadow);
-  --sq-shadow-brand: 2px 2px 0 var(--sq-step-brand);
+  /* The site's corners. The mosaic's cells stay square. */
+  --sq-radius-sm: 6px; /* controls, tags, menu items */
+  --sq-radius: 8px; /* cards, tables, menus */
+  --sq-radius-lg: 10px; /* dialogs */
+  /* What floats: a menu, a tooltip or a toast; a dialog or a drawer. */
+  --sq-shadow-md: 0 8px 24px -8px var(--sq-shadow);
+  --sq-shadow-lg: 0 24px 60px -20px var(--sq-shadow);
 
   --sq-font:
     "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -244,30 +273,10 @@ body {
   --sq-font-size: 13px;
 
   --sq-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* The retrospective's spring, for a toast coming in and nothing else. */
-  --sq-spring: linear(
-    0,
-    0.009,
-    0.035 2.1%,
-    0.141 4.4%,
-    0.723 12.9%,
-    0.938 16.7%,
-    1.017 18.4%,
-    1.077 20.4%,
-    1.121 22.8%,
-    1.149 25.7%,
-    1.159 29.6%,
-    1.14 34.9%,
-    1.079 43%,
-    1.04 48.3%,
-    1.016 53.4%,
-    0.999 61.6%,
-    0.995 71.2%,
-    1
-  );
-  --sq-duration-fast: 120ms;
-  --sq-duration: 180ms;
-  --sq-duration-slow: 240ms;
+  /* The site's two durations: hovers and small reveals, overlays. Only the
+     mosaic's cells move in steps, a whole cell at a time. */
+  --sq-duration-fast: 150ms;
+  --sq-duration: 200ms;
   /* A chart drawing itself in, once. */
   --sq-duration-reveal: 700ms;
 }
@@ -294,6 +303,15 @@ body.surface-sidebar,
   --sq-text-muted: var(--vscode-descriptionForeground);
   --sq-font: var(--vscode-font-family, system-ui, sans-serif);
   --sq-font-size: var(--vscode-font-size, 13px);
+}
+
+/* VS Code's dark sidebar is lighter than Square's background: the dim
+   levels of the mosaic take the site's softer dark there. */
+body.vscode-dark.surface-sidebar,
+.vscode-dark .surface-sidebar {
+  --sq-mosaic-2: #263b78;
+  --sq-mosaic-3: #2b4db4;
+  --sq-mosaic-4: #4a7bf7;
 }
 
 /* Square's border colour is tuned for Square's own near-black and white;

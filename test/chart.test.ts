@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  curvePath,
   niceByteTicks,
   niceTicks,
   sparkColumns,
-  stepPath,
   timeTickCount,
   yAt,
 } from "../src/webview/lib/chart.ts";
@@ -55,17 +55,64 @@ test("yAt maps 0 to the bottom and the top tick to 0, clamped", () => {
   assert.equal(yAt(5, 0, 200), 200);
 });
 
-test("stepPath holds each sample as a plateau and ends on the last one", () => {
-  assert.equal(stepPath([]), "");
-  assert.equal(stepPath([[4, 2]]), "M4,2");
+/** The numbers of a path, command by command: `C` has two control points
+ *  and then the point it ends on. */
+const commands = (d: string) =>
+  [...d.matchAll(/([MLC])([^MLC]+)/g)].map((m) => ({
+    type: m[1],
+    values: (m[2] ?? "").split(",").map(Number),
+  }));
+
+test("curvePath is nothing, a point or a straight line below three samples", () => {
+  assert.equal(curvePath([]), "");
+  assert.equal(curvePath([[4, 2]]), "M4,2");
   assert.equal(
-    stepPath([
+    curvePath([
       [0, 10],
       [10, 4],
-      [15, 8],
     ]),
-    "M0,10H5V4H12.5V8H15",
+    "M0,10L10,4",
   );
+});
+
+test("curvePath goes through every sample and never past one", () => {
+  // y grows downward: 100 is the axis (a reading of zero), 0 the top tick.
+  const points: [number, number][] = [
+    [0, 100],
+    [10, 100],
+    [20, 0],
+    [30, 100],
+    [40, 100],
+    [55, 40],
+    [60, 90],
+  ];
+  const path = commands(curvePath(points));
+  assert.deepEqual(path[0], { type: "M", values: [0, 100] });
+  assert.equal(path.length, points.length);
+  path.slice(1).forEach(({ type, values }, j) => {
+    const [ax, ay] = points[j] ?? [0, 0];
+    const [bx, by] = points[j + 1] ?? [0, 0];
+    assert.equal(type, "C");
+    assert.deepEqual(values.slice(4), [bx, by], `ends on sample ${j + 1}`);
+    // Both control points between the two samples: no dip under the axis,
+    // no peak over the highest reading, no loop back in time.
+    for (const k of [0, 2]) {
+      const [x = 0, y = 0] = values.slice(k, k + 2);
+      assert.ok(x >= ax && x <= bx, `x of segment ${j}`);
+      assert.ok(y >= Math.min(ay, by) && y <= Math.max(ay, by), `y of ${j}`);
+    }
+  });
+});
+
+test("curvePath holds two samples at the same x without a NaN", () => {
+  const d = curvePath([
+    [0, 5],
+    [10, 5],
+    [10, 9],
+    [20, 9],
+  ]);
+  assert.ok(!d.includes("NaN"), d);
+  assert.ok(d.endsWith("20,9"), d);
 });
 
 test("sparkColumns keeps a column's peak, lights at least one square and marks the top", () => {

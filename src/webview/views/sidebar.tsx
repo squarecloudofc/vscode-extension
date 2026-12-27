@@ -11,6 +11,7 @@ import {
   Input,
   Menu,
   type MenuEntry,
+  type SceneName,
   Skeleton,
   StatusDot,
   type Tone,
@@ -85,6 +86,7 @@ function Overview({
   const databases = state.databases.filter(match);
   const personal = state.workspace === null;
   const empty = !state.apps.length && !state.databases.length;
+  const locked = state.workspaces.find((w) => w.id === state.workspace)?.locked;
 
   return (
     <main class="side">
@@ -110,7 +112,7 @@ function Overview({
       </div>
 
       {empty ? (
-        <Empty account={account} personal={personal} />
+        <Empty account={account} locked={locked} personal={personal} />
       ) : q && !apps.length && !databases.length ? (
         <p class="side__note">
           {t("sidebar.noMatch", { QUERY: query.trim() })}
@@ -326,7 +328,12 @@ function Workspaces({ state }: { state: SidebarState }) {
     },
     ...state.workspaces.map((workspace) => ({
       label: workspace.name,
-      icon: workspace === selected ? ("check" as const) : undefined,
+      icon:
+        workspace === selected
+          ? ("check" as const)
+          : workspace.locked
+            ? ("lock-simple" as const)
+            : undefined,
       onSelect: pick(workspace.id),
     })),
     "separator",
@@ -726,16 +733,33 @@ function Blob({ blob }: { blob: NonNullable<SidebarState["blob"]> }) {
 export function Empty({
   account,
   personal,
+  locked,
 }: {
   account: Account;
   personal: boolean;
+  /** The workspace on screen requires two-step verification first. */
+  locked?: boolean;
 }) {
+  if (locked)
+    return (
+      <EmptyState
+        action={
+          <Button onClick={() => call("link", { key: "security" })}>
+            {t("problem.twoFactor.action")}
+          </Button>
+        }
+        class="side__empty"
+        description={t("apiError.TWO_FACTOR_REQUIRED")}
+        scene="lock"
+        title={t("problem.twoFactor.title")}
+      />
+    );
   if (!personal)
     return (
       <EmptyState
         class="side__empty"
         description={t("sidebar.workspaceEmpty.body")}
-        glyph="folder"
+        scene="apps"
         title={t("sidebar.workspaceEmpty.title")}
       />
     );
@@ -749,7 +773,7 @@ export function Empty({
         }
         class="side__empty"
         description={t("sidebar.plan.body")}
-        glyph="mark"
+        scene="plan"
         title={t("dashboard.plan.title")}
       />
     );
@@ -771,7 +795,7 @@ export function Empty({
       }
       class="side__empty"
       description={t("sidebar.empty.body")}
-      glyph="upload"
+      scene="apps"
       title={t("sidebar.empty.title")}
     />
   );
@@ -799,6 +823,14 @@ const PROBLEMS: Record<string, () => [string, string]> = {
   error: () => [t("problem.error.title"), t("problem.error.body")],
 };
 
+/** What each one draws: a weak signal, a dial for the wait, the key to
+ *  connect again. Anything else is the cut way to the data, in red. */
+const PROBLEM_SCENE: Record<string, [SceneName, ("warning" | "failed")?]> = {
+  offline: ["signal"],
+  rateLimit: ["waiting", "warning"],
+  session: ["key"],
+};
+
 /** The account never loaded: why, and what happens next. */
 export function Problem({
   problem,
@@ -806,6 +838,7 @@ export function Problem({
   problem: NonNullable<SidebarState["problem"]>;
 }) {
   const [title, body] = (PROBLEMS[problem.kind] ?? PROBLEMS.error)();
+  const [scene, tone] = PROBLEM_SCENE[problem.kind] ?? ["gone", "failed"];
   const left = useCountdown(problem.retryAt);
   const seconds = Math.ceil(left / 1000);
   return (
@@ -843,8 +876,9 @@ export function Problem({
           ) : null}
         </>
       }
-      glyph={problem.kind === "offline" ? "cloud" : "cross"}
+      scene={scene}
       title={title}
+      tone={tone}
     />
   );
 }

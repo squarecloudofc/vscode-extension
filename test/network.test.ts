@@ -14,6 +14,7 @@ import {
   statusClass,
   toggleFilter,
   validWindow,
+  verificationRecord,
   visitRows,
 } from "../src/webview/lib/network.ts";
 
@@ -131,6 +132,33 @@ test("a custom domain is normalised like the site does", () => {
   assert.deepEqual(normalizeDomain("my-bot.squareweb.app"), {
     error: "reserved",
   });
+});
+
+test("a domain new to the account: the TXT record is read from the message", () => {
+  assert.deepEqual(
+    verificationRecord(
+      "Create the TXT record _squarecloud-verify.example.com with the value 0123456789abcdef0123456789abcdef at your DNS provider, then try again.",
+    ),
+    {
+      name: "_squarecloud-verify.example.com",
+      value: "0123456789abcdef0123456789abcdef",
+    },
+  );
+  // The value closing the sentence keeps no full stop.
+  assert.deepEqual(
+    verificationRecord(
+      "Add a TXT record _v.shop.example.com with the value a1b2.",
+    ),
+    { name: "_v.shop.example.com", value: "a1b2" },
+  );
+  // Other words: no record, and the message itself is what gets shown.
+  for (const other of [
+    "",
+    "DOMAIN_NOT_VERIFIED",
+    "Verify this domain in the dashboard first.",
+    "Create the TXT record _squarecloud-verify.example.com at your DNS provider.",
+  ])
+    assert.equal(verificationRecord(other), undefined, other);
 });
 
 test("DNS records get the site's roles", () => {

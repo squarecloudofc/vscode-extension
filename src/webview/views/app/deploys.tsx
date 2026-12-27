@@ -13,7 +13,6 @@ import {
   type Tone,
 } from "../../components";
 import { Icon } from "../../components/icon";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { formatDateTime } from "../../lib/format";
 import { call, isRoleDenied } from "../../rpc";
@@ -101,7 +100,7 @@ export function DeploysTab() {
     return isRoleDenied(load.error) ? (
       <EmptyState
         description={t("app.deploys.role")}
-        icon="lock-simple"
+        scene="lock"
         title={t("app.role")}
       />
     ) : (
@@ -312,7 +311,7 @@ export function DeploysTab() {
           <div class="card__body">
             <EmptyState
               description={t("app.deploys.empty.body")}
-              icon={NAV_ICON.deploys}
+              scene="deploys"
               title={t("app.deploys.empty.title")}
             />
           </div>
@@ -337,6 +336,7 @@ export function DeploysTab() {
             : t("app.deploys.unlink")
         }
         danger
+        scene="unlinked"
         description={
           confirm === "webhook"
             ? t("app.deploys.removeWebhookBody")

@@ -4,11 +4,12 @@ import { commands, Uri, window, workspace } from "vscode";
 
 import type { SquareCloudExtension } from "@/managers/extension";
 import { t } from "@/lib/l10n";
-import { describeError } from "@/lib/utils/errors";
+import { describeError, isApiError } from "@/lib/utils/errors";
 import { paced } from "@/lib/utils/pace";
 import { AppFileSystem } from "@/providers/files";
 import {
   baseName,
+  DESTINATION_EXISTS,
   joinPath,
   MAX_FILE_BYTES,
   normalizePath,
@@ -72,9 +73,15 @@ export function filesHandlers(
       const from = pathOf(params, "from");
       const to = pathOf(params, "to");
       if (from === to) return;
-      if (await fs.entry(id, to).catch(() => undefined))
-        throw new Error(t("files.exists", { NAME: baseName(to) }));
-      await fs.move(id, from, to);
+      const taken = () => new Error(t("files.exists", { NAME: baseName(to) }));
+      if (await fs.entry(id, to).catch(() => undefined)) throw taken();
+      // The listing can be a few seconds old: the API has the last word,
+      // and it never replaces what is there.
+      await fs.move(id, from, to).catch((error: unknown) => {
+        throw isApiError(error) && error.code === DESTINATION_EXISTS
+          ? taken()
+          : error;
+      });
     },
 
     "files.delete": async (params) => fs.remove(id, pathOf(params)),

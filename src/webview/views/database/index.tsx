@@ -11,6 +11,7 @@ import {
   type Tone,
 } from "../../components";
 import { Logo } from "../../components/icon";
+import { PageHead } from "../../components/mosaic";
 import { NAV_ICON, type NavIconName } from "../../icons";
 import { locale, t } from "../../l10n";
 import { engineName } from "../../lib/database";
@@ -225,8 +226,8 @@ export function DatabasePanel({ state }: { state: PanelInit | undefined }) {
 
   return (
     <main class="page">
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <span class="page__logo">
             <Logo kind="database" size={24} value={db.type} />
           </span>
@@ -258,7 +259,7 @@ export function DatabasePanel({ state }: { state: PanelInit | undefined }) {
             </p>
           </div>
         </div>
-        <div class="page__actions">
+        <div class="page__actions" data-calm="">
           {/* One labelled action: Start when it's stopped, else Stop. */}
           {!reach.power ? null : running === false ? (
             <Button
@@ -284,7 +285,7 @@ export function DatabasePanel({ state }: { state: PanelInit | undefined }) {
           )}
           <Menu items={menu} label={t("dashboard.more")} />
         </div>
-      </header>
+      </PageHead>
 
       <Tabs
         items={tabs.map((id) => ({

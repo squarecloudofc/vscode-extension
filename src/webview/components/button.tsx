@@ -17,7 +17,7 @@ export type ButtonProps = ButtonBase & {
   size?: "md" | "sm" | "xs";
   icon?: IconName;
   /**
-   * In flight: disabled, announced as busy, with the loading squares where
+   * In flight: disabled, announced as busy, with the loading cells where
    * the icon was (or over the label, so the width holds).
    */
   busy?: boolean;
@@ -50,7 +50,7 @@ export function Button({
       disabled={disabled || busy}
       type={type}
     >
-      {busy ? <Loader compact /> : icon ? <Icon name={icon} /> : null}
+      {busy ? <Loader /> : icon ? <Icon name={icon} /> : null}
       {busy && !icon ? <span class="btn__label">{children}</span> : children}
     </button>
   );
@@ -95,7 +95,7 @@ export function IconButton({
         disabled={disabled || busy}
         type={type}
       >
-        {busy ? <Loader compact /> : <Icon name={icon} />}
+        {busy ? <Loader /> : <Icon name={icon} />}
       </button>
     </Tooltip>
   );

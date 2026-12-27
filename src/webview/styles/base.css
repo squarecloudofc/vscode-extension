@@ -1,34 +1,34 @@
 /*
- * Base styles and every component's look: the site's packages/ui in one
- * material, squares, a little softened. Rules: 2 px radius on controls, 4 px
- * on cards and overlays, none on status squares, meter tiles and pixel art;
- * 1 px hairlines; 11 px uppercase section labels; Fira Mono with tabular
- * figures for numbers; status as an 8 px square whose shape says the state,
- * plus its word. Motion is 120–240 ms on --sq-ease, opacity and transform
- * only. Three things loop, all in steps: loading (the squares, and the
- * skeleton blocks that wait with them), the amber "in transition" blink and
- * a busy toast's marching strip. Nothing moves under prefers-reduced-motion.
- * No gradient as decoration (the few here draw hard-edged squares).
+ * Base styles and every component's look: the site's packages/ui finish.
+ * Rules: 6 px corners on controls, 8 px on cards and tables, 10 px on
+ * dialogs; 1 px hairlines; sentence-case labels at 12 to 13 px; Fira Mono
+ * with tabular figures for numbers; status as a round dot whose shape says
+ * the state, plus its word. What is empty, failed, locked or waiting is drawn
+ * in the mosaic (components/mosaic.tsx), and so is everything that loads or
+ * measures: cells of 4 px every 6 px. Motion is 150 or 200 ms on --sq-ease,
+ * opacity and transform only; the cells alone move in steps, a whole cell at
+ * a time. Nothing moves under reduced motion, the system's or VS Code's.
  */
 
-/* Fonts: copied to dist/fonts by esbuild.js, next to this file once built. */
+/* Fonts: copied to dist/fonts by esbuild.js, next to this file once built.
+   Inter is cut by scripts/fonts/subset.py to the weights 400 to 900 and, in
+   Latin Extended, to the characters of this unicode-range. */
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
+  font-weight: 400 900;
   src: url("./fonts/inter-latin-ext-wght-normal.woff2")
     format("woff2-variations");
   unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
-    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    U+0100-017F, U+018F, U+01CD-01DC, U+0218-021B, U+0259, U+1E80-1E85, U+1E9E,
+    U+1EF2-1EF3, U+2020;
 }
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
+  font-weight: 400 900;
   src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -101,6 +101,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Native controls (a date picker, a select's list, a scrollbar) follow the
+   theme, not the system. */
+body:is(.vscode-light, .vscode-high-contrast-light) {
+  color-scheme: light;
+}
+body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light)) {
+  color-scheme: dark;
+}
+
 .surface-sidebar {
   color: var(--sq-foreground);
   background: var(--sq-background);
@@ -138,26 +147,15 @@ p {
   flex: none;
 }
 
-/* Section label: 11 px, uppercase, wide tracking (metric-tile.tsx). */
+/* A section's or a stat's label (metric-tile.tsx). */
 .label {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--sq-text-muted);
-}
-
-/* A square marker before a card's title or a legend. */
-.label--mark::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  background: var(--sq-brand);
 }
 
 /* IDs, numbers and logs. */
@@ -189,20 +187,19 @@ p {
   background: transparent;
   transition:
     background-color var(--sq-duration-fast) var(--sq-ease),
-    color var(--sq-duration-fast) var(--sq-ease),
-    box-shadow var(--sq-duration-fast) var(--sq-ease),
-    transform var(--sq-duration-fast) var(--sq-ease);
+    border-color var(--sq-duration-fast) var(--sq-ease),
+    color var(--sq-duration-fast) var(--sq-ease);
 }
 /* :where() keeps a state at its class's weight, so a context's own rule for
    the element (".tabs-bar > .btn") is never outranked by one it comes after. */
 .btn:active:where(:not(:disabled)) {
-  transform: translate(1px, 1px);
+  opacity: 0.8;
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-/* In flight: the loading squares take the icon's place, or the label's when
+/* In flight: the loading cells take the icon's place, or the label's when
    there is no icon, so the button keeps its width. */
 .btn[aria-busy="true"] {
   opacity: 0.75;
@@ -222,10 +219,6 @@ p {
   height: 40px;
   padding: 0 16px;
 }
-.btn--sm {
-  height: 36px;
-  padding: 0 12px;
-}
 .btn--xs {
   height: 32px;
   padding: 0 8px;
@@ -239,33 +232,23 @@ p {
   width: 36px;
   height: 36px;
 }
-/* The one filled button: a short blue step under it, which it rises from on
-   hover and sinks into when pressed. */
+/* The one filled button: flat blue-700. */
 .btn--primary {
   color: var(--sq-primary-foreground);
   background: var(--sq-primary);
-  box-shadow: var(--sq-shadow-brand);
-}
-.btn--primary:disabled {
-  box-shadow: none;
 }
 .btn--primary:hover:not(:disabled) {
   background: var(--sq-primary-hover);
-  box-shadow: 3px 3px 0 var(--sq-step-brand);
-  transform: translate(-1px, -1px);
 }
-.btn--primary:active:not(:disabled) {
-  box-shadow: 1px 1px 0 var(--sq-step-brand);
-  transform: translate(1px, 1px);
-}
+/* Outlined: its label says it is a button, so the line stays quiet. */
 .btn--secondary {
-  border-color: var(--sq-control-line);
+  border-color: var(--sq-button-line);
   color: var(--sq-foreground);
   background: var(--sq-background);
 }
 .btn--secondary:hover:not(:disabled),
 .btn--secondary[aria-expanded="true"] {
-  background: var(--sq-muted);
+  background: var(--sq-accent);
 }
 .btn--ghost {
   color: var(--sq-text-secondary);
@@ -289,14 +272,26 @@ p {
   );
 }
 
-/* ---- Loader: the loading squares (components/status.tsx) ---- */
+/* ---- Loading in cells: spinner, skeleton, progress (packages/ui loading.css) ---- */
 
+/* Whatever is painted inside, cut into the mosaic's cells. A height is
+   6n - 2 px. Gradients, not pictures: the webview loads no data: URI. */
+.cells {
+  mask-image:
+    linear-gradient(90deg, #000 4px, #0000 0),
+    linear-gradient(#000 4px, #0000 0);
+  mask-size: 6px 6px;
+  mask-composite: intersect;
+  forced-color-adjust: none;
+}
+
+/* The spinner: eight cells around a square in an icon's 16 px box, the light
+   running along them a cell at a time (components/status.tsx). */
 .loader {
-  display: inline-flex;
+  display: inline-grid;
   flex: none;
-  align-items: flex-end;
-  gap: 3px;
-  height: 12px;
+  grid-template: repeat(3, 4px) / repeat(3, 4px);
+  gap: 2px;
   color: var(--sq-brand);
   forced-color-adjust: none;
 }
@@ -306,46 +301,147 @@ p {
 .btn--wait > .loader {
   position: absolute;
   inset: 0;
-  width: auto;
-  height: auto;
-  align-items: center;
-  justify-content: center;
+  place-content: center;
 }
 .loader > i {
-  width: 5px;
-  height: 5px;
   background: currentColor;
-  animation: sq-wave 0.9s steps(4) infinite;
+  /* Without motion the light rests at the top left, with its tail. */
+  opacity: max(0.2, 1 - mod(8 - var(--n), 8) * 0.27);
+  animation: sq-spin 0.8s step-end calc(var(--n) * 0.1s - 0.8s) infinite;
 }
-.loader > i:where(:nth-child(2)) {
-  animation-delay: 0.12s;
-}
-.loader > i:where(:nth-child(3)) {
-  animation-delay: 0.24s;
-}
-.loader > i:where(:nth-child(4)) {
-  animation-delay: 0.36s;
-}
+/* The middle of the square is empty. */
 .loader > i:where(:nth-child(5)) {
-  animation-delay: 0.48s;
-}
-/* Three squares in an icon's 16 px box. */
-.loader--compact {
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 16px;
-  height: 16px;
-}
-.loader--compact > i {
-  width: 4px;
-  height: 4px;
+  visibility: hidden;
 }
 
-/* ---- Status square (entity-status-badge.tsx, status-tone.ts) ---- */
+/* A block that waits: unlit cells, and a light that crosses them a column
+   at a time, so it always falls on the lattice. Each column of blocks starts
+   120 ms after the last. A busy toast wears one row of it on its top edge. */
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  /* Off screen its light stands still. */
+  content-visibility: auto;
+  forced-color-adjust: none;
+}
+.skeleton::before,
+.skeleton::after,
+.toast--busy::before,
+.toast--busy::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.skeleton::before,
+.toast--busy::before {
+  background:
+    conic-gradient(from 270deg at 4px 4px, var(--sq-off) 25%, #0000 0) 0 0 / 6px
+    6px;
+}
+/* One light every 360 px: eleven columns of lit cells, brightest in the
+   middle. The masks cut the columns' light to that ramp and to rows. */
+.skeleton::after,
+.toast--busy::after {
+  left: -66px;
+  width: calc(100% + 66px);
+  background: linear-gradient(90deg, var(--sq-brand) 4px, #0000 0) 0 0 / 6px;
+  mask-image:
+    linear-gradient(90deg, #0000, #000c 33px, #0000 66px),
+    linear-gradient(#000 4px, #0000 0);
+  mask-size:
+    360px 100%,
+    100% 6px;
+  mask-composite: intersect;
+  animation: sq-wait 2.4s steps(60) calc(var(--sk-col, 0) * 120ms) infinite;
+}
+/* Whole cells only, in the middle of the height it is given. */
+.skeleton {
+  clip-path: inset(0 calc(100% - round(down, 100% + 2px, 6px)) 0 0);
+}
+.skeleton::before {
+  width: round(down, 100% + 2px, 6px);
+}
+.skeleton::before,
+.skeleton::after {
+  bottom: 0;
+  height: calc(round(down, 100% + 2px, 6px) - 2px);
+  margin-block: auto;
+}
+
+/* How far something has come, in one row of cells (the uploads' bars). */
+progress.cells {
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  background: var(--sq-off);
+  appearance: none;
+}
+progress.cells::-webkit-progress-bar {
+  background: none;
+}
+progress.cells::-webkit-progress-value {
+  background: var(--sq-brand);
+  transition: width var(--sq-duration) var(--sq-ease);
+}
+
+/* ---- The mosaic's drawings (components/mosaic.tsx) ---- */
+
+/* The box a drawing of the mosaic stands in (components/mosaic.tsx): its
+   canvas fills it, on the page's own ground. A tone tints the four levels of
+   light from one colour. */
+.mosaic {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--sq-background);
+}
+.mosaic__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mosaic--danger {
+  --tint: var(--sq-mosaic-danger);
+}
+.mosaic--warning {
+  --tint: var(--sq-mosaic-warning);
+}
+.mosaic--danger,
+.mosaic--warning {
+  --sq-mosaic-2: color-mix(in oklab, var(--tint) 24%, var(--sq-background));
+  --sq-mosaic-3: color-mix(in oklab, var(--tint) 52%, var(--sq-background));
+  --sq-mosaic-4: var(--tint);
+  --sq-mosaic-5: color-mix(in oklab, var(--tint) 45%, var(--sq-foreground));
+}
+/* The brand's solid field, white cells on blue: one per screen. */
+.mosaic--full {
+  --sq-mosaic-1: color-mix(in srgb, var(--sq-mosaic-ink) 12%, transparent);
+  --sq-mosaic-2: color-mix(in srgb, var(--sq-mosaic-ink) 30%, transparent);
+  --sq-mosaic-3: color-mix(in srgb, var(--sq-mosaic-ink) 55%, transparent);
+  --sq-mosaic-4: color-mix(in srgb, var(--sq-mosaic-ink) 77%, transparent);
+  --sq-mosaic-5: var(--sq-mosaic-ink);
+  background: var(--sq-mosaic-field);
+}
+/* A read that failed crosses its drawing in red; a wait keeps the accent. */
+.mosaic--failed {
+  --sq-mosaic-6: var(--sq-red);
+}
+/* High contrast draws no decorative lattice, whatever the tone. */
+:where(body[class*="vscode-high-contrast"]) .mosaic {
+  --sq-mosaic-1: transparent;
+}
+
+/* ---- Status dot (entity-status-badge.tsx, status-tone.ts) ---- */
 
 /* The shape says the state too, never the colour alone: full is running,
-   hollow is stopped, blinking is in transition, half is unknown. */
+   hollow is stopped, breathing is in transition, half is unknown. */
 .status {
   display: inline-flex;
   align-items: center;
@@ -360,6 +456,7 @@ p {
   flex: none;
   width: 8px;
   height: 8px;
+  border-radius: 50%;
   background: var(--tone-dot);
   forced-color-adjust: none;
 }
@@ -369,10 +466,10 @@ p {
 }
 .status--muted > .status__dot {
   border: 1px solid var(--tone-dot);
-  background: linear-gradient(135deg, var(--tone-dot) 50%, transparent 50%);
+  background: linear-gradient(90deg, var(--tone-dot) 50%, transparent 50%);
 }
 .status__dot--pulse {
-  animation: sq-blink 1s steps(2, jump-none) infinite;
+  animation: sq-pulse 1.6s ease-in-out infinite;
 }
 .status--green {
   --tone-dot: var(--sq-green);
@@ -403,9 +500,9 @@ p {
   align-items: center;
   gap: 6px;
   height: 20px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 1px solid var(--badge-border, var(--sq-badge-border));
-  border-radius: var(--sq-radius-sm);
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
@@ -418,7 +515,7 @@ p {
   );
 }
 .badge--sm {
-  font-size: 10px;
+  font-size: 11px;
 }
 .badge--primary {
   --badge-text: var(--sq-primary-foreground);
@@ -442,21 +539,22 @@ p {
   --badge-fill: var(--sq-purple-text);
 }
 .badge--outline {
-  --badge-text: var(--sq-foreground);
+  --badge-text: var(--sq-text-primary);
   --badge-fill: transparent;
-  --badge-border: var(--sq-border);
+  --badge-border: var(--sq-button-line);
 }
-/* A plan: its name in plain text after a square in the tier's colour, so a
+/* A plan: its name in plain text after a dot in the tier's colour, so a
    Pro account never reads as an error. */
 .badge--tier {
   --badge-text: var(--sq-foreground);
   --badge-fill: transparent;
-  --badge-border: var(--sq-mark);
+  --badge-border: var(--sq-button-line);
 }
 .badge--tier::before {
   content: "";
   width: 6px;
   height: 6px;
+  border-radius: 50%;
   background: var(--tier, var(--sq-text-muted));
   forced-color-adjust: none;
 }
@@ -484,8 +582,14 @@ p {
   justify-content: space-between;
   gap: 12px;
   min-height: 48px;
-  padding: 12px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--sq-border);
+}
+/* A card's title: sentence case, in the text's own colour. */
+:is(.card__header, .uploads__head) > .label {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--sq-foreground);
 }
 .card__actions {
   display: flex;
@@ -494,27 +598,8 @@ p {
   margin: -6px -8px -6px 0;
 }
 .card__body {
-  padding: 16px 20px;
+  padding: 16px;
 }
-/* The site's frame: a faint square in each corner. On the stat grid and on
-   a card that asks for it (`marks`), not on everything. */
-.marks {
-  position: relative;
-}
-.marks::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  background:
-    linear-gradient(var(--sq-off), var(--sq-off)) 0 0,
-    linear-gradient(var(--sq-off), var(--sq-off)) 100% 0,
-    linear-gradient(var(--sq-off), var(--sq-off)) 0 100%,
-    linear-gradient(var(--sq-off), var(--sq-off)) 100% 100%;
-  background-repeat: no-repeat;
-  background-size: 3px 3px;
-  pointer-events: none;
-}
-
 /* gap-px over the border colour: the hairlines between cells. Two columns
    in a narrow panel, one in a very narrow one; an odd last cell spans the
    row so no empty cell shows the border colour. */
@@ -525,7 +610,7 @@ p {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 1px;
-  /* A <dl> comes with margins: the corner marks sit in the grid's corners. */
+  /* A <dl> comes with margins. */
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--sq-border);
@@ -550,8 +635,7 @@ p {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  min-height: 104px;
-  padding: 16px 20px;
+  padding: 16px;
   background: var(--sq-card);
   transition: opacity var(--sq-duration) var(--sq-ease);
 }
@@ -564,10 +648,14 @@ p {
   align-items: baseline;
   gap: 6px 4px;
   min-width: 0;
-  font: 500 20px / 1 var(--sq-mono);
+  font: 600 20px / 1 var(--sq-font);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   color: var(--sq-foreground);
+}
+/* The site keeps the mono for ids and values in rows: here the sans. */
+.stat__value .mono {
+  font-family: inherit;
 }
 .stat__unit {
   font: 400 12px / 1 var(--sq-font);
@@ -615,7 +703,6 @@ p {
 }
 .tab:hover:where(:not(:disabled)) {
   color: var(--sq-foreground);
-  background: var(--sq-muted);
 }
 .tab:disabled {
   opacity: 0.5;
@@ -624,11 +711,10 @@ p {
 .tab:focus-visible {
   outline-offset: -2px;
 }
-/* The active tab is a block with a blue bar under it: the bar is the cue
-   that doesn't depend on the block's shade (high contrast has no shade). */
+/* The active tab: the text's own colour and a blue bar under it, the cue
+   that holds in high contrast. */
 .tab[aria-selected="true"] {
   color: var(--sq-foreground);
-  background: var(--sq-muted);
 }
 .tab::after {
   content: "";
@@ -638,6 +724,9 @@ p {
   background: var(--sq-brand);
   opacity: 0;
   transition: opacity var(--sq-duration-fast) var(--sq-ease);
+}
+.tab:hover:where(:not(:disabled))::after {
+  opacity: 0.35;
 }
 .tab[aria-selected="true"]::after {
   opacity: 1;
@@ -675,7 +764,6 @@ p {
 }
 .tabs-bar > .btn[data-active] {
   color: var(--sq-foreground);
-  background: var(--sq-muted);
   box-shadow: inset 0 -2px 0 var(--sq-brand);
 }
 @container (max-width: 980px) {
@@ -692,7 +780,7 @@ p {
   padding: 2px;
   overflow: visible;
   border: 1px solid var(--sq-border);
-  border-radius: var(--sq-radius-sm);
+  border-radius: var(--sq-radius);
   background: var(--sq-muted);
   box-shadow: none;
 }
@@ -700,7 +788,7 @@ p {
   height: 100%;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: 1px;
+  border-radius: 5px;
   font-size: 12px;
 }
 .tabs--pill .tab::after {
@@ -710,13 +798,15 @@ p {
   background: none;
 }
 .tabs--pill .tab[aria-selected="true"] {
-  border-color: var(--sq-mark);
+  border-color: var(--sq-border);
   background: var(--sq-background);
 }
 
 /* ---- Table (data-display/table.tsx) ---- */
 
 .table-wrap {
+  /* Holds a header's hidden label, which would widen the page otherwise. */
+  position: relative;
   overflow: auto;
   border: 1px solid var(--sq-border);
   border-radius: var(--sq-radius);
@@ -864,10 +954,10 @@ p {
   margin: 0;
   max-width: 280px;
   padding: 6px 10px;
-  border: 1px solid var(--sq-mark);
+  border: 1px solid var(--sq-border);
   border-radius: var(--sq-radius-sm);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-sm);
+  box-shadow: var(--sq-shadow-md);
   font-size: 12px;
   line-height: 1.4;
   color: var(--sq-text-secondary);
@@ -885,7 +975,7 @@ p {
   max-height: min(400px, calc(100vh - 16px));
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid var(--sq-mark);
+  border: 1px solid var(--sq-border);
   border-radius: var(--sq-radius);
   background: var(--sq-popover);
   box-shadow: var(--sq-shadow-md);
@@ -901,7 +991,7 @@ p {
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: var(--sq-radius-sm);
+  border-radius: 5px;
   background: none;
   font: inherit;
   font-size: 13px;
@@ -909,13 +999,17 @@ p {
   color: inherit;
   cursor: default;
 }
-/* The item under the pointer or the arrow keys: a blue bar on its left. */
+/* The item under the pointer or the arrow keys. */
 .menu__item:focus,
 .menu__item:hover {
   outline: none;
   color: var(--sq-foreground);
   background: var(--sq-accent);
-  box-shadow: inset 2px 0 0 var(--sq-brand);
+}
+/* High contrast has no shade to show it by. */
+:where(body[class*="vscode-high-contrast"]) .menu__item:is(:focus, :hover) {
+  outline: 1px solid var(--sq-ring);
+  outline-offset: -1px;
 }
 .menu__item .icon {
   width: 16px;
@@ -944,7 +1038,6 @@ p {
 .menu__item--danger:hover {
   color: var(--sq-red-text);
   background: color-mix(in oklab, var(--sq-red) 10%, transparent);
-  box-shadow: inset 2px 0 0 var(--sq-red);
 }
 .menu__group {
   padding: 8px 8px 4px;
@@ -960,11 +1053,18 @@ p {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100vh - 32px);
   padding: 0;
-  border: 1px solid var(--sq-mark);
-  border-radius: var(--sq-radius);
+  overflow: hidden auto;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius-lg);
   background: var(--sq-popover);
   box-shadow: var(--sq-shadow-lg);
   color: var(--sq-text-secondary);
+}
+/* The drawing at the top of a dialog that deletes or asks for care, edge to
+   edge. Never on a form opened every day. */
+.dialog > .mosaic {
+  height: 133px;
+  border-bottom: 1px solid var(--sq-border);
 }
 .dialog[open] {
   animation: sq-dialog var(--sq-duration) var(--sq-ease);
@@ -1005,7 +1105,8 @@ p {
 }
 
 /* An action's outcome, in the panel's bottom corner instead of pushing the
-   page down. While the action runs, squares march along its top edge. */
+   page down. While the action runs, a light crosses the cells of its top
+   edge. */
 .toasts {
   position: fixed;
   z-index: 20;
@@ -1025,21 +1126,31 @@ p {
   gap: 2px 12px;
   overflow: hidden;
   padding: 14px 10px 14px 14px;
-  border: 1px solid var(--sq-mark);
+  border: 1px solid var(--sq-border);
   border-radius: var(--sq-radius);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-lg);
+  box-shadow: var(--sq-shadow-md);
   font-size: 13px;
   color: var(--sq-text-secondary);
   overflow-wrap: anywhere;
   pointer-events: auto;
-  animation: sq-toast 500ms var(--sq-spring) both;
+  animation: sq-toast var(--sq-duration) var(--sq-ease) both;
 }
 .toast > .icon,
 .toast > .loader {
   grid-row: span 2;
   margin-top: 2px;
   color: var(--tone, var(--sq-text-muted));
+}
+/* The outcome's drawing: a strip down the toast's left edge. */
+.toast > .mosaic {
+  grid-row: span 2;
+  align-self: stretch;
+  width: 49px;
+  min-height: 48px;
+  margin: -14px 2px -14px -14px;
+  border-right: 1px solid var(--sq-border);
+  background: none;
 }
 .toast__title {
   font-weight: 500;
@@ -1059,17 +1170,9 @@ p {
   gap: 2px;
   margin: -5px 0;
 }
-.toast--busy::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--sq-brand) 0 8px,
-    transparent 8px 16px
-  );
-  animation: sq-march 0.8s steps(4) infinite;
+.toast--busy::before,
+.toast--busy::after {
+  height: 4px;
 }
 .toast--busy {
   --tone: var(--sq-brand);
@@ -1082,70 +1185,129 @@ p {
   border-color: var(--sq-red);
 }
 
-/* ---- Empty state, pixel art, skeleton, alert (feedback/*, utilities/alert.tsx) ---- */
+/* ---- Empty state, alert (dashboard/empty-panel.tsx, utilities/alert.tsx) ---- */
 
+/* Nothing here, or it didn't load: the drawing on the left, the text beside
+   it and the action at the end; stacked, with the drawing as a band on top,
+   where it is narrow (the sidebar, a split editor). */
 .empty {
+  container-type: inline-size;
+  /* Hidden overflow leaves it no least height: a column that runs short
+     (the Logs tab, the drawer) would squeeze it to nothing. */
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius);
+  background: var(--sq-card);
+}
+.empty__row {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 40px 24px;
-  border: 1px dashed var(--sq-mark);
-  border-radius: var(--sq-radius);
-  text-align: center;
-  text-wrap: balance;
 }
-.empty__media {
+.empty .mosaic {
+  height: 133px;
+  border-bottom: 1px solid var(--sq-border);
+}
+.empty__body {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--sq-radius-sm);
-  background: var(--sq-muted);
-  color: var(--sq-foreground);
-}
-.empty__media .icon {
-  width: 24px;
-  height: 24px;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
 }
 .empty__text {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: 384px;
+  gap: 4px;
+  min-width: 0;
+  max-width: 72ch;
+  text-wrap: pretty;
 }
 .empty__title {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--sq-foreground);
+  overflow-wrap: anywhere;
 }
 .empty__description {
   font-size: 13px;
   line-height: 1.6;
-  color: var(--sq-text-muted);
+  color: var(--sq-text-secondary);
 }
-
-/* Pixel art drawn with the same squares (components/icon.tsx PixelGlyph). */
-.glyph {
-  display: block;
+.empty__action {
+  display: flex;
   flex: none;
-  color: var(--sq-brand);
-  forced-color-adjust: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
-.glyph--muted {
-  color: var(--sq-text-muted);
+@container (min-width: 600px) {
+  .empty__row {
+    flex-direction: row;
+  }
+  .empty .mosaic {
+    width: 313px;
+    height: auto;
+    min-height: 150px;
+    border-right: 1px solid var(--sq-border);
+    border-bottom: 0;
+  }
+  .empty__body {
+    justify-content: center;
+    padding: 20px 28px;
+  }
 }
-
-/* A block that pulses in steps for as long as the wait lasts; each column
-   starts 120 ms after the last. */
-.skeleton {
-  display: block;
-  border-radius: var(--sq-radius-sm);
-  background: color-mix(in oklab, var(--sq-foreground) 10%, transparent);
-  animation: sq-wait 1.2s steps(4) calc(var(--sk-col, 0) * 120ms) infinite;
+@container (min-width: 900px) {
+  .empty__body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+}
+/* A read that failed inside a tab: one row, its drawing small. */
+.empty--row .mosaic {
+  display: none;
+}
+.empty--row .empty__body {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+}
+.empty--row .empty__text {
+  flex: 1 1 200px;
+  gap: 2px;
+}
+.empty--row .empty__title {
+  font-size: 13px;
+  font-weight: 500;
+}
+.empty--row .empty__description {
+  font-size: 12px;
+  line-height: 1.5;
+}
+@container (min-width: 320px) {
+  .empty--row .empty__row {
+    flex-direction: row;
+  }
+  .empty--row .mosaic {
+    display: block;
+    width: 96px;
+    height: auto;
+    min-height: 60px;
+    border-right: 1px solid var(--sq-border);
+    border-bottom: 0;
+  }
+}
+/* Inside a card that already draws the frame. */
+.card > .empty {
+  border: 0;
+  border-radius: 0 0 var(--sq-radius) var(--sq-radius);
 }
 
 .alert {
@@ -1160,7 +1322,6 @@ p {
     var(--edge) var(--sq-tint),
     var(--sq-background)
   );
-  box-shadow: inset 2px 0 0 var(--edge);
   font-size: 13px;
   color: var(--sq-text-secondary);
   overflow-wrap: anywhere;
@@ -1197,7 +1358,7 @@ p {
   --tone: var(--sq-danger-text);
 }
 
-/* ---- Chart, square columns, tile meter (data-display/chart.tsx, usage-bar.tsx) ---- */
+/* ---- Chart, cell columns, cell meter (data-display/chart.tsx, usage-bar.tsx) ---- */
 
 .chart {
   position: relative;
@@ -1246,10 +1407,10 @@ p {
   width: max-content;
   min-width: 160px;
   padding: 8px 12px;
-  border: 1px solid var(--sq-mark);
+  border: 1px solid var(--sq-border);
   border-radius: var(--sq-radius-sm);
   background: var(--sq-popover);
-  box-shadow: var(--sq-shadow-sm);
+  box-shadow: var(--sq-shadow-md);
   font-size: 12px;
   color: var(--sq-text-secondary);
   pointer-events: none;
@@ -1266,6 +1427,7 @@ p {
   flex: none;
   width: 8px;
   height: 8px;
+  border-radius: 50%;
 }
 .chart__tip-value {
   margin-left: auto;
@@ -1276,47 +1438,50 @@ p {
   color: var(--sq-foreground);
 }
 
-/* A small trend as columns of squares; the window's peak stands out. */
+/* A small trend as columns of cells over the unlit lattice; the window's
+   peak stands out. */
 .spark {
   display: block;
   max-width: 100%;
   overflow: hidden;
+  background:
+    conic-gradient(from 270deg at 4px 4px, var(--sq-off) 25%, #0000 0) 0 0 / 6px
+    6px;
   fill: var(--series, var(--sq-brand));
   forced-color-adjust: none;
 }
 .spark .spark__peak {
   fill: var(--sq-foreground);
-  opacity: 1;
-}
-.spark .spark__rest {
-  fill: var(--sq-text-muted);
-  opacity: 0.4;
 }
 
-/* How full a limit is, in tiles: blue, amber from 80 %, red from 95 %. The
-   border only shows in high contrast, where an unlit tile has no fill. */
-.tiles {
-  display: flex;
-  gap: 2px;
+/* How full a limit is, in one row of cells: blue, amber from 80 %, red from
+   95 %, in the status words' own tones (the light theme's fills don't stand
+   off the unlit cells). The fill steps a whole column at a time, and grows
+   in once. */
+.meter {
+  position: relative;
   width: 100%;
-  forced-color-adjust: none;
-}
-.tiles > i {
-  flex: 1;
-  min-width: 2px;
-  height: 8px;
-  border: 1px solid var(--sq-control-border);
+  height: 4px;
+  overflow: hidden;
   background: var(--sq-off);
 }
-.tiles > i[data-on] {
+.meter > i {
+  position: absolute;
+  inset: 0;
   background: var(--meter, var(--sq-brand));
-  animation: sq-tile 300ms steps(3) calc(var(--i, 0) * 18ms) both;
+  translate: min(0px, round(up, var(--share), 6px) - 100%);
+  transition: translate var(--sq-duration-reveal) var(--sq-ease);
 }
-.tiles--near {
-  --meter: var(--sq-amber);
+@starting-style {
+  .meter > i {
+    translate: -100%;
+  }
 }
-.tiles--full {
-  --meter: var(--sq-red);
+.meter--near {
+  --meter: var(--sq-amber-text);
+}
+.meter--full {
+  --meter: var(--sq-red-text);
 }
 
 /* ---- Console (common/console) ---- */
@@ -1329,10 +1494,13 @@ p {
   font: 12px / 1.6 var(--sq-mono);
   color: var(--sq-foreground);
 }
+/* Contained: a batch at the log's cap moves 5000 lines up, and without it
+   the browser walks into every one of them again (40 ms a batch). */
 .console__line {
   display: flex;
   gap: 12px;
   padding: 0 10px;
+  contain: layout style;
 }
 .console__line:hover {
   background: var(--sq-accent);
@@ -1430,7 +1598,7 @@ p {
   border: 0;
   border-radius: 0 0 var(--sq-radius) var(--sq-radius);
 }
-/* The blueprint band draws past the page's column. */
+/* The head's lattice draws past the page's column. */
 body.surface-editor {
   overflow-x: clip;
 }
@@ -1439,7 +1607,7 @@ body.surface-editor {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
@@ -1455,21 +1623,25 @@ body.surface-editor {
   margin-bottom: -4px;
   isolation: isolate;
 }
-/* The site's blueprint grid behind the panel's identity, across the whole
-   editor and fading out before the content. Still: it never animates. */
-.page__head::before {
-  content: "";
-  position: absolute;
+/* The mosaic's bare lattice behind the panel's identity, across the whole
+   editor and gone before the tabs. It clears around the identity and the
+   actions (`data-calm`) and lights under the pointer; the text always wins.
+   High contrast has no decoration. */
+.page__lattice {
   z-index: -1;
-  inset: -24px auto -44px 50%;
+  inset: -24px auto auto 50%;
   width: 100vw;
-  background-image:
-    linear-gradient(var(--sq-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--sq-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: linear-gradient(#000 35%, transparent);
-  pointer-events: none;
-  transform: translateX(-50%);
+  height: calc(100% + 40px);
+  translate: -50%;
+}
+body[class*="vscode-high-contrast"] .page__lattice {
+  display: none;
+}
+/* A split editor: the head wraps and leaves the lattice no room. */
+@media (max-width: 640px) {
+  .page__lattice {
+    display: none;
+  }
 }
 .page__identity {
   display: flex;
@@ -1484,10 +1656,10 @@ body.surface-editor {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--sq-mark);
-  border-radius: var(--sq-radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--sq-border);
+  border-radius: var(--sq-radius);
   background: var(--sq-card);
-  box-shadow: var(--sq-shadow-sm);
   font-size: 12px;
   color: var(--sq-text-secondary);
 }
@@ -1510,15 +1682,17 @@ body.surface-editor {
   font-size: 12px;
   color: var(--sq-text-muted);
 }
-/* Facts apart by a small square, not a dot. */
+/* Facts apart by a small dot. */
 .page__meta > * + *::before {
   content: "";
   display: inline-block;
   width: 3px;
   height: 3px;
   margin: 0 8px;
+  border-radius: 50%;
   vertical-align: middle;
-  background: var(--sq-mark);
+  background: var(--sq-text-muted);
+  opacity: 0.6;
 }
 
 /* ---- App panel (views/app, views/shared) ---- */
@@ -1528,6 +1702,14 @@ body.surface-editor {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+/* The menu beside the head's outlined buttons: one of them. */
+.page__actions .btn--icon {
+  width: 36px;
+  height: 36px;
+  border-color: var(--sq-button-line);
+  color: var(--sq-foreground);
+  background: var(--sq-background);
 }
 /* The ID copies itself; the domain opens the site. Both read as meta. */
 .page__id,
@@ -1547,9 +1729,6 @@ body.surface-editor {
 }
 .page__domain {
   color: var(--sq-text-link);
-}
-.page__logo > * {
-  border-radius: var(--sq-radius-sm);
 }
 /* The restore's step beside the status word: "Restoring snapshot · Extracting the files". */
 .restore-line {
@@ -1611,7 +1790,7 @@ body.surface-editor {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 16px 20px;
+  padding: 16px;
   background: var(--sq-card);
 }
 .metrics-cell__head {
@@ -1654,7 +1833,11 @@ body.surface-editor {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 16px;
-  align-items: start;
+}
+/* Details and the latest lines: one height, the console filling its card. */
+.overview-grid > .card {
+  display: flex;
+  flex-direction: column;
 }
 .facts {
   display: grid;
@@ -1685,14 +1868,16 @@ body.surface-editor {
   font-size: 13px;
   color: var(--sq-text-secondary);
 }
+/* Room for the preview's 14 lines, whatever they wrap to: past that it
+   scrolls, and it is taller only with the card beside it. */
 .console--flush {
+  flex: 1 1 calc(14lh + 20px);
   border-radius: 0 0 var(--sq-radius) var(--sq-radius);
 }
 .net-pair {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
-  font-size: 16px;
+  gap: 4px 12px;
 }
 .stream-why {
   font-size: 12px;
@@ -1700,9 +1885,10 @@ body.surface-editor {
 
 /* Logs: a toolbar over a console that takes the room the panel has left,
    whatever the header and the toolbar wrap to. Nothing is computed: the
-   page is as tall as the editor and the console is its flexible row. */
+   page is at least as tall as the editor (a shorter one scrolls) and the
+   console is its flexible row. */
 .page--fill {
-  height: 100vh;
+  min-height: 100vh;
   padding-bottom: 24px;
 }
 .logs {
@@ -1767,6 +1953,9 @@ body.surface-editor {
 .form-row__grow {
   flex: 3 1 220px;
 }
+.form-row > .btn {
+  flex: none;
+}
 .textarea {
   width: 100%;
   min-height: 160px;
@@ -1780,9 +1969,9 @@ body.surface-editor {
   resize: vertical;
 }
 .textarea:focus-visible {
-  outline: none;
   border-color: var(--sq-ring);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sq-ring) 50%, transparent);
+  outline: 1px solid var(--sq-ring);
+  outline-offset: 0;
 }
 .check {
   display: inline-flex;
@@ -1792,11 +1981,51 @@ body.surface-editor {
   color: var(--sq-text-secondary);
   cursor: pointer;
 }
-.check input {
+/* A checkbox as the site draws it: the field's outline, blue with its tick
+   once checked (the text's own colours in high contrast). */
+.check input,
+.check-box {
+  display: grid;
+  flex: none;
+  place-content: center;
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--sq-primary);
+  border: 1px solid var(--sq-input-border);
+  border-radius: 4px;
+  background: var(--sq-input);
+  cursor: pointer;
+  appearance: none;
+  transition:
+    background-color var(--sq-duration-fast) var(--sq-ease),
+    border-color var(--sq-duration-fast) var(--sq-ease);
+}
+:is(.check input, .check-box):checked {
+  border-color: var(--sq-primary);
+  background: var(--sq-primary);
+}
+:is(.check input, .check-box):checked::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--sq-primary-foreground);
+  border-width: 0 0 2px 2px;
+  rotate: -45deg;
+}
+:is(.check input, .check-box):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* High contrast: the button colour is the page's, a ticked box would vanish. */
+:where(body[class*="vscode-high-contrast"])
+  :is(.check input, .check-box):checked {
+  border-color: var(--sq-foreground);
+  background: var(--sq-foreground);
+}
+:where(body[class*="vscode-high-contrast"])
+  :is(.check input, .check-box):checked::before {
+  border-color: var(--sq-background);
 }
 .env-value {
   overflow-wrap: anywhere;
@@ -1861,7 +2090,7 @@ button.bar-list__row {
   z-index: -1;
   inset: 4px auto 4px 8px;
   max-width: calc(100% - 16px);
-  border-radius: 1px;
+  border-radius: 4px;
   background: color-mix(
     in srgb,
     var(--bar, var(--sq-foreground)) var(--bar-mix, 7%),
@@ -1886,17 +2115,17 @@ button.bar-list__row:focus-visible {
   outline: 1px solid var(--sq-ring);
   outline-offset: -1px;
 }
+/* Text, and a code after it, in one line box: a flex box would cut its own
+   text with no ellipsis. */
 .bar-list__label {
-  display: flex;
   flex: 1;
-  align-items: baseline;
-  gap: 6px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bar-list__code {
+  margin-left: 6px;
   font-size: 11px;
 }
 .bar-list__value {
@@ -1931,6 +2160,7 @@ button.bar-list__row:focus-visible {
   border-bottom: 1px solid var(--sq-border);
   background: var(--sq-muted);
   font-size: 12px;
+  color: var(--sq-text-muted);
 }
 .tree__bar [role="status"] {
   display: inline-flex;
@@ -1938,10 +2168,17 @@ button.bar-list__row:focus-visible {
   gap: 6px;
 }
 .tree__cwd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--sq-text-secondary);
+}
+/* The path, cut with an ellipsis: a flex box has none for its own text. */
+.tree__cwd > span {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--sq-text-muted);
 }
 .tree {
   margin: 0;
@@ -2144,6 +2381,10 @@ button.bar-list__row:focus-visible {
   min-height: 28px;
   font-size: 12px;
 }
+/* The hint of what a click does belongs to the line above it. */
+.net-lede + .chips {
+  margin-top: -10px;
+}
 .chips__hint {
   display: inline-flex;
   align-items: center;
@@ -2207,6 +2448,7 @@ button.bar-list__row:focus-visible {
   gap: 2px;
   height: 8px;
   overflow: hidden;
+  border-radius: 2px;
 }
 .class-strip__bar > span {
   min-width: 2px;
@@ -2230,20 +2472,22 @@ button.bar-list__row:focus-visible {
   flex: none;
   width: 6px;
   height: 6px;
+  border-radius: 50%;
 }
 .metrics-cell--flush {
   padding: 16px 0 0;
 }
 .metrics-cell--flush > .metrics-cell__head {
-  padding: 0 20px;
+  padding: 0 16px;
 }
 
-/* A status code in its class's colour: text, never a pill. */
+/* A status code in its class's colour: text, never a pill. The class
+   colours are marks; this much of the text's own makes them words (4.5:1). */
 .http-status {
   font-weight: 500;
   color: color-mix(
     in srgb,
-    var(--http, var(--sq-text-muted)) 85%,
+    var(--http, var(--sq-text-muted)) 62%,
     var(--sq-foreground)
   );
 }
@@ -2399,9 +2643,12 @@ button.bar-list__row:focus-visible {
 .side__tools .field input::-webkit-search-cancel-button {
   display: none;
 }
+/* A line box of its own: the button's (13 px) would clip the descenders.
+   In whole pixels, so the text stays on the row it was on. */
 .side__workspace {
   min-width: 0;
   overflow: hidden;
+  line-height: 17px;
   text-overflow: ellipsis;
 }
 .side__section {
@@ -2419,11 +2666,12 @@ button.bar-list__row:focus-visible {
   width: 24px;
   height: 24px;
 }
+/* In a sidebar at its narrowest the title gives way, never its button. */
 .side__heading {
+  min-width: 0;
+  overflow: hidden;
   padding: 4px 20px;
-}
-.side__count {
-  letter-spacing: 0;
+  white-space: nowrap;
 }
 .side__count::before {
   content: "·";
@@ -2444,7 +2692,7 @@ button.bar-list__row:focus-visible {
   color: var(--sq-text-muted);
 }
 
-/* The rows of a list share four columns: the status square, the logo, the
+/* The rows of a list share four columns: the status dot, the logo, the
    name, then the usage (or the status word when there are no numbers). The
    first and last are `auto` because a row's own padding counts in them. */
 .side__list {
@@ -2466,7 +2714,7 @@ button.bar-list__row:focus-visible {
   font-size: 12px;
 }
 
-/* A row: status square, logo, name, usage. The square leads and never
+/* A row: status dot, logo, name, usage. The dot leads and never
    moves, so the status reads while the pointer is on the row. */
 .side-row {
   display: grid;
@@ -2505,7 +2753,7 @@ button.bar-list__row:focus-visible {
 .side-row__open > .logo {
   align-self: center;
 }
-/* The Blob row has no status: an empty square keeps its icon in the logo
+/* The Blob row has no status: an empty place keeps its icon in the logo
    column, muted like a fallback logo. */
 .side-row__blank {
   width: 8px;
@@ -2567,7 +2815,7 @@ button.bar-list__row:focus-visible {
   pointer-events: auto;
 }
 /* A sidebar at its default width has no room for the name, the actions and
-   the usage: there the actions take the usage's place. The square stays. */
+   the usage: there the actions take the usage's place. The dot stays. */
 @media (max-width: 339px) {
   .side-row__actions {
     grid-column: 3 / -1;
@@ -2579,7 +2827,7 @@ button.bar-list__row:focus-visible {
     visibility: hidden;
   }
 }
-/* Narrower still: the numbers go, the square and the word say the status. */
+/* Narrower still: the numbers go, the dot and the word say the status. */
 @media (max-width: 239px) {
   .side-row__meta.mono {
     display: none;
@@ -2594,16 +2842,25 @@ button.bar-list__row:focus-visible {
   background: color-mix(in srgb, var(--sq-foreground) 10%, transparent);
 }
 
+/* The sidebar's empty and problem places: always narrow, so the drawing is
+   the band on top. On VS Code's own ground. A long action wraps. */
 .side__empty {
   margin: 8px 12px;
-  padding: 24px 16px;
-  gap: 12px;
+}
+.side__empty .btn {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 36px;
+  padding-block: 8px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
 }
 .side__empty-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 12px;
 }
 .side__retry {
   display: block;
@@ -2660,6 +2917,12 @@ button.bar-list__row:focus-visible {
   color: var(--sq-text-muted);
   cursor: pointer;
 }
+/* A long summary wraps in a narrow sidebar. */
+.side__service > .status {
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+}
 .side__service:hover {
   background: var(--sq-accent);
 }
@@ -2704,7 +2967,7 @@ button.bar-list__row:focus-visible {
 /* ---- "Needs you" and the account overview (views/sidebar.tsx, views/account.tsx) ---- */
 
 /* There only when something needs the user: favorites that stopped, a plan
-   about to end. An amber edge, as a warning alert has. */
+   about to end. In amber, as a warning alert is. */
 .needs {
   border: 1px solid
     color-mix(in oklab, var(--sq-warning-edge) 55%, var(--sq-background));
@@ -2714,23 +2977,25 @@ button.bar-list__row:focus-visible {
     var(--sq-warning-edge) var(--sq-tint),
     var(--sq-background)
   );
-  box-shadow: inset 2px 0 0 var(--sq-warning-edge);
 }
+/* In the sidebar its text lines up with the rows under it. */
 .side > .needs {
+  --pad: 8px;
   margin: 0 12px 8px;
 }
 .needs__title {
-  padding: 8px 12px 2px;
+  gap: 8px;
+  padding: 10px var(--pad, 16px) 2px;
 }
 .needs__title::before {
   content: "";
   flex: none;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--sq-amber);
 }
 .needs__title > .mono {
-  letter-spacing: 0;
   color: var(--sq-foreground);
 }
 .needs ul {
@@ -2740,10 +3005,12 @@ button.bar-list__row:focus-visible {
 }
 .needs li {
   display: flex;
+  /* In a narrow sidebar the action drops under its line. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   min-height: 36px;
-  padding: 4px 6px 4px 12px;
+  padding: 4px 8px 4px var(--pad, 16px);
   font-size: 12px;
 }
 .needs li:where(:not(:first-child)) {
@@ -2758,7 +3025,7 @@ button.bar-list__row:focus-visible {
   color: var(--sq-foreground);
 }
 .needs__text {
-  flex: 1;
+  flex: 1 1 96px;
   min-width: 0;
   color: var(--sq-text-secondary);
 }
@@ -2801,22 +3068,23 @@ button.bar-list__row:focus-visible {
 .account__service > .link-button {
   margin-left: auto;
 }
-/* One square for each application or database, shaped as its status square
-   is: full runs, hollow is stopped, half is unknown. Each opens its panel. */
+/* One dot for each application or database, shaped as its status dot is:
+   full runs, hollow is stopped, half is unknown. Each opens its panel. */
 .fleet {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .fleet__cell {
   display: block;
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: var(--tone-dot);
   cursor: pointer;
   forced-color-adjust: none;
@@ -2827,7 +3095,7 @@ button.bar-list__row:focus-visible {
 }
 .fleet__cell.status--muted {
   border: 1px solid var(--tone-dot);
-  background: linear-gradient(135deg, var(--tone-dot) 50%, transparent 50%);
+  background: linear-gradient(90deg, var(--tone-dot) 50%, transparent 50%);
 }
 .fleet__cell:hover {
   outline: 1px solid var(--sq-foreground);
@@ -2866,9 +3134,9 @@ button.bar-list__row:focus-visible {
   gap: 10px;
   white-space: nowrap;
 }
-.account__ram > .tiles {
+.account__ram > .meter {
   flex: none;
-  width: 72px;
+  width: 70px;
 }
 .account__actions {
   display: inline-flex;
@@ -2878,7 +3146,7 @@ button.bar-list__row:focus-visible {
 /* A split editor: the meter goes first, then the CPU column; the status,
    the name, the memory and the actions stay, without a sideways scroll. */
 @media (max-width: 760px) {
-  .account__ram > .tiles {
+  .account__ram > .meter {
     display: none;
   }
   .account__table :is(th, td) {
@@ -2894,12 +3162,18 @@ button.bar-list__row:focus-visible {
   }
 }
 
-/* Sign-in: the code, one button, a short list of what VS Code gets. */
+/* Sign-in: the drawing as a band across the top, then the code, one button
+   and a short list of what VS Code gets. */
 .sign-in {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 16px 20px 24px;
+  padding: 0 20px 24px;
+}
+.sign-in > .mosaic {
+  height: 121px;
+  margin: 0 -20px;
+  border-bottom: 1px solid var(--sq-border);
 }
 .sign-in__brand {
   display: flex;
@@ -2982,7 +3256,8 @@ button.bar-list__row:focus-visible {
 }
 .sign-in__code {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 0 12px;
   font-size: 26px;
   font-weight: 500;
   line-height: 32px;
@@ -3001,50 +3276,42 @@ button.bar-list__row:focus-visible {
 
 /* ---- Motion ---- */
 
-/* The three loops, all in steps: loading (the squares, and the skeleton
-   blocks waiting with them), in transition, a busy toast. */
-@keyframes sq-wave {
-  0%,
-  60%,
-  100% {
-    opacity: 0.3;
-    transform: none;
-  }
-  30% {
+/* What loops. The cells move a whole cell at a time: the spinner's light
+   goes round in eight steps, a waiting block's crosses it a column a step.
+   A status in transition breathes. */
+@keyframes sq-spin {
+  0% {
     opacity: 1;
-    transform: translateY(-70%);
+  }
+  12.5% {
+    opacity: 0.72;
+  }
+  25% {
+    opacity: 0.5;
+  }
+  37.5% {
+    opacity: 0.34;
+  }
+  50%,
+  100% {
+    opacity: 0.2;
   }
 }
 @keyframes sq-wait {
-  0%,
-  100% {
-    opacity: 0.45;
+  to {
+    transform: translateX(360px);
   }
+}
+@keyframes sq-pulse {
   50% {
-    opacity: 1;
-  }
-}
-@keyframes sq-blink {
-  to {
-    opacity: 0.25;
-  }
-}
-@keyframes sq-march {
-  to {
-    background-position-x: 16px;
+    opacity: 0.35;
   }
 }
 /* Once, on the way in. */
-@keyframes sq-tile {
-  from {
-    opacity: 0.3;
-    transform: scale(0.3);
-  }
-}
 @keyframes sq-toast {
   from {
     opacity: 0;
-    transform: translateY(60%);
+    transform: translateY(8px);
   }
 }
 @keyframes sq-enter {
@@ -3163,23 +3430,6 @@ button.bar-list__row:focus-visible {
   font-size: 12px;
   line-height: 16px;
 }
-.check-box {
-  display: block;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--sq-primary);
-}
-/* High contrast: the button colour is the page's, a ticked box would vanish. */
-body[class*="vscode-high-contrast"] :is(.check input, .check-box) {
-  accent-color: var(--sq-foreground);
-}
-/* The native date picker's icon follows the scheme, not the theme's colours. */
-body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
-  input[type="date"] {
-  color-scheme: dark;
-}
-
 /* What can still be shared, to tick: a framed list that scrolls past ten. */
 .share-list {
   display: flex;
@@ -3245,7 +3495,7 @@ body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid var(--sq-mark);
+  border: 1px solid var(--sq-border);
   border-radius: var(--sq-radius-sm);
   cursor: pointer;
 }
@@ -3341,28 +3591,33 @@ body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
   text-overflow: ellipsis;
 }
 
-/* The listing is the drop target; a dashed blue edge while a file is over it. */
+/* The listing is the drop target: while a file is over it, the upload's
+   drawing and where the file will go. */
 .blob-drop {
   position: relative;
-}
-.blob-drop[data-dragging] .table-wrap,
-.blob-drop[data-dragging] .empty {
-  opacity: 0.4;
 }
 .blob-drop__hint {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px dashed var(--sq-blue);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--sq-blue);
   border-radius: var(--sq-radius);
-  background: color-mix(in oklab, var(--sq-blue) 6%, transparent);
+  background: var(--sq-background);
+  pointer-events: none;
+}
+.blob-drop__hint > .mosaic {
+  flex: 1;
+  min-height: 0;
+}
+.blob-drop__hint > p {
+  padding: 10px 16px;
+  border-top: 1px solid var(--sq-border);
   font-size: 13px;
   font-weight: 500;
+  text-align: center;
   color: var(--sq-blue-text);
-  pointer-events: none;
 }
 
 /* The sidebar's one-line offer to reconnect for agent mode's tools. */
@@ -3449,19 +3704,7 @@ body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
   color: var(--sq-red-text);
 }
 .uploads__bar {
-  flex: 0 1 200px;
-  height: 4px;
-  overflow: hidden;
-  border: 0;
-  background: var(--sq-off);
-  appearance: none;
-}
-.uploads__bar::-webkit-progress-bar {
-  background: var(--sq-off);
-}
-.uploads__bar::-webkit-progress-value {
-  background: var(--sq-brand);
-  transition: width var(--sq-duration) var(--sq-ease);
+  flex: 0 1 202px;
 }
 
 /* An object's details: a sheet on the right, over the list. */
@@ -3527,7 +3770,31 @@ body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
   }
 }
 
-/* Motion is decoration: every state reads without it. */
+/* High contrast has no shade under a row's actions either: they stand on
+   the page's own ground, over the size and the date. */
+:where(body[class*="vscode-high-contrast"])
+  :is(.tree__actions, .side-row__actions) {
+  background: var(--sq-background);
+}
+
+/* High contrast has no shade to show a hover by: VS Code's dashed outline. */
+:where(body[class*="vscode-high-contrast"])
+  :is(
+    .btn:not(:disabled),
+    .tab:not(:disabled),
+    .side-row,
+    .side__link,
+    .side__service,
+    .tree__row,
+    .crumbs__item,
+    .table tbody tr
+  ):hover {
+  outline: 1px dashed var(--sq-ring);
+  outline-offset: -1px;
+}
+
+/* Motion is decoration: every state reads without it. The system's setting,
+   and VS Code's own (a class on <body>). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -3537,4 +3804,19 @@ body:is(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light))
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion beats every component */
     transition: none !important;
   }
+}
+.vscode-reduce-motion :is(*, *::before, *::after) {
+  /* biome-ignore lint/complexity/noImportantStyles: reduced motion beats every component */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: reduced motion beats every component */
+  transition: none !important;
+}
+/* A light that stopped half way across would read as a mark. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.skeleton, .toast--busy)::after {
+    display: none;
+  }
+}
+.vscode-reduce-motion :is(.skeleton, .toast--busy)::after {
+  display: none;
 }

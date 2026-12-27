@@ -18,11 +18,11 @@ export function shellOptions(extension: Uri): WebviewOptions {
 }
 
 /**
- * The page every webview loads: `dist/webview.css` and `dist/webview.js`
- * under a strict CSP (scripts by nonce only, styles, fonts and images from
- * the extension), and the view's name, strings, initial state and the logos'
- * URL as JSON for
- * `src/webview/main.tsx`.
+ * The page every webview loads: `dist/webview.css` and its bundle (the
+ * sidebar's `dist/sidebar.js`, the panels' `dist/webview.js`) under a strict
+ * CSP (scripts by nonce only, styles, fonts and images from the extension),
+ * and the view's name, strings, initial state and the logos' URL as JSON
+ * for `src/webview/boot.tsx`.
  */
 export function renderShell(
   webview: Webview,
@@ -66,7 +66,7 @@ export function renderShell(
 <body class="${surface}">
 <div id="root"></div>
 <script type="application/json" id="sq-boot">${json}</script>
-<script nonce="${nonce}" src="${asset("webview.js")}"></script>
+<script nonce="${nonce}" src="${asset(view === "sidebar" ? "sidebar.js" : "webview.js")}"></script>
 </body>
 </html>`;
 }

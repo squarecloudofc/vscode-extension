@@ -56,9 +56,9 @@ export function yAt(value: number, top: number, height: number): number {
 }
 
 /**
- * A trend as columns of squares: at most `count` columns (each one the
+ * A trend as columns of cells: at most `count` columns (each one the
  * peak of its share of the samples, so a spike survives), each lit
- * `0..rows` squares against `top`. Any reading above zero lights one square.
+ * `0..rows` cells against `top`. Any reading above zero lights one cell.
  * `peak` is the tallest column, or -1 when they are all the same height.
  */
 export function sparkColumns(
@@ -84,17 +84,44 @@ export function sparkColumns(
 type Point = readonly [number, number];
 
 /**
- * SVG path through the points in steps: each sample is a plateau at its own
- * height, centred on its x, and the line climbs halfway to the next one.
+ * SVG path through the points as the site draws a series: a monotone cubic
+ * (d3's curveMonotoneX), smooth and never past a sample, so a line that
+ * touches zero doesn't dip under the axis. A missing sample is no point:
+ * the curve bridges it, from the one before to the one after.
  */
-export function stepPath(p: readonly Point[]): string {
-  const first = p[0];
-  if (!first) return "";
-  let out = `M${first[0]},${first[1]}`;
-  let x = first[0];
-  for (const [bx, by] of p.slice(1)) {
-    out += `H${round((x + bx) / 2)}V${by}`;
-    x = bx;
+export function curvePath(p: readonly Point[]): string {
+  const at = (j: number) => p[j] ?? ([0, 0] as const);
+  if (!p.length) return "";
+  let out = `M${at(0)[0]},${at(0)[1]}`;
+  if (p.length < 3) {
+    for (const [x, y] of p.slice(1)) out += `L${x},${y}`;
+    return out;
   }
-  return p.length > 1 ? `${out}H${x}` : out;
+  // Two samples at the same x have no slope, so it is 0: a NaN in the path
+  // would drop everything after it.
+  const slope = p.slice(1).map((q, j) => {
+    const dx = q[0] - at(j)[0];
+    return dx ? (q[1] - at(j)[1]) / dx : 0;
+  });
+  const tangent: number[] = [];
+  for (let j = 1; j < p.length - 1; j++) {
+    const s0 = slope[j - 1] ?? 0;
+    const s1 = slope[j] ?? 0;
+    const h0 = at(j)[0] - at(j - 1)[0];
+    const h1 = at(j + 1)[0] - at(j)[0];
+    const mean = h0 + h1 ? (s0 * h1 + s1 * h0) / (h0 + h1) : 0;
+    tangent[j] =
+      (Math.sign(s0) + Math.sign(s1)) *
+      Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(mean));
+  }
+  const last = p.length - 1;
+  tangent[0] = (3 * (slope[0] ?? 0) - (tangent[1] ?? 0)) / 2;
+  tangent[last] = (3 * (slope[last - 1] ?? 0) - (tangent[last - 1] ?? 0)) / 2;
+  for (let j = 1; j < p.length; j++) {
+    const [ax, ay] = at(j - 1);
+    const [bx, by] = at(j);
+    const dx = (bx - ax) / 3;
+    out += `C${round(ax + dx)},${round(ay + dx * (tangent[j - 1] ?? 0))},${round(bx - dx)},${round(by - dx * (tangent[j] ?? 0))},${bx},${by}`;
+  }
+  return out;
 }

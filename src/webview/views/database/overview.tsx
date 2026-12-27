@@ -68,7 +68,6 @@ export function OverviewTab({
         actions={
           reachable ? <Badge size="sm">{t("database.panel.tls")}</Badge> : null
         }
-        marks
         title={t("database.panel.url")}
       >
         {reachable ? (
@@ -382,6 +381,7 @@ function Credentials({
             : t("database.panel.passwordReset")
         }
         danger
+        scene="lost-key"
         description={
           confirm === "certificate"
             ? t("database.panel.certResetBody")

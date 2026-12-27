@@ -48,6 +48,13 @@ export const isRoleDenied = (error: unknown) =>
   error.status === 403 &&
   error.code === "PERMISSION_DENIED";
 
+/**
+ * The workspace requires two-step verification and the account doesn't have
+ * it on: every call through that workspace answers this until it does.
+ */
+export const needsTwoFactor = (error: unknown) =>
+  error instanceof RpcError && error.code === "TWO_FACTOR_REQUIRED";
+
 /** No key is stored: the panel offers "Connect account" instead. */
 export const isSignedOut = (error: unknown) =>
   error instanceof RpcError && error.code === SIGNED_OUT;

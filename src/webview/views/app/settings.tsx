@@ -105,6 +105,7 @@ export function DeleteDialog({
       confirmPrompt={t("app.settings.deletePrompt", { NAME: name })}
       confirmText={name}
       danger
+      scene="lost-app"
       description={t("app.settings.deleteConfirm", { NAME: name })}
       onClose={onClose}
       onConfirm={() =>

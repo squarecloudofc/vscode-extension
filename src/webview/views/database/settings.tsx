@@ -189,6 +189,7 @@ export function SettingsTab({
         confirmPrompt={t("app.settings.deletePrompt", { NAME: info.name })}
         confirmText={info.name}
         danger
+        scene="lost-database"
         description={t("database.panel.deleteConfirm", { NAME: info.name })}
         onClose={() => onDeleting(false)}
         onConfirm={() =>

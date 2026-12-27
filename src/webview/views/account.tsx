@@ -16,6 +16,7 @@ import {
   UsageBar,
 } from "../components";
 import { Icon, Logo, LogoMark } from "../components/icon";
+import { PageHead } from "../components/mosaic";
 import { locale, t } from "../l10n";
 import { formatBytes } from "../lib/format";
 import { call } from "../rpc";
@@ -64,7 +65,7 @@ export function AccountPanel({
               {t("command.setApiKey")}
             </Button>
           }
-          glyph="mark"
+          scene="connect"
           title={t("sidebar.signIn.title")}
         />
       </main>
@@ -94,8 +95,8 @@ export function AccountPanel({
 
   return (
     <main class="page">
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <span class="page__logo">
             <LogoMark size={24} />
           </span>
@@ -120,7 +121,7 @@ export function AccountPanel({
             </p>
           </div>
         </div>
-        <div class="page__actions">
+        <div class="page__actions" data-calm="">
           {empty ? null : account.ramLimit ? (
             <>
               <Button
@@ -161,7 +162,7 @@ export function AccountPanel({
             label={t("dashboard.more")}
           />
         </div>
-      </header>
+      </PageHead>
 
       {overview.problem ? (
         <Stale at={overview.updatedAt} class="" kind={overview.problem.kind} />
@@ -426,7 +427,7 @@ function ResourceRow({ item, kind }: { item: SidebarItem; kind: Kind }) {
       <td>
         <span class="account__ram">
           {item.memory && Number.isFinite(used) ? (
-            <UsageBar percent={(used / item.memory) * 100} tiles={10} />
+            <UsageBar percent={(used / item.memory) * 100} />
           ) : null}
           <span class="mono">
             {Number.isFinite(used) ? shortRam(item.ram) : "—"}
@@ -446,15 +447,15 @@ function ResourceRow({ item, kind }: { item: SidebarItem; kind: Kind }) {
 function PanelSkeleton() {
   return (
     <main aria-busy="true" aria-label={t("generic.loading")} class="page">
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <Skeleton height={40} width={40} />
           <div class="page__names">
             <Skeleton height={20} width={180} />
             <Skeleton height={14} width={260} />
           </div>
         </div>
-      </header>
+      </PageHead>
       <div class="row row--fill">
         {[0, 1, 2, 3].map((col) => (
           <Skeleton col={col} height={104} key={col} />

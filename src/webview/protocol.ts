@@ -4,24 +4,14 @@
 
 /** Each screen the bundle can draw. Panels are named after their resource. */
 export type ViewName =
-  | "sidebar"
-  | "app"
-  | "database"
-  | "workspace"
-  | "blob"
-  | "account"
-  | "gallery";
+  "sidebar" | "app" | "database" | "workspace" | "blob" | "account" | "gallery";
 
 /**
  * A resource that opens in its own editor panel. `account` is the account's
  * overview: one panel, whose id is always "account" (as Blob's is).
  */
 export type ResourceKind =
-  | "app"
-  | "database"
-  | "workspace"
-  | "blob"
-  | "account";
+  "app" | "database" | "workspace" | "blob" | "account";
 
 export const RESOURCE_KINDS: readonly ResourceKind[] = [
   "app",
@@ -63,7 +53,7 @@ export type ViewMessage =
  */
 export type PanelInit = { id: string; tab?: string };
 
-/** What the shell embeds in `<script id="sq-boot">` for `main.tsx`. */
+/** What the shell embeds in `<script id="sq-boot">` for `boot.tsx`. */
 export type Boot = {
   view: ViewName;
   l10n: Record<string, string>;
@@ -135,7 +125,11 @@ export type SidebarState = {
     ramUsed: number;
     ramLimit: number;
   };
-  workspaces: { id: string; name: string; owner: boolean }[];
+  /**
+   * `locked`: it requires two-step verification and the account lacks it,
+   * so it lists nothing until that is turned on.
+   */
+  workspaces: { id: string; name: string; owner: boolean; locked?: boolean }[];
   /** The workspace on screen; null is Personal. */
   workspace: string | null;
   apps: SidebarItem[];

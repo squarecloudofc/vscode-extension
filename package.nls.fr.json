@@ -471,7 +471,11 @@
     "DATABASE_ALREADY_IN_WORKSPACE": "Cette base de données est déjà dans l’espace de travail.",
     "DATABASES_LIMIT_REACHED": "Cet espace de travail partage déjà 100 bases de données, le maximum possible.",
     "SCOPE_NOT_GRANTABLE": "Votre autorisation ne détient pas les permissions que cela donnerait aux membres. Reconnectez-vous pour la renouveler.",
-    "INVALID_EXPIRES_AT": "La date doit être dans le futur et dans un délai d’un an maximum."
+    "INVALID_EXPIRES_AT": "La date doit être dans le futur et dans un délai d’un an maximum.",
+    "DESTINATION_EXISTS": "Un fichier ou un dossier portant ce nom existe déjà à destination. Rien n’a été déplacé ni remplacé.",
+    "DOMAIN_NOT_VERIFIED": "Ce domaine est nouveau pour votre compte. Créez l’enregistrement TXT {{NAME}} avec la valeur {{VALUE}} chez votre fournisseur DNS, puis réessayez.",
+    "SNAPSHOT_TOO_LARGE": "Les fichiers de cette application dépassent 10 Go au total, le maximum d’un snapshot. Supprimez les fichiers dont vous n’avez plus besoin, puis réessayez.",
+    "TWO_FACTOR_REQUIRED": "Cet espace de travail exige la vérification en deux étapes, et votre compte ne l’a pas activée. Activez-la dans les paramètres de sécurité de votre compte pour utiliser l’espace de travail."
   },
   "configFile": {
     "error": {
@@ -557,7 +561,7 @@
   "walkthrough.connect.alt": "VS Code affiche un code à 8 caractères, vous le collez sur la page d’approbation dans votre navigateur, puis vous approuvez.",
   "walkthrough.sidebar.title": "Retrouvez tout dans la barre latérale",
   "walkthrough.sidebar.description": "La barre latérale Square Cloud liste vos applications et bases de données avec leur statut en direct, ainsi que votre stockage Blob. **Requiert votre attention** n’apparaît en haut que lorsque c’est le cas : un favori qui s’est arrêté, avec Démarrer juste à côté, ou un plan sur le point de se terminer. Choisissez un espace de travail pour voir les applications et bases de données d’une équipe, survolez une ligne pour la démarrer, l’arrêter ou la redémarrer, et cliquez dessus pour ouvrir son panneau ; ⋯ propose le reste. La barre d’état compte vos applications en ligne, et un clic dessus ouvre la vue d’ensemble du compte.\n[Ouvrir la barre latérale](command:workbench.view.extension.squarecloud-container)\n[Ouvrir la vue d’ensemble du compte](command:squarecloud.openAccount)",
-  "walkthrough.sidebar.alt": "La barre latérale avec la mémoire du compte en tuiles, un bandeau Requiert votre attention avec Démarrer, et des lignes d’applications précédées de carrés de statut ; le survol de l’une d’elles affiche démarrer, redémarrer et arrêter. À côté, la vue d’ensemble du compte avec un carré par application.",
+  "walkthrough.sidebar.alt": "La barre latérale avec la mémoire du compte en tuiles, un bandeau Requiert votre attention avec Démarrer, et des lignes d’applications précédées de points de statut ; le survol de l’une d’elles affiche démarrer, redémarrer et arrêter. À côté, la vue d’ensemble du compte avec un carré par application.",
   "walkthrough.upload.title": "Téléversez ou faites un commit",
   "walkthrough.upload.description": "**Téléverser** compresse le dossier d’un projet, en laissant de côté ce que liste squarecloud.ignore, et crée une nouvelle application à partir de celui-ci. Son panneau s’ouvre une fois l’opération terminée.\n**Commit** envoie des fichiers ou un dossier à une application que vous avez déjà, en conservant son ID et son adresse. Il se trouve aussi dans le menu ⋯ de chaque application.\nUn téléversement depuis VS Code lit **squarecloud.app** à la racine du dossier : le fichier principal, la mémoire, le runtime. L’extension complète ses clés, signale les valeurs invalides et explique chacune d’elles au survol. Vous préférez ne pas l’écrire ? Le formulaire de déploiement du tableau de bord le crée pour vous.\n[Téléverser une application](command:squarecloud.uploadApplication)\n[Envoyer des fichiers (commit)](command:squarecloud.commitEntry)\n[À propos de squarecloud.app](https://docs.squarecloud.app/fr/getting-started/config-file)",
   "walkthrough.upload.alt": "Le dossier d’un projet avec son fichier squarecloud.app est compressé et envoyé à Square Cloud, où l’application passe en ligne.",
@@ -613,6 +617,10 @@
     },
     "plan": {
       "action": "Voir les plans"
+    },
+    "twoFactor": {
+      "title": "Vérification en deux étapes requise",
+      "action": "Activer la vérification en deux étapes"
     }
   },
   "statusBar": {
@@ -961,7 +969,11 @@
         "saved": "{{DOMAIN}} a été ajouté à cette application. Les enregistrements DNS ci-dessous peuvent mettre quelques instants à apparaître.",
         "remove": "Supprimer",
         "removeTitle": "Supprimer le domaine de cette application ?",
-        "removeBody": "{{DOMAIN}} ne pointera plus vers cette application."
+        "removeBody": "{{DOMAIN}} ne pointera plus vers cette application.",
+        "verify": {
+          "body": "{{DOMAIN}} est nouveau pour votre compte : il lui faut cet enregistrement TXT chez votre fournisseur DNS avant de pouvoir être enregistré.",
+          "waiting": "Square Cloud ne voit pas encore l’enregistrement. Les changements DNS peuvent mettre quelques minutes à se propager : réessayez dans un instant."
+        }
       },
       "logs": {
         "description": "Chaque requête en edge, de la plus récente à la plus ancienne. Les nouvelles peuvent mettre jusqu’à 5 minutes à apparaître.",

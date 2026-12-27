@@ -6,10 +6,10 @@ import { cx } from "../lib/cx";
 export type Tone = "green" | "amber" | "red" | "blue" | "muted";
 
 /**
- * The one way to show a status: an 8 px square and its word, never a pill.
- * The square's shape says the state as well as its colour: full (green,
- * running), hollow (red, stopped), half (muted, unknown), and amber blinks
- * in two steps while something is in transition.
+ * The one way to show a status: an 8 px dot and its word, never a pill. The
+ * dot's shape says the state as well as its colour: full (green, running),
+ * hollow (red, stopped), half (muted, unknown), and amber breathes while
+ * something is in transition.
  */
 export function StatusDot({
   tone,
@@ -35,8 +35,8 @@ export function StatusDot({
 
 /**
  * A short tag (plan, engine, "Pending"). Status itself is a StatusDot. A
- * plan is `tier`: its name in plain text after a square in the tier's
- * colour (standard, pro, enterprise; any other plan gets a neutral square).
+ * plan is `tier`: its name in plain text after a dot in the tier's colour
+ * (standard, pro, enterprise; any other plan gets a neutral dot).
  */
 export function Badge({
   tone = "outline",
@@ -67,29 +67,30 @@ export function Badge({
   );
 }
 
+/** Row by row, each cell's turn as the light goes round (the middle has none). */
+const ROUND = [0, 1, 2, 7, 8, 3, 6, 5, 4];
+
 /**
- * Loading: five squares in a stepped wave, for as long as the wait lasts.
- * With a `label` it is a status that screen readers announce; without one
- * it is decoration next to text that already says so. `compact` is three
- * squares in an icon's 16 px box (a busy button's).
+ * Loading: the mosaic's spinner, eight cells around a square in an icon's
+ * 16 px box, the light running along them for as long as the wait lasts.
+ * With a `label` it is a status that screen readers announce; without one it
+ * is decoration next to text that already says so.
  */
 export function Loader({
   label,
-  compact = false,
   class: className,
 }: {
   label?: string;
-  compact?: boolean;
   class?: string;
 }) {
   return (
     <span
       aria-hidden={label ? undefined : "true"}
-      class={cx("loader", compact && "loader--compact", className)}
+      class={cx("loader", className)}
       role={label ? "status" : undefined}
     >
-      {Array.from({ length: compact ? 3 : 5 }, (_, i) => (
-        <i key={i} />
+      {ROUND.map((n) => (
+        <i key={n} style={{ "--n": String(n) }} />
       ))}
       {label ? <span class="visually-hidden">{label}</span> : null}
     </span>

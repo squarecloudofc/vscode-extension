@@ -177,7 +177,7 @@ export function OverviewTab({
             empty={
               logs.history.loading ? t("generic.loading") : t("app.logs.empty")
             }
-            height={268}
+            height="none"
             label={t("app.logs.label")}
             lines={logs.lines.slice(-14)}
           />

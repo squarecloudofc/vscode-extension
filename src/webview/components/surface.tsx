@@ -1,16 +1,15 @@
 import type { ComponentChildren } from "preact";
 
 import type { IconName } from "../icons";
-import type { GlyphName } from "../lib/pixels";
 import { cx } from "../lib/cx";
-import { Icon, PixelGlyph } from "./icon";
+import { Icon } from "./icon";
+import { Drawing, type SceneName, type SceneTone } from "./mosaic";
 
-/** A framed card; `title` is an 11 px section label, `actions` sit across. */
+/** A framed card; `title` is its sentence-case label, `actions` sit across. */
 export function Card({
   title,
   actions,
   flush = false,
-  marks = false,
   children,
   class: className,
 }: {
@@ -18,13 +17,11 @@ export function Card({
   actions?: ComponentChildren;
   /** No body padding (a table or chart edge to edge). */
   flush?: boolean;
-  /** The site's frame: a faint square in each corner. For a lead card. */
-  marks?: boolean;
   children?: ComponentChildren;
   class?: string;
 }) {
   return (
-    <section class={cx("card", marks && "marks", className)}>
+    <section class={cx("card", className)}>
       {title || actions ? (
         <header class="card__header">
           <h2 class="label">{title}</h2>
@@ -48,7 +45,7 @@ export function StatGrid({
   class?: string;
 }) {
   return (
-    <div class={cx("stat-wrap", "marks", className)}>
+    <div class={cx("stat-wrap", className)}>
       <dl
         class="stat-grid"
         style={columns ? { "--cols": String(columns) } : undefined}
@@ -90,44 +87,53 @@ export function Stat({
   );
 }
 
-/** Nothing here yet: pixel art (`glyph`) or an icon, a title, one action. */
+/**
+ * Nothing here yet, or it can't show: a drawing of the mosaic that says what
+ * the place is (mosaic/scenes.ts), a title, a line on what to do and one
+ * action. The drawing stands on the left where there is room and becomes a
+ * band on top where there isn't. `row` is the small one for a read that
+ * failed inside a tab; `role` when the place reports a problem.
+ */
 export function EmptyState({
-  icon,
-  glyph,
+  scene,
+  tone,
   title,
   description,
   action,
+  row = false,
+  role,
   class: className,
 }: {
-  icon?: IconName;
-  /** Pixel art instead of the icon (lib/pixels.ts GLYPHS). */
-  glyph?: GlyphName;
+  scene: SceneName;
+  tone?: SceneTone;
   title: ComponentChildren;
   description?: ComponentChildren;
   action?: ComponentChildren;
+  row?: boolean;
+  role?: "alert" | "status";
   class?: string;
 }) {
   return (
-    <div class={cx("empty", className)}>
-      {glyph ? (
-        <PixelGlyph name={glyph} />
-      ) : icon ? (
-        <div class="empty__media">
-          <Icon name={icon} size={24} />
+    <div class={cx("empty", row && "empty--row", className)}>
+      <div class="empty__row">
+        <Drawing scene={scene} tone={tone} />
+        <div class="empty__body">
+          <div class="empty__text" role={role}>
+            <p class="empty__title">{title}</p>
+            {description ? (
+              <div class="empty__description">{description}</div>
+            ) : null}
+          </div>
+          {action ? <div class="empty__action">{action}</div> : null}
         </div>
-      ) : null}
-      <div class="empty__text">
-        <p class="empty__title">{title}</p>
-        {description ? <p class="empty__description">{description}</p> : null}
       </div>
-      {action}
     </div>
   );
 }
 
 /**
- * A placeholder block that pulses in steps while the wait lasts; `col`
- * staggers the pulse by 120 ms per column.
+ * A placeholder block in the mosaic's cells, a light crossing them while the
+ * wait lasts; `col` starts it 120 ms later per column.
  */
 export function Skeleton({
   width = "100%",

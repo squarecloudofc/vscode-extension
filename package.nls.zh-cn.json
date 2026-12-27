@@ -471,7 +471,11 @@
     "DATABASE_ALREADY_IN_WORKSPACE": "该数据库已在工作区中。",
     "DATABASES_LIMIT_REACHED": "此工作区已共享 100 个数据库，已达上限。",
     "SCOPE_NOT_GRANTABLE": "你的授权不包含此操作将授予成员的权限。请重新连接以更新授权。",
-    "INVALID_EXPIRES_AT": "日期必须是将来的日期，且在 1 年以内。"
+    "INVALID_EXPIRES_AT": "日期必须是将来的日期，且在 1 年以内。",
+    "DESTINATION_EXISTS": "目标位置已存在同名文件或文件夹。未移动或替换任何内容。",
+    "DOMAIN_NOT_VERIFIED": "此域名首次在你的账户中使用。请在你的 DNS 服务商处创建 TXT 记录 {{NAME}}，值为 {{VALUE}}，然后重试。",
+    "SNAPSHOT_TOO_LARGE": "此应用的文件总大小超过 10 GB，即快照的上限。请删除不再需要的文件后重试。",
+    "TWO_FACTOR_REQUIRED": "此工作区要求启用两步验证，而你的账户尚未启用。请在账户的安全设置中启用后再使用该工作区。"
   },
   "configFile": {
     "error": {
@@ -557,7 +561,7 @@
   "walkthrough.connect.alt": "VS Code 显示一个 8 位代码，你将其粘贴到浏览器中的批准页面，然后批准。",
   "walkthrough.sidebar.title": "在侧边栏中找到一切",
   "walkthrough.sidebar.description": "Square Cloud 侧边栏列出你的应用和数据库及其实时状态，以及你的 Blob 存储。**需要你处理** 只在确有需要时才出现在顶部：已停止的收藏应用（可直接启动），或即将到期的套餐。选择工作区即可查看团队的应用和数据库；将鼠标悬停在某一行上可启动、停止或重启，点击即可打开其面板；其余操作在 ⋯ 中。状态栏统计在线的应用数量，点击它可打开账户概览。\n[打开侧边栏](command:workbench.view.extension.squarecloud-container)\n[打开账户概览](command:squarecloud.openAccount)",
-  "walkthrough.sidebar.alt": "侧边栏以图块显示账户内存，带有一条含“启动”按钮的“需要你处理”栏，以及以状态方块开头的应用行；悬停在某一行上会显示启动、重启和停止。旁边是账户概览，每个应用对应一个方块。",
+  "walkthrough.sidebar.alt": "侧边栏以图块显示账户内存，带有一条含“启动”按钮的“需要你处理”栏，以及以状态圆点开头的应用行；悬停在某一行上会显示启动、重启和停止。旁边是账户概览，每个应用对应一个方块。",
   "walkthrough.upload.title": "上传或提交",
   "walkthrough.upload.description": "**上传** 会压缩项目文件夹（排除 squarecloud.ignore 中列出的内容），并据此创建新应用。完成后会打开它的面板。\n**提交** 会将文件或文件夹发送到你已有的应用，并保留其 ID 和地址。每个应用的 ⋯ 菜单中也有此操作。\n从 VS Code 上传时，会读取文件夹根目录下的 **squarecloud.app**：主文件、内存、运行时。扩展会补全其中的键、标记无效的值，并在悬停时解释每一项。不想自己编写？控制台中的部署表单会为你创建它。\n[上传应用](command:squarecloud.uploadApplication)\n[提交文件](command:squarecloud.commitEntry)\n[关于 squarecloud.app](https://docs.squarecloud.app/zh/getting-started/config-file)",
   "walkthrough.upload.alt": "包含 squarecloud.app 文件的项目文件夹被压缩并发送到 Square Cloud，应用随即上线。",
@@ -613,6 +617,10 @@
     },
     "plan": {
       "action": "查看套餐"
+    },
+    "twoFactor": {
+      "title": "需要两步验证",
+      "action": "启用两步验证"
     }
   },
   "statusBar": {
@@ -961,7 +969,11 @@
         "saved": "{{DOMAIN}} 已添加到此应用。下方的 DNS 记录可能需要片刻才会显示。",
         "remove": "移除",
         "removeTitle": "从此应用中移除域名？",
-        "removeBody": "{{DOMAIN}} 将不再指向此应用。"
+        "removeBody": "{{DOMAIN}} 将不再指向此应用。",
+        "verify": {
+          "body": "{{DOMAIN}} 首次在你的账户中使用，需要先在你的 DNS 服务商处添加此 TXT 记录才能保存。",
+          "waiting": "Square Cloud 尚未检测到该记录。DNS 更改可能需要几分钟才能生效，请稍后重试。"
+        }
       },
       "logs": {
         "description": "边缘节点上的每个请求，最新的在前。新请求最多可能需要 5 分钟才会显示。",

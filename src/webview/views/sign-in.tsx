@@ -3,18 +3,28 @@ import { useState } from "preact/hooks";
 import type { SignInState } from "../protocol";
 import { Alert, Button, IconButton, StatusDot } from "../components";
 import { Icon, LogoMark } from "../components/icon";
+import { Drawing } from "../components/mosaic";
 import { locale, t } from "../l10n";
 import { formatTime } from "../lib/format";
 import { call } from "../rpc";
 
 /**
  * Signed out, or reconnecting: the browser flow with the 8-character code,
- * or a pasted key. One primary action per step, nothing that loops except
- * the amber dot while the browser approval is pending.
+ * or a pasted key. One primary action per step. Across the top, what the
+ * step is: VS Code joined to Square Cloud on the brand's blue; the code on
+ * its page and the dial of the approval it waits for; the way between them
+ * cut.
  */
 export function SignIn({ state }: { state: SignInState }) {
   return (
     <main class="sign-in">
+      {state.step === "waiting" ? (
+        <Drawing scene="approval" tone="warning" />
+      ) : state.step === "error" ? (
+        <Drawing scene="disconnected" tone="failed" />
+      ) : (
+        <Drawing scene="connect" tone="full" />
+      )}
       <header class="sign-in__brand">
         <LogoMark size={20} />
         <span>Square Cloud</span>

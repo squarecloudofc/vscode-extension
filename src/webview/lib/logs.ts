@@ -56,3 +56,31 @@ export function mergeHistory<T>(
 /** The newest `max` lines. */
 export const capLines = <T>(lines: T[], max: number): T[] =>
   lines.length > max ? lines.slice(-max) : lines;
+
+/**
+ * The lines in runs whose ids share their high bits, for the console to key
+ * each run. Preact looks a keyed row up from the start of its list once two
+ * or more rows have left the head, which a log at its cap does on every
+ * batch: with 5000 rows, 30 ms each time. In runs of 256 that search stays
+ * inside one run. A reloaded history has newer ids before older ones, so a
+ * block can come twice: its second run gets a key of its own.
+ */
+export function lineRuns<T extends { id: string | number }>(
+  lines: readonly T[],
+): { key: string; lines: T[] }[] {
+  const out: { key: string; lines: T[] }[] = [];
+  const keys = new Set<string>();
+  let block: number | undefined;
+  for (const line of lines) {
+    const at = typeof line.id === "number" ? line.id >> 8 : 0;
+    if (at !== block) {
+      block = at;
+      let key = String(at);
+      while (keys.has(key)) key += "+";
+      keys.add(key);
+      out.push({ key, lines: [] });
+    }
+    out.at(-1)?.lines.push(line);
+  }
+  return out;
+}

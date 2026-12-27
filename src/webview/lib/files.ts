@@ -52,14 +52,23 @@ export function childPath(dir: string, name: string): string | undefined {
 }
 
 /** What a failed request means to a file system (vscode.FileSystemError). */
-export type FsErrorKind = "FileNotFound" | "NoPermissions" | "Unavailable";
+export type FsErrorKind =
+  "FileNotFound" | "FileExists" | "NoPermissions" | "Unavailable";
+
+/** A move onto something that exists: the API refuses (409), never replaces. */
+export const DESTINATION_EXISTS = "DESTINATION_EXISTS";
 
 /**
- * 404 is a missing file or folder; 403 a blocked path, role or scope; 413
- * a file over 10 MB; no answer, 429 and 5xx are worth retrying. Anything
- * else (400 INVALID_PATH, WRITE_FAILED) is a plain error.
+ * 404 is a missing file or folder; a refused move is a taken name; 403 a
+ * blocked path, role or scope; 413 a file over 10 MB; no answer, 429 and
+ * 5xx are worth retrying. Anything else (400 INVALID_PATH, WRITE_FAILED)
+ * is a plain error.
  */
-export function fsErrorKind(status: number): FsErrorKind | undefined {
+export function fsErrorKind(
+  status: number,
+  code?: string,
+): FsErrorKind | undefined {
+  if (code === DESTINATION_EXISTS) return "FileExists";
   if (status === 404) return "FileNotFound";
   if (status === 401 || status === 403 || status === 413)
     return "NoPermissions";

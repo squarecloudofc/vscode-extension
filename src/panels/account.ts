@@ -17,17 +17,37 @@ export function accountPanel({
   const { sidebar } = extension.views;
   panel.title = "Square Cloud";
 
+  /** The overview the page has, as JSON: the same one isn't sent twice. */
+  let sent: string | undefined;
   const send = () => {
     const state: Partial<AccountPanelState> = { overview: sidebar.overview() };
+    const json = JSON.stringify(state);
+    if (json === sent) return;
+    sent = json;
     post(state);
   };
-  const subscription = sidebar.onDidChange(send);
-  panel.onDidDispose(() => subscription.dispose());
+  // A hidden tab is sent nothing: it catches up when it shows again.
+  const subscription = sidebar.onDidChange(() => {
+    if (panel.visible) send();
+  });
+  const viewState = panel.onDidChangeViewState(() => {
+    if (!panel.visible) return;
+    send();
+    sidebar.shown();
+  });
+  panel.onDidDispose(() => {
+    subscription.dispose();
+    viewState.dispose();
+  });
 
   const { refresh, open, run, link } = sidebar.handlers;
   return {
     /** The page is up (first load, or again after a reload): its state. */
-    watch: async () => send(),
+    watch: async () => {
+      sent = undefined;
+      send();
+      sidebar.shown();
+    },
     refresh,
     open,
     run,

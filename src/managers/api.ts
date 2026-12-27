@@ -8,6 +8,8 @@ import type { SquareCloudExtension } from "./extension";
 
 /** Automatic background polling interval for the full extension state. */
 const REFRESH_INTERVAL_MS = 60_000;
+/** Coming back to the window refreshes what is at least this old. */
+const FOCUS_REFRESH_MIN_AGE_MS = 30_000;
 /** Delay used after lifecycle actions before re-fetching the app status. */
 const POST_ACTION_REFRESH_MS = 7_000;
 /**
@@ -36,6 +38,8 @@ export class APIManager implements Disposable {
    * happens right then instead of on the next poll, up to a minute later.
    */
   private retryTimer?: ReturnType<typeof setTimeout>;
+  /** The refresh a return to the window put off, due when it turns a minute old. */
+  private focusTimer?: ReturnType<typeof setTimeout>;
   private disposed = false;
   private intervalId?: ReturnType<typeof setInterval>;
   private windowFocused = true;
@@ -61,18 +65,39 @@ export class APIManager implements Disposable {
       this.refreshServiceStatus();
     }, REFRESH_INTERVAL_MS);
 
-    // Pause polling while the user isn't looking at the editor; resume + force
+    // Pause polling while the user isn't looking at the editor; resume +
     // refresh when focus returns to avoid showing stale data.
     this.windowFocused = window.state.focused;
     this.disposables.push(
       window.onDidChangeWindowState((state) => {
         const wasFocused = this.windowFocused;
         this.windowFocused = state.focused;
-        if (!wasFocused && state.focused && this.shouldAutoRefresh()) {
-          this.refresh();
-        }
+        if (!wasFocused && state.focused && this.shouldAutoRefresh())
+          this.refreshOnFocus();
       }),
     );
+  }
+
+  /**
+   * Going to the browser and back isn't a reason to ask again: what a
+   * refresh that worked brought under 30 s ago stays on screen, and is read
+   * again once it is a minute old, like anything the poll brought. A failed
+   * refresh, or an older one, is read again at once.
+   */
+  private refreshOnFocus(): void {
+    const { lastUpdated, problem } = this.extension.store.value;
+    const age = Date.now() - (lastUpdated ?? 0);
+    if (problem || age >= FOCUS_REFRESH_MIN_AGE_MS) return void this.refresh();
+    clearTimeout(this.focusTimer);
+    this.focusTimer = setTimeout(() => {
+      // Unless the poll, or anything else, has read it again since.
+      if (
+        this.windowFocused &&
+        this.extension.store.value.lastUpdated === lastUpdated &&
+        this.shouldAutoRefresh()
+      )
+        this.refresh();
+    }, REFRESH_INTERVAL_MS - age);
   }
 
   /**
@@ -356,6 +381,7 @@ export class APIManager implements Disposable {
     if (this.intervalId !== undefined) clearInterval(this.intervalId);
     this.intervalId = undefined;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.focusTimer);
     for (const handle of this.scheduledRefreshes) clearTimeout(handle);
     this.scheduledRefreshes.clear();
     for (const d of this.disposables) d.dispose();

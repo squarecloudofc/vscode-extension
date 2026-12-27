@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   capLines,
+  lineRuns,
   mergeHistory,
   mergeLogs,
   splitLogs,
@@ -76,4 +77,23 @@ test("a reloaded history goes around what is on screen", () => {
 test("capLines keeps the newest", () => {
   assert.deepEqual(capLines([1, 2, 3, 4], 2), [3, 4]);
   assert.deepEqual(capLines([1], 2), [1]);
+});
+
+test("lineRuns keys runs of 256 ids, each key once", () => {
+  const ids = (list: number[]) => list.map((id) => ({ id }));
+  const keys = (list: number[]) => lineRuns(ids(list)).map((run) => run.key);
+  assert.deepEqual(keys([]), []);
+  assert.deepEqual(keys([254, 255, 256, 600]), ["0", "1", "2"]);
+  // The cap takes lines off the head: the runs that stay keep their keys.
+  assert.deepEqual(keys([255, 256, 600]), ["0", "1", "2"]);
+  // A reloaded history: newer ids first, then the older live lines.
+  assert.deepEqual(keys([300, 10, 20, 300]), ["1", "0", "1+"]);
+  assert.deepEqual(
+    lineRuns(ids([1, 2, 300])).map((run) => run.lines.map((line) => line.id)),
+    [[1, 2], [300]],
+  );
+  assert.deepEqual(
+    lineRuns([{ id: "a" }, { id: "b" }]).map((run) => run.key),
+    ["0"],
+  );
 });

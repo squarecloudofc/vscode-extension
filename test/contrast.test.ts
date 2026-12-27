@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 // Square's dark and light themes hold every text pair to 4.5:1 and every
-// graphic that carries meaning (a status square, a lit tile, a control's
+// graphic that carries meaning (a status dot, a lit cell, a control's
 // outline, the focus ring) to 3:1 (WCAG 2.x AA). High contrast is VS Code's
 // own palette and is not checked here.
 const css = readFileSync(
@@ -118,6 +118,9 @@ const GRAPHICS = [
   "--sq-tier-pro",
   "--sq-tier-enterprise",
 ];
+// A meter or a progress bar: its lit cells, which also stand off the unlit
+// ones (--sq-off) beside them.
+const METERS = ["--sq-brand", "--sq-amber-text", "--sq-red-text"];
 // A badge or alert: the word over its own fill at the tint's strength.
 // ponytail: the wash is mixed in sRGB here and in oklab in base.css; at 6 to
 // 18% the two differ by a few hundredths of a ratio.
@@ -178,6 +181,17 @@ for (const [name, tokens] of Object.entries(THEMES)) {
         check(`${token} on ${ground}`, color(token), bg, 3);
       check(`${token} on the sidebar`, color(token), sidebar, 3);
     }
+    for (const token of METERS)
+      for (const [ground, bg] of [
+        ...grounds,
+        ["the sidebar", sidebar],
+      ] as const)
+        check(
+          `${token} beside the unlit cells on ${ground}`,
+          color(token),
+          over(color("--sq-off"), bg),
+          3,
+        );
     assert.deepEqual(failures, []);
   });
 }

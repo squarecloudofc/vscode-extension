@@ -14,7 +14,6 @@ import {
   StatGrid,
   Tabs,
 } from "../../components";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { niceByteTicks } from "../../lib/chart";
 import {
@@ -174,7 +173,7 @@ export function AnalyticsSection({
           </Button>
         }
         description={t("app.network.filters.empty.body")}
-        icon={NAV_ICON.metrics}
+        scene="search"
         title={t("app.network.filters.empty.title")}
       />
     ) : (
@@ -190,7 +189,7 @@ export function AnalyticsSection({
           </Button>
         }
         description={t("app.network.analytics.empty.body")}
-        icon={NAV_ICON.metrics}
+        scene="chart"
         title={t("app.network.analytics.empty.title")}
       />
     );

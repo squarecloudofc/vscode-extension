@@ -6,17 +6,18 @@ const production = process.argv.includes("--production");
 const watch = process.argv.includes("--watch");
 
 /**
- * The webview's fonts, copied next to `dist/webview.css`, which loads them by
- * relative URL (`./fonts/...`). Latin and Latin Extended cover the European
- * locales; Japanese and Chinese fall back to the system font.
+ * The webview's fonts, copied next to its style sheet, which loads them by
+ * relative URL (`./fonts/...`). Inter is the cut made by scripts/fonts/subset.py,
+ * a third of the size: Latin, and the Latin Extended letters of the European
+ * languages. Japanese and Chinese fall back to the system font.
  */
 const FONTS = [
-  "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
-  "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
-  "@fontsource/fira-mono/files/fira-mono-latin-400-normal.woff2",
-  "@fontsource/fira-mono/files/fira-mono-latin-500-normal.woff2",
-  "@fontsource/fira-mono/files/fira-mono-latin-ext-400-normal.woff2",
-  "@fontsource/fira-mono/files/fira-mono-latin-ext-500-normal.woff2",
+  "scripts/fonts/inter-latin-wght-normal.woff2",
+  "scripts/fonts/inter-latin-ext-wght-normal.woff2",
+  "node_modules/@fontsource/fira-mono/files/fira-mono-latin-400-normal.woff2",
+  "node_modules/@fontsource/fira-mono/files/fira-mono-latin-500-normal.woff2",
+  "node_modules/@fontsource/fira-mono/files/fira-mono-latin-ext-400-normal.woff2",
+  "node_modules/@fontsource/fira-mono/files/fira-mono-latin-ext-500-normal.woff2",
 ];
 
 function copyFonts() {
@@ -24,7 +25,7 @@ function copyFonts() {
   fs.mkdirSync(out, { recursive: true });
   for (const font of FONTS) {
     fs.copyFileSync(
-      path.join(__dirname, "node_modules", font),
+      path.join(__dirname, font),
       path.join(out, path.basename(font)),
     );
   }
@@ -48,12 +49,18 @@ const extension = {
 };
 
 /**
- * Every webview screen (sidebar and panels) in one Preact bundle:
- * `dist/webview.js` plus the `dist/webview.css` its CSS imports produce.
+ * The webview screens, in Preact: the panels in `dist/webview.js`, with the
+ * `dist/webview.css` its CSS imports produce (every view's styles), and the
+ * sidebar alone in `dist/sidebar.js`, since it is always open. Two plain
+ * bundles: shared chunks would be ES modules, which the CSP's nonce does
+ * not cover.
  */
 /** @type {import('esbuild').BuildOptions} */
 const webview = {
-  entryPoints: ["src/webview/main.tsx"],
+  entryPoints: {
+    webview: "src/webview/main.tsx",
+    sidebar: "src/webview/sidebar.tsx",
+  },
   bundle: true,
   format: "iife",
   platform: "browser",
@@ -61,7 +68,7 @@ const webview = {
   minify: production,
   sourcemap: !production,
   sourcesContent: false,
-  outfile: "dist/webview.js",
+  outdir: "dist",
   jsx: "automatic",
   jsxImportSource: "preact",
   // Copied by copyFonts(), not bundled.

@@ -6,12 +6,15 @@
 // failing: every action is refused, to see the toasts), whose RPC methods
 // answer from APP_RPC below. The Files tab also takes
 // state=empty; the Network tab (tab=network.<section>)
-// state=empty|nonweb|nodomain|plan. ?view=database|workspace|blob open the
-// other panels (workspace: state=member; blob: state=uploading|noplan|scope);
+// state=empty|nonweb|nodomain|plan (saving a custom domain always asks for
+// its TXT record first). ?view=database|workspace|blob open the
+// other panels (workspace: state=member|locked; blob:
+// state=uploading|noplan|scope);
 // the sidebar's state=mcp offers the reconnect, state=clear has nothing that
-// needs you and state=many has more rows than a section shows.
+// needs you, state=many has more rows than a section shows and state=locked
+// is on a workspace that requires two-step verification.
 // ?view=account draws the account overview from the same sidebar states.
-// Runs before dist/webview.js.
+// Loads the view's bundle at the end: dist/sidebar.js or dist/webview.js.
 
 const THEMES = {
   dark: "vscode-dark",
@@ -72,8 +75,13 @@ const noise = (i, k) => {
   const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
   return x - Math.floor(x);
 };
-// The same, held for `hold` samples: a workload moves in levels, not waves.
-const level = (i, hold, k) => noise(Math.floor(i / hold), k);
+// The same, easing to a new level every `hold` samples: a workload drifts
+// from one to the next.
+const level = (i, hold, k) => {
+  const at = Math.floor(i / hold);
+  const f = (i % hold) / hold;
+  return noise(at, k) + (noise(at + 1, k) - noise(at, k)) * f * f * (3 - 2 * f);
+};
 // A workspace's id, as the API gives it.
 const wsId = "5f3c9a1e7b2d4c8f6a0e1d2b3c4f5a6978e9d0c1";
 const metrics = Array.from({ length: 49 }, (_, i) => ({
@@ -108,7 +116,7 @@ const ENVS = {
 
 const gallery = {
   view: "gallery",
-  l10n: {},
+  l10n: window.__PREVIEW_L10N ?? {},
   initial: {
     cpu: metrics.slice(-24).map((m) => Number(m.cpu.toFixed(2))),
     metrics,
@@ -256,6 +264,17 @@ const SIDEBAR = {
     service: { summary: "unknown", incidents: [] },
   },
   loading: {},
+  locked: {
+    ...account,
+    workspaces: [
+      account.workspaces[0],
+      { id: "w2", name: "Side projects", owner: false, locked: true },
+    ],
+    workspace: "w2",
+    apps: [],
+    databases: [],
+    blob: null,
+  },
   mcp: { ...account, mcpReconnect: true },
   clear: { ...account, needs: { stopped: [] } },
   many: {
@@ -838,6 +857,16 @@ Object.assign(APP_RPC, {
   "network.performance": () =>
     appState === "plan" ? upgrade() : ok(blank ? null : PERFORMANCE),
   "network.dns": () => ok(blank ? [] : DNS),
+  // A domain new to the account: the TXT record to create first.
+  "network.domain": ({ domain }) =>
+    ok(
+      domain === "@"
+        ? undefined
+        : {
+            name: `_squarecloud-verify.${domain}`,
+            value: "0123456789abcdef0123456789abcdef",
+          },
+    ),
   "network.outbound": () =>
     appState === "viewer"
       ? denied()
@@ -861,6 +890,12 @@ Object.assign(APP_RPC, {
   "logs.save": () => ok(true),
 });
 if (appState === "viewer") APP_RPC.deploys = denied;
+// state=empty: the other tabs' lists too, each with nothing in it.
+if (blank) {
+  APP_RPC.envs = () => ok([]);
+  APP_RPC.snapshots = () => ok([]);
+  APP_RPC.deploys = () => ok({ current: {}, history: [] });
+}
 if (appState === "failing")
   for (const method of [
     "action",
@@ -1077,7 +1112,14 @@ const WORKSPACE = {
   yourDatabases: [{ id: "d2", name: "events", type: "mongo" }],
 };
 const WORKSPACE_RPC = {
-  info: () => ok(WORKSPACE),
+  info: () =>
+    params.get("state") === "locked"
+      ? fail(
+          403,
+          "TWO_FACTOR_REQUIRED",
+          window.__PREVIEW_L10N?.["apiError.TWO_FACTOR_REQUIRED"] ?? "",
+        )
+      : ok(WORKSPACE),
   invite: () => ok("SQ-7K2M-9QXA"),
   copy: () => ok(undefined),
 };
@@ -1142,7 +1184,13 @@ const BLOB_RPC = {
               resetsAt: new Date(now + 9 * 3_600_000).toISOString(),
             },
           }),
-  list: ({ prefix }) => ok(BLOB_TREE[prefix] ?? { folders: [], objects: [] }),
+  list: ({ prefix }) =>
+    ok(
+      (appState !== "empty" && BLOB_TREE[prefix]) || {
+        folders: [],
+        objects: [],
+      },
+    ),
   info: ({ id }) => {
     const found = Object.values(BLOB_TREE)
       .flatMap((page) => page.objects)
@@ -1249,3 +1297,6 @@ const boot =
                 }
               : gallery;
 document.getElementById("sq-boot").textContent = JSON.stringify(boot);
+const bundle = document.createElement("script");
+bundle.src = `../../dist/${sidebar ? "sidebar" : "webview"}.js`;
+document.body.append(bundle);

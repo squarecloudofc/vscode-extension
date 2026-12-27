@@ -1,12 +1,24 @@
+import type { ComponentChildren } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 
-import { Alert, Button, IconButton, Skeleton, Toast } from "../../components";
+import type { IconName } from "../../icons";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  IconButton,
+  PageHead,
+  type SceneName,
+  Skeleton,
+  Toast,
+} from "../../components";
 import { t } from "../../l10n";
 import {
   call,
   isRoleDenied,
   isSignedOut,
   needsReconnect,
+  needsTwoFactor,
   RpcError,
 } from "../../rpc";
 
@@ -155,13 +167,114 @@ export function FailureToast({
   );
 }
 
+/** How a failure reads, and what a read that failed draws. */
+type Told = {
+  intent: "info" | "warning" | "danger";
+  icon?: IconName;
+  title: string;
+  body?: string;
+  action?: ComponentChildren;
+  scene: SceneName;
+};
+
 /**
- * How a failure reads. Signed out gets "Connect account"; a key from
- * before 6.0 without the scope gets "Reconnect"; a rate limit (429) a calm
- * note to wait; a workspace role that doesn't allow it (403) its words
- * without the red or a retry; anything else its
- * message (already in words, from the host), with "Try again" when the
- * caller can retry.
+ * Signed out gets "Connect account"; a key from before 6.0 without the
+ * scope gets "Reconnect"; a rate limit (429) a calm note to wait; a
+ * workspace role that doesn't allow it (403) its words without the red or a
+ * retry; a workspace that requires two-step verification the page that turns
+ * it on; anything else its message (already in words, from the host), with
+ * "Try again" when the caller can retry.
+ */
+function tell(error: unknown, onRetry?: () => void, title?: string): Told {
+  const reconnect = (label: string) => (
+    <Button
+      onClick={() => void call("reconnect")}
+      size="xs"
+      variant="secondary"
+    >
+      {label}
+    </Button>
+  );
+  // Signed out: a calm way back; sign-in opens only from this button.
+  if (isSignedOut(error))
+    return {
+      intent: "warning",
+      title: t("sidebar.signIn.title"),
+      action: reconnect(t("command.setApiKey")),
+      scene: "key",
+    };
+  if (needsReconnect(error))
+    return {
+      intent: "warning",
+      title: t("panel.reconnect.title"),
+      body: t("panel.reconnect.body"),
+      action: reconnect(t("panel.reconnect.action")),
+      scene: "key",
+    };
+  // A workspace role that doesn't allow it: said calmly, with no retry.
+  if (isRoleDenied(error))
+    return {
+      intent: "warning",
+      icon: "lock-simple",
+      title: messageOf(error),
+      scene: "lock",
+    };
+  const retry = onRetry ? (
+    <Button onClick={onRetry} size="xs" variant="secondary">
+      {t("panel.retry")}
+    </Button>
+  ) : undefined;
+  if (needsTwoFactor(error))
+    return {
+      intent: "warning",
+      icon: "lock-simple",
+      title: t("problem.twoFactor.title"),
+      body: messageOf(error),
+      action: (
+        <>
+          <Button
+            onClick={() => void call("link", { key: "security" })}
+            size="xs"
+            variant="secondary"
+          >
+            {t("problem.twoFactor.action")}
+          </Button>
+          {retry}
+        </>
+      ),
+      scene: "lock",
+    };
+  if (error instanceof RpcError && error.status === 429)
+    return {
+      intent: "warning",
+      icon: "clock-counter-clockwise",
+      title: t("problem.rateLimit.title"),
+      body: messageOf(error),
+      action: retry,
+      scene: "cut",
+    };
+  if (error instanceof RpcError && HELD.has(error.code))
+    return {
+      intent: "info",
+      icon: "clock-counter-clockwise",
+      title: messageOf(error),
+      action: retry,
+      scene: "cut",
+    };
+  return {
+    intent: "danger",
+    title: title ?? messageOf(error),
+    body: title ? messageOf(error) : undefined,
+    action: retry,
+    scene: "cut",
+  };
+}
+
+/**
+ * A failure in words. An action's (in a form, a dialog) is an alert. A read
+ * that failed (`onRetry`) is drawn where its content would be: a row, or the
+ * whole panel when it has a `title`; its cross is red for a failure and
+ * amber when it is only a wait.
  */
 export function Failure({
   error,
@@ -170,79 +283,32 @@ export function Failure({
 }: {
   error: unknown;
   onRetry?: () => void;
-  /** A heading over the message, for a load that failed. */
+  /** A heading over the message, for a panel that failed to load. */
   title?: string;
 }) {
   if (error instanceof Canceled) return null;
-  // Signed out: a calm way back; sign-in opens only from this button.
-  if (isSignedOut(error))
+  const told = tell(error, onRetry, title);
+  if (!onRetry)
     return (
       <Alert
-        action={
-          <Button
-            onClick={() => void call("reconnect")}
-            size="xs"
-            variant="secondary"
-          >
-            {t("command.setApiKey")}
-          </Button>
-        }
-        intent="warning"
-        title={t("sidebar.signIn.title")}
-      />
-    );
-  if (needsReconnect(error))
-    return (
-      <Alert
-        action={
-          <Button
-            onClick={() => void call("reconnect")}
-            size="xs"
-            variant="secondary"
-          >
-            {t("panel.reconnect.action")}
-          </Button>
-        }
-        intent="warning"
-        title={t("panel.reconnect.title")}
+        action={told.action}
+        icon={told.icon}
+        intent={told.intent}
+        title={told.title}
       >
-        {t("panel.reconnect.body")}
+        {told.body}
       </Alert>
-    );
-  // A workspace role that doesn't allow it: said calmly, with no retry.
-  if (isRoleDenied(error))
-    return (
-      <Alert icon="lock-simple" intent="warning" title={messageOf(error)} />
-    );
-  const retry = onRetry ? (
-    <Button onClick={onRetry} size="xs" variant="secondary">
-      {t("panel.retry")}
-    </Button>
-  ) : undefined;
-  if (error instanceof RpcError && error.status === 429)
-    return (
-      <Alert
-        action={retry}
-        icon="clock-counter-clockwise"
-        intent="warning"
-        title={t("problem.rateLimit.title")}
-      >
-        {messageOf(error)}
-      </Alert>
-    );
-  if (error instanceof RpcError && HELD.has(error.code))
-    return (
-      <Alert
-        action={retry}
-        icon="clock-counter-clockwise"
-        intent="info"
-        title={messageOf(error)}
-      />
     );
   return (
-    <Alert action={retry} intent="danger" title={title ?? messageOf(error)}>
-      {title ? messageOf(error) : undefined}
-    </Alert>
+    <EmptyState
+      action={told.action}
+      description={told.body}
+      role={told.intent === "info" ? "status" : "alert"}
+      row={!title}
+      scene={title && told.scene === "cut" ? "gone" : told.scene}
+      title={told.title}
+      tone={told.intent === "danger" ? "failed" : undefined}
+    />
   );
 }
 
@@ -283,15 +349,15 @@ export function Copyable({
 export function PanelSkeleton() {
   return (
     <main aria-busy="true" class="page">
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <Skeleton height={40} width={40} />
           <div class="page__names">
             <Skeleton height={20} width={180} />
             <Skeleton height={14} width={320} />
           </div>
         </div>
-      </header>
+      </PageHead>
       <Skeleton height={40} />
       <div class="row row--fill">
         {[0, 1, 2, 3].map((col) => (

@@ -10,13 +10,14 @@ import {
   Console,
   type ConsoleLine,
   Dialog,
+  Drawing,
   EmptyState,
-  Icon,
   IconButton,
   Input,
   Loader,
   Menu,
-  PixelGlyph,
+  PageHead,
+  type SceneName,
   Select,
   Skeleton,
   Sparkline,
@@ -30,12 +31,13 @@ import {
   Tooltip,
   UsageBar,
 } from "../components";
-import { type IconName, NAV_ICON } from "../icons";
+import { NAV_ICON } from "../icons";
 import { locale } from "../l10n";
 import { niceByteTicks } from "../lib/chart";
 import { formatBytes, formatPercent } from "../lib/format";
-import { GLYPHS, type GlyphName, PIXEL_ICONS } from "../lib/pixels";
-import { TaskToast, useTask } from "./shared/rpc";
+import { SCENES } from "../mosaic/scenes";
+import { RpcError } from "../rpc";
+import { Failure, TaskToast, useTask } from "./shared/rpc";
 
 // The component gallery, for scripts/preview only (no command opens it): every
 // component in the states the panels use, on mock data the preview sends.
@@ -141,8 +143,8 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
   return (
     <div class="gallery">
       <main class="page">
-        <header class="page__head">
-          <div class="page__identity">
+        <PageHead>
+          <div class="page__identity" data-calm="">
             <span class="page__logo mono">js</span>
             <div class="page__names">
               <div class="row">
@@ -196,7 +198,7 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
               label="More actions"
             />
           </div>
-        </header>
+        </PageHead>
 
         <Tabs
           items={SECTIONS}
@@ -324,7 +326,7 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
                 <UsageBar percent={42} />
                 <UsageBar percent={86} />
                 <UsageBar percent={97} />
-                <UsageBar percent={0} tiles={10} />
+                <UsageBar percent={0} />
               </div>
               <div class="row row--wide">
                 <Sparkline data={state?.cpu ?? []} floor={5} />
@@ -401,56 +403,95 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
           />
         </Card>
 
-        <div class="grid-2">
-          <Card flush title="Snapshots">
-            <Table
-              class="table-wrap--flush"
-              columns={snapshotColumns}
-              empty="No snapshots yet"
-              label="Snapshots"
-              rowKey={(row) => row.id}
-              rows={state?.snapshots ?? []}
-            />
-          </Card>
-          <EmptyState
-            action={
-              <Button icon="plus" size="xs" variant="secondary">
-                Create snapshot
-              </Button>
-            }
-            description="Snapshots you create appear here. You can restore or download any of them."
-            glyph="clock"
-            title="No snapshots yet"
+        <Card flush title="Snapshots">
+          <Table
+            class="table-wrap--flush"
+            columns={snapshotColumns}
+            empty="No snapshots yet"
+            label="Snapshots"
+            rowKey={(row) => row.id}
+            rows={state?.snapshots ?? []}
           />
-        </div>
-
-        <Card marks title={<span class="label label--mark">Pixels</span>}>
-          <div class="stack">
-            <div class="row row--wide">
-              {(Object.keys(GLYPHS) as GlyphName[]).map((name) => (
-                <PixelGlyph key={name} name={name} />
-              ))}
-              <PixelGlyph muted name="mark" size={4} />
-            </div>
-            <div class="row row--wide">
-              {(Object.keys(PIXEL_ICONS) as IconName[]).map((name) => (
-                <Icon key={name} name={name} />
-              ))}
-              {(["play", "check", "plus"] as const).map((name) => (
-                <Icon key={name} name={name} size={24} />
-              ))}
-              <span class="muted">Phosphor at 12 px:</span>
-              <Icon name="x" size={12} />
-            </div>
-          </div>
         </Card>
+
+        {/* The mosaic: every drawing, each tone, the layouts that hold them. */}
+        <Card title="Mosaic">
+          <ul class="gallery-scenes">
+            {(Object.keys(SCENES) as SceneName[]).map((name) => (
+              <li key={name}>
+                <Drawing scene={name} />
+                <span class="mono muted">{name}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="Tones">
+          <ul class="gallery-scenes">
+            {(
+              [
+                ["apps", undefined],
+                ["connect", "full"],
+                ["lost-app", "danger"],
+                ["alert", "warning"],
+                ["cut", "failed"],
+                ["cut", undefined],
+              ] as const
+            ).map(([name, tone]) => (
+              <li key={`${name}-${tone}`}>
+                <Drawing scene={name} tone={tone} />
+                <span class="mono muted">
+                  {name} {tone ?? "none"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <EmptyState
+          action={
+            <Button icon="plus" size="xs" variant="secondary">
+              Create snapshot
+            </Button>
+          }
+          description="Snapshots you create appear here. You can restore or download any of them."
+          scene="snapshots"
+          title="No snapshots yet"
+        />
+        <div class="grid-2">
+          <EmptyState
+            description="Add one, or paste a whole .env file."
+            scene="variables"
+            title="No variables yet"
+          />
+          <div class="stack">
+            <Failure
+              error={
+                new RpcError({
+                  status: 504,
+                  code: "TIMEOUT",
+                  message: "The read timed out.",
+                })
+              }
+              onRetry={() => {}}
+            />
+            <Failure
+              error={
+                new RpcError({
+                  status: 429,
+                  code: "RATE_LIMIT",
+                  message: "Too many requests for now.",
+                })
+              }
+              onRetry={() => {}}
+            />
+          </div>
+        </div>
 
         <Card title="Loading">
           <div class="stack">
             <div class="row row--wide">
               <Loader label="Loading" />
               <span class="row">
-                <Loader compact />
+                <Loader />
                 <span class="muted">Reading the files</span>
               </span>
               <Button onClick={() => setToasts((on) => !on)} size="xs">
@@ -474,6 +515,15 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
               <Skeleton col={1} height={72} />
               <Skeleton col={2} height={72} />
             </div>
+            <div class="row">
+              <progress
+                aria-label="Upload"
+                class="uploads__bar cells"
+                max={100}
+                value={62}
+              />
+              <span class="mono muted">62%</span>
+            </div>
           </div>
         </Card>
 
@@ -487,6 +537,7 @@ export function Gallery({ state }: { state: GalleryState | undefined }) {
           }
           confirmText="my-bot"
           danger
+          scene="lost-app"
           description="This deletes my-bot and its files. A recovery snapshot is saved first."
           onClose={() => setConfirming(false)}
           onConfirm={() => setConfirming(false)}

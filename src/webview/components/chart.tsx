@@ -2,10 +2,10 @@ import type { TargetedPointerEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import {
+  curvePath,
   niceTicks,
   round,
   sparkColumns,
-  stepPath,
   timeTickCount,
   yAt,
 } from "../lib/chart";
@@ -13,9 +13,9 @@ import { cx } from "../lib/cx";
 
 // Hand-drawn SVG charts like the site's (packages/ui data-display/chart.tsx):
 // y from 0 on a 1/2/5 step, dashed `2 4` grid, crosshair and a tooltip with
-// a swatch per series, drawn in from the left once (700 ms). Each sample is
-// a plateau. The small ones are made of squares: a trend in columns, a limit
-// in tiles.
+// a swatch per series, drawn in from the left once (700 ms). A series is a
+// smooth curve through its samples, which bridges the ones it lacks. The small ones stand on the mosaic's cells, 4 px every 6 px: a
+// trend in columns, a limit as a row that fills.
 
 export type ChartSeries = {
   key: string;
@@ -194,7 +194,7 @@ export function Chart({
                   return typeof v === "number" ? [[xAt(j), y(v)] as const] : [];
                 });
                 if (!points.length) return null;
-                const d = stepPath(points);
+                const d = curvePath(points);
                 const first = points[0]?.[0] ?? 0;
                 const last = points.at(-1)?.[0] ?? 0;
                 return (
@@ -209,8 +209,7 @@ export function Chart({
                     <path
                       d={d}
                       fill="none"
-                      shape-rendering="crispEdges"
-                      stroke-linejoin="miter"
+                      stroke-linejoin="round"
                       stroke-width={2}
                       style={{ stroke: s.color }}
                     />
@@ -264,12 +263,13 @@ export function Chart({
   );
 }
 
-// A column of the sparkline: 5 px squares, 2 px apart.
-const SPARK = { rows: 5, pitch: 7, side: 5 };
+// The sparkline's lattice: the mosaic's.
+const SPARK = { rows: 5, pitch: 6, side: 4 };
 
 /**
- * A small trend (a stat cell's) as columns of squares, the window's peak
- * in the text colour. Hidden from screen readers: the number says it.
+ * A small trend (a stat cell's) as columns of cells over the unlit lattice,
+ * the window's peak in the text colour. Hidden from screen readers: the
+ * number says it.
  */
 export function Sparkline({
   data,
@@ -293,11 +293,9 @@ export function Sparkline({
     rows,
     Math.max(floor, ...data),
   );
-  const height = rows * pitch - (pitch - side);
-  // One path per look: the columns, the peak, and a tick where a column is 0.
-  const paths = { column: "", peak: "", rest: "" };
+  // One path per look: the columns, and the peak.
+  const paths = { column: "", peak: "" };
   lit.forEach((n, x) => {
-    if (!n) paths.rest += `M${x * pitch},${height - 1}h${side}v1h${-side}z`;
     for (let k = 0; k < n; k++)
       paths[x === peak ? "peak" : "column"] +=
         `M${x * pitch},${(rows - 1 - k) * pitch}h${side}v${side}h${-side}z`;
@@ -306,14 +304,13 @@ export function Sparkline({
     <svg
       aria-hidden="true"
       class="spark"
-      height={height}
+      height={rows * pitch - (pitch - side)}
       shape-rendering="crispEdges"
       style={color ? { "--series": color } : undefined}
       width={lit.length * pitch - (pitch - side)}
     >
       <path d={paths.column} />
       <path class="spark__peak" d={paths.peak} />
-      <path class="spark__rest" d={paths.rest} />
     </svg>
   );
 }
@@ -323,40 +320,31 @@ export const usageLevel = (percent: number) =>
   percent >= 95 ? 2 : percent >= 80 ? 1 : 0;
 
 /**
- * How full a limit is, as a row of tiles: blue, amber from 80 %, red from
- * 95 %. A live but tiny share lights one tile; a true 0 lights none. Hidden
- * from screen readers: the number next to it says the same.
+ * How full a limit is, as a row of the mosaic's cells: blue, amber from
+ * 80 %, red from 95 %. A live but tiny share lights one cell; a true 0 lights
+ * none. Hidden from screen readers: the number next to it says the same.
  */
 export function UsageBar({
   percent,
-  tiles = 20,
   class: className,
 }: {
   percent: number;
-  /** How many tiles: 10 in a narrow place, up to 25. */
-  tiles?: number;
   class?: string;
 }) {
   const p = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   const level = usageLevel(p);
-  const lit = p > 0 ? Math.max(1, Math.round((p / 100) * tiles)) : 0;
   return (
     <div
       aria-hidden="true"
       class={cx(
-        "tiles",
-        level === 1 && "tiles--near",
-        level === 2 && "tiles--full",
+        "meter",
+        "cells",
+        level === 1 && "meter--near",
+        level === 2 && "meter--full",
         className,
       )}
     >
-      {Array.from({ length: tiles }, (_, i) => (
-        <i
-          data-on={i < lit ? "" : undefined}
-          key={i}
-          style={i < lit ? { "--i": String(i) } : undefined}
-        />
-      ))}
+      <i style={{ "--share": `${p}%` }} />
     </div>
   );
 }

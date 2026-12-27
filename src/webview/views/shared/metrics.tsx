@@ -10,7 +10,6 @@ import {
   Tabs,
 } from "../../components";
 import { Icon } from "../../components/icon";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { niceByteTicks } from "../../lib/chart";
 import {
@@ -152,7 +151,7 @@ export function MetricsPanel({ week }: { week: WeekAccess }) {
       ) : rows.cpu.length < 2 ? (
         <EmptyState
           description={t("panel.metrics.empty.body")}
-          icon={NAV_ICON.metrics}
+          scene="flat"
           title={t("panel.metrics.empty.title")}
         />
       ) : (

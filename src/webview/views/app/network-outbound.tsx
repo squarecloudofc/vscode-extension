@@ -13,7 +13,6 @@ import {
   Table,
 } from "../../components";
 import { Icon } from "../../components/icon";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import { formatBytes, formatCount, formatTime } from "../../lib/format";
 import { type Outbound, outboundTotals } from "../../lib/network";
@@ -51,7 +50,7 @@ export function OutboundSection() {
       return (
         <EmptyState
           description={t("app.network.outbound.role")}
-          icon="lock-simple"
+          scene="lock"
           title={t("app.role")}
         />
       );
@@ -62,7 +61,7 @@ export function OutboundSection() {
       return (
         <EmptyState
           description={t("app.network.outbound.unavailable.body")}
-          icon={NAV_ICON.network}
+          scene="outbound"
           title={t("app.network.outbound.unavailable.title")}
         />
       );
@@ -159,7 +158,7 @@ export function OutboundSection() {
       <EmptyState
         action={refresh}
         description={t("app.network.outbound.empty.body")}
-        icon={NAV_ICON.network}
+        scene="outbound"
         title={t("app.network.outbound.empty.title")}
       />
     );

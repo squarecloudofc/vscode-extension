@@ -4,6 +4,7 @@
  * The account overview panel reads these too (src/panels/account.ts).
  */
 export const SIDEBAR_STRINGS = [
+  "apiError.TWO_FACTOR_REQUIRED",
   "auth.copy",
   "auth.newHere",
   "auth.preparing",
@@ -59,6 +60,8 @@ export const SIDEBAR_STRINGS = [
   "problem.rateLimit.title",
   "problem.session.body",
   "problem.session.title",
+  "problem.twoFactor.action",
+  "problem.twoFactor.title",
   "serviceStatus.degraded",
   "serviceStatus.maintenance",
   "serviceStatus.online",

@@ -4,14 +4,7 @@ import { t } from "@/lib/l10n";
 
 /** The website's locales, which are also its URL prefixes. */
 export type SiteLocale =
-  | "pt-br"
-  | "en"
-  | "es"
-  | "de"
-  | "fr"
-  | "it"
-  | "ja"
-  | "zh";
+  "pt-br" | "en" | "es" | "de" | "fr" | "it" | "ja" | "zh";
 
 /**
  * The Square Cloud locale for the current VS Code language, for links into the

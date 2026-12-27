@@ -5,6 +5,7 @@ import { commands, env, Uri, window } from "vscode";
 import type { SquareCloudExtension } from "@/managers/extension";
 import { ExtensionID, LINKS } from "@/lib/constants";
 import { t } from "@/lib/l10n";
+import { verificationRecord } from "@/webview/lib/network";
 
 /**
  * What kind of trouble an error is, from the user's side: it picks the
@@ -93,7 +94,20 @@ const INFORMATIONAL_CODES = new Set([
  * surface raw error payloads to the end user.
  */
 export function describeError(error: unknown): string {
-  if (error instanceof SquareCloudAPIError) return describeCode(error.code);
+  if (error instanceof SquareCloudAPIError) {
+    // The one code whose message is the next step: it names the TXT record
+    // to create, so the record (or the message as it came) is what to show.
+    if (error.code === "DOMAIN_NOT_VERIFIED") {
+      const record = verificationRecord(error.message);
+      return record
+        ? t("apiError.DOMAIN_NOT_VERIFIED", {
+            NAME: record.name,
+            VALUE: record.value,
+          })
+        : error.message;
+    }
+    return describeCode(error.code);
+  }
   // Blob's codes are its own; an unlisted one keeps the server's English.
   // A code both services send with different meanings (PERMISSION_DENIED:
   // no plan on Blob, a workspace role on the API) has a `BLOB_` text.

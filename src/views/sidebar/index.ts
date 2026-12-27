@@ -89,6 +89,12 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
   /** The key and plan Blob refused: not asked again until either changes. */
   private blobRefused?: string;
   private pushQueued = false;
+  /** The state the webview has, as JSON: the same one isn't sent twice. */
+  private posted?: string;
+  /** `refreshExtras` has answered once for this account. */
+  private extrasRead = false;
+  /** A `refreshExtras` was skipped since: nothing on screen showed it. */
+  private extrasDue = false;
   private readonly disposables: Disposable[] = [];
   private readonly changed = new EventEmitter<void>();
   /** Fires after each state the sidebar is sent: the overview panel follows it. */
@@ -156,13 +162,8 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
       // The webview names a page; the URL never comes from it.
       if (key === "docs")
         await env.openExternal(Uri.parse(docsUrl(env.language)));
-      else if (
-        key === "status" ||
-        key === "pricing" ||
-        key === "dashboard" ||
-        key === "support"
-      )
-        await env.openExternal(Uri.parse(LINKS[key]));
+      else if (typeof key === "string" && Object.hasOwn(LINKS, key))
+        await env.openExternal(Uri.parse(LINKS[key as keyof typeof LINKS]));
     },
   };
 
@@ -200,14 +201,19 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
     view.webview.options = shellOptions(extensionUri);
     this.binding?.dispose();
     this.binding = bindWebview(view.webview, "sidebar", this.handlers);
+    const initial = this.state();
+    this.posted = JSON.stringify(initial);
     view.webview.html = renderShell(
       view.webview,
       extensionUri,
       "sidebar",
       Object.fromEntries(SIDEBAR_STRINGS.map((key) => [key, t(key)])),
-      this.state(),
+      initial,
     );
-    this.setBadge();
+    view.onDidChangeVisibility(() => {
+      if (view.visible) this.shown();
+    });
+    this.shown();
     view.onDidDispose(() => {
       if (this.view !== view) return;
       this.view = undefined;
@@ -231,6 +237,7 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
     }
     this.connected = connected;
     // Every sign-in, sign-out and key change comes through here.
+    this.extrasRead = false;
     this.mcpReady = await this.extension.mcp.ready();
     this.extension.mcp.refresh();
     await commands.executeCommand("setContext", CONNECTED, connected);
@@ -293,11 +300,19 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
 
   /** What the account call lacks: a workspace's statuses and Blob usage. */
   private async refreshExtras(): Promise<void> {
+    // Read once, then only while the sidebar or the overview panel is on
+    // screen: `shown` reads what a hidden minute skipped.
+    this.extrasDue =
+      this.extrasRead &&
+      !this.view?.visible &&
+      !this.extension.panels.showing("account");
+    if (this.extrasDue) return;
     const api = await this.extension.api.getClient();
     if (!api) return;
     const workspace = this.selectedWorkspace();
     const [statuses, blob] = await Promise.allSettled([
-      workspace
+      // A locked workspace lists nothing, and refuses the question.
+      workspace && !workspace.locked
         ? api.apps.statusAll({ workspaceId: workspace.id })
         : Promise.resolve([]),
       this.blobUsage(),
@@ -306,7 +321,14 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
       this.workspaceStatuses = new Map(statuses.value.map((s) => [s.id, s]));
     // A failed read (network, 429) keeps what was on screen.
     if (blob.status === "fulfilled") this.blob = blob.value;
+    this.extrasRead = true;
     this.push();
+  }
+
+  /** The sidebar or the overview panel is on screen again: it catches up. */
+  shown(): void {
+    if (this.extrasDue) void this.refreshExtras();
+    this.send();
   }
 
   /**
@@ -348,10 +370,25 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
     this.pushQueued = true;
     setTimeout(() => {
       this.pushQueued = false;
-      this.binding?.post(this.state());
-      this.setBadge();
-      this.changed.fire();
+      this.send();
     }, 16);
+  }
+
+  /**
+   * A hidden webview is sent nothing (`shown` sends it then), and a refresh
+   * that changed nothing on screen isn't sent at all.
+   */
+  private send(): void {
+    if (this.view?.visible) {
+      const state = this.state();
+      const json = JSON.stringify(state);
+      if (json !== this.posted) {
+        this.posted = json;
+        this.binding?.post(state);
+      }
+    }
+    this.setBadge();
+    this.changed.fire();
   }
 
   /** On the activity bar: how many things need the user, or nothing. */
@@ -446,6 +483,7 @@ export class SidebarViewProvider implements WebviewViewProvider, Disposable {
         id: w.id,
         name: w.name,
         owner: w.owner === user?.id,
+        locked: Boolean(w.locked) || undefined,
       })),
       workspace: workspace?.id ?? null,
       apps,

@@ -1,7 +1,13 @@
 import type { SquareCloudAPI } from "@squarecloud/api";
 
 import { t } from "@/lib/l10n";
-import { cleanFilters, normalizeDomain } from "@/webview/lib/network";
+import { isApiError } from "@/lib/utils/errors";
+import {
+  cleanFilters,
+  type DomainVerification,
+  normalizeDomain,
+  verificationRecord,
+} from "@/webview/lib/network";
 
 import type { Handlers } from "../panel-manager";
 import { field } from "../resource";
@@ -50,7 +56,11 @@ export function networkHandlers(
 
     "network.dns": async () => (await network()).dns(id),
 
-    /** Sets a custom domain (checked as the site does), or `@` removes it. */
+    /**
+     * Sets a custom domain (checked as the site does), or `@` removes it. A
+     * domain new to the account isn't a failure but a step: the answer is
+     * the TXT record to create before asking again (DomainVerification).
+     */
     "network.domain": async (params) => {
       const typed = field(params, "domain");
       if (typed === "@") return (await network()).setDomain(id, "@");
@@ -58,7 +68,16 @@ export function networkHandlers(
         typeof typed === "string" ? normalizeDomain(typed) : undefined;
       if (!checked || "error" in checked)
         throw new Error(t("app.network.domains.invalid"));
-      await (await network()).setDomain(id, checked.domain);
+      try {
+        await (await network()).setDomain(id, checked.domain);
+      } catch (error) {
+        if (!isApiError(error) || error.code !== "DOMAIN_NOT_VERIFIED")
+          throw error;
+        const step: DomainVerification = verificationRecord(error.message) ?? {
+          message: error.message,
+        };
+        return step;
+      }
     },
 
     "network.purge": async () => (await network()).purgeCache(id),

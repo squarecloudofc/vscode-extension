@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   childPath,
+  DESTINATION_EXISTS,
   fsErrorKind,
   normalizePath,
   parentOf,
@@ -55,6 +56,19 @@ test("API statuses map to file system errors", () => {
   assert.equal(fsErrorKind(0), "Unavailable");
   assert.equal(fsErrorKind(503), "Unavailable");
   assert.equal(fsErrorKind(400), undefined);
+});
+
+test("a move onto something that exists is refused, never a replace", () => {
+  // The API answers 409 and leaves both sides alone: VS Code hears
+  // FileExists, whatever `overwrite` said.
+  assert.equal(fsErrorKind(409, DESTINATION_EXISTS), "FileExists");
+  assert.equal(DESTINATION_EXISTS, "DESTINATION_EXISTS");
+  // Another 409, or the same status without the code, stays a plain error.
+  assert.equal(fsErrorKind(409), undefined);
+  assert.equal(fsErrorKind(409, "CONFLICTING_RESOURCES"), undefined);
+  // A code never changes what the other statuses mean.
+  assert.equal(fsErrorKind(403, "PERMISSION_DENIED"), "NoPermissions");
+  assert.equal(fsErrorKind(404, "APP_NOT_FOUND"), "FileNotFound");
 });
 
 test("folders first, then names in natural order", () => {

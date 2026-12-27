@@ -15,6 +15,9 @@ import type { Handlers, PanelContext } from "./panel-manager";
 import { PANEL_STRINGS } from "./app/strings";
 import { field, resourceHandlers } from "./resource";
 
+/** The webview's own interval (src/webview/views/database/index.tsx). */
+const STATUS_POLL_MS = 15_000;
+
 /**
  * The database panel's host side. Besides `info`, `status` and the
  * lifecycle, it shares `metrics` and `snapshots*` with the app panel
@@ -46,13 +49,32 @@ export function databasePanel({
   let fresh: string | undefined;
   /** Where the certificate was saved last, for "Open folder". */
   let savedTo: string | undefined;
-  // The webview polls the status only while the panel is on screen; it
-  // keeps running hidden (retainContextWhenHidden), so it's told.
-  const viewState = panel.onDidChangeViewState(() =>
-    post({ visible: panel.visible }),
-  );
+  // The webview polls the status only while someone can see it: the panel
+  // on screen, in a focused window. It keeps running hidden
+  // (retainContextWhenHidden), so it's told, and reads at once when told
+  // "visible" again.
+  let statusAt = 0;
+  let resume: ReturnType<typeof setTimeout> | undefined;
+  const watched = () => panel.visible && window.state.focused;
+  const tell = () => {
+    clearTimeout(resume);
+    post({ visible: watched() });
+  };
+  const viewState = panel.onDidChangeViewState(tell);
+  const focus = window.onDidChangeWindowState(() => {
+    // Back before the next read was due: it waits its turn, as if the
+    // window had never been left.
+    const wait = statusAt + STATUS_POLL_MS - Date.now();
+    if (!watched() || wait <= 0) return tell();
+    clearTimeout(resume);
+    resume = setTimeout(tell, wait);
+  });
+  // Opened in a window that is somewhere behind.
+  if (!watched()) tell();
   panel.onDidDispose(() => {
     viewState.dispose();
+    focus.dispose();
+    clearTimeout(resume);
     fresh = undefined;
   });
 
@@ -107,6 +129,7 @@ export function databasePanel({
     },
 
     status: async (): Promise<DatabaseStatus> => {
+      statusAt = Date.now();
       const stats = await (await client()).databases.status(id, { raw: true });
       return {
         running: stats.running,

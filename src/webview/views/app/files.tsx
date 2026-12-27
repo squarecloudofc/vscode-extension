@@ -12,7 +12,6 @@ import {
   Toasts,
 } from "../../components";
 import { Icon } from "../../components/icon";
-import { NAV_ICON } from "../../icons";
 import { locale, t } from "../../l10n";
 import {
   baseName,
@@ -367,14 +366,15 @@ export function FilesTab() {
             </Button>
           }
           description={t("app.files.empty.body")}
-          icon={NAV_ICON.files}
+          scene="files"
           title={t("app.files.empty.title")}
         />
       ) : (
         <div class="tree-wrap">
           <div class="tree__bar">
             <span class="mono tree__cwd" title={cwd}>
-              {t("app.files.target", { PATH: cwd })}
+              <Icon name="folder-open" />
+              <span>{t("app.files.target", { PATH: cwd })}</span>
             </span>
             {done ? (
               <span class="muted" role="status">
@@ -402,6 +402,13 @@ export function FilesTab() {
                 : t("app.files.newFileTitle")
         }
         danger={editing?.kind === "delete"}
+        scene={
+          editing?.kind === "delete"
+            ? editing.folder
+              ? "lost-folder"
+              : "lost-file"
+            : undefined
+        }
         description={
           editing?.kind === "delete"
             ? editing.folder

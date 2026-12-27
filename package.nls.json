@@ -471,7 +471,11 @@
     "DATABASE_ALREADY_IN_WORKSPACE": "This database is already in the workspace.",
     "DATABASES_LIMIT_REACHED": "This workspace already shares 100 databases, the most it can.",
     "SCOPE_NOT_GRANTABLE": "Your authorization doesn't hold the permissions this would give the members. Connect again to renew it.",
-    "INVALID_EXPIRES_AT": "The date must be in the future and within 1 year."
+    "INVALID_EXPIRES_AT": "The date must be in the future and within 1 year.",
+    "DESTINATION_EXISTS": "A file or folder with that name already exists at the destination. Nothing was moved or replaced.",
+    "DOMAIN_NOT_VERIFIED": "This domain is new to your account. Create the TXT record {{NAME}} with the value {{VALUE}} at your DNS provider, then try again.",
+    "SNAPSHOT_TOO_LARGE": "This application's files add up to more than 10 GB, the most a snapshot holds. Delete files you no longer need and try again.",
+    "TWO_FACTOR_REQUIRED": "This workspace requires two-step verification, and your account doesn't have it on. Turn it on in your account's security settings to use the workspace."
   },
   "configFile": {
     "error": {
@@ -557,7 +561,7 @@
   "walkthrough.connect.alt": "VS Code shows an 8-character code, you paste it on the approval page in your browser, and approve.",
   "walkthrough.sidebar.title": "Find everything in the sidebar",
   "walkthrough.sidebar.description": "The Square Cloud sidebar lists your applications and databases with their live status, plus your Blob storage. **Needs you** shows up at the top only when something does: a favorite that stopped, with Start right there, or a plan about to end. Pick a workspace to see a team's applications and databases, hover over a row to start, stop or restart it, and click it to open its panel; ⋯ has the rest. The status bar counts your applications online, and a click on it opens the account overview.\n[Open the sidebar](command:workbench.view.extension.squarecloud-container)\n[Open account overview](command:squarecloud.openAccount)",
-  "walkthrough.sidebar.alt": "The sidebar with the account's memory in tiles, a Needs you strip with Start on it, and application rows led by status squares; hovering one shows start, restart and stop. Beside it, the account overview with one square per application.",
+  "walkthrough.sidebar.alt": "The sidebar with the account's memory in tiles, a Needs you strip with Start on it, and application rows led by status dots; hovering one shows start, restart and stop. Beside it, the account overview with one square per application.",
   "walkthrough.upload.title": "Upload or commit",
   "walkthrough.upload.description": "**Upload** zips a project folder, leaving out what squarecloud.ignore lists, and creates a new application from it. Its panel opens when it's done.\n**Commit** sends files or a folder to an application you already have, keeping its ID and address. It's also in each application's ⋯ menu.\nAn upload from VS Code reads **squarecloud.app** at the root of the folder: the main file, the memory, the runtime. The extension completes its keys, flags invalid values and explains each one on hover. Would you rather not write it? The deploy form in the dashboard creates it for you.\n[Upload an application](command:squarecloud.uploadApplication)\n[Commit files](command:squarecloud.commitEntry)\n[About squarecloud.app](https://docs.squarecloud.app/en/getting-started/config-file)",
   "walkthrough.upload.alt": "A project folder with its squarecloud.app file is zipped and sent to Square Cloud, where the application comes up online.",
@@ -613,6 +617,10 @@
     },
     "plan": {
       "action": "See plans"
+    },
+    "twoFactor": {
+      "title": "Two-step verification required",
+      "action": "Turn on two-step verification"
     }
   },
   "statusBar": {
@@ -961,7 +969,11 @@
         "saved": "{{DOMAIN}} was added to this application. The DNS records below may take a moment to appear.",
         "remove": "Remove",
         "removeTitle": "Remove domain from this application?",
-        "removeBody": "{{DOMAIN}} will stop pointing to this application."
+        "removeBody": "{{DOMAIN}} will stop pointing to this application.",
+        "verify": {
+          "body": "{{DOMAIN}} is new to your account, so it needs this TXT record at your DNS provider before it can be saved.",
+          "waiting": "Square Cloud doesn't see the record yet. DNS changes can take a few minutes to spread, so try again shortly."
+        }
       },
       "logs": {
         "description": "Every request at the edge, newest first. New ones can take up to 5 minutes to show up.",

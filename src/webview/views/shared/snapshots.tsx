@@ -393,7 +393,7 @@ export function SnapshotsPanel({
       ) : list.data && !list.data.length ? (
         <EmptyState
           description={t("panel.snapshots.empty.body")}
-          icon={NAV_ICON.snapshots}
+          scene="snapshots"
           title={t("panel.snapshots.empty.title")}
         />
       ) : (
@@ -410,6 +410,7 @@ export function SnapshotsPanel({
         cancelLabel={t("panel.cancel")}
         confirmLabel={t("panel.snapshots.restore")}
         danger
+        scene="alert"
         description={
           confirm
             ? t("panel.snapshots.confirmBody", {

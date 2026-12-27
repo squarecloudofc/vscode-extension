@@ -3,6 +3,7 @@ export * from "./chart";
 export * from "./console";
 export * from "./form";
 export * from "./icon";
+export * from "./mosaic";
 export * from "./overlay";
 export * from "./status";
 export * from "./surface";

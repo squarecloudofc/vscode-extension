@@ -10,6 +10,8 @@ export const LINKS = {
   status: "https://status.squarecloud.app/",
   dashboard: "https://squarecloud.app/dashboard",
   support: "https://squarecloud.app/dashboard/support",
+  /** Where two-step verification is turned on. */
+  security: "https://squarecloud.app/account/security",
 };
 
 /** The documentation's languages, as its URLs spell them. */

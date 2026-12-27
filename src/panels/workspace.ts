@@ -291,6 +291,8 @@ export const WORKSPACE_STRINGS = [
   "panel.tab.settings",
   "panel.tabs",
   "problem.rateLimit.title",
+  "problem.twoFactor.action",
+  "problem.twoFactor.title",
   "sidebar.signIn.title",
   "sidebar.workspace.invite",
   "workspace.panel.accessHint",

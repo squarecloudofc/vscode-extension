@@ -18,14 +18,20 @@ import {
 } from "../../components";
 import { Icon } from "../../components/icon";
 import { t } from "../../l10n";
-import { dnsPending, dnsRole, normalizeDomain } from "../../lib/network";
+import {
+  type DomainVerification,
+  dnsPending,
+  dnsRole,
+  normalizeDomain,
+} from "../../lib/network";
 import { call } from "../../rpc";
 import { Copyable, Failure, TaskToast, useRpc, useTask } from "../shared/rpc";
 
-// Domains: the default address, the custom domain, the DNS records it needs
-// (with what each one is for, why it isn't active yet, what public DNS holds
-// for it, and the alternative SSL record) and the edge cache. The site's
-// Settings → Network.
+// Domains: the default address, the custom domain (and the TXT record a
+// domain new to the account has to hold before it is saved), the DNS records
+// it needs (with what each one is for, why it isn't active yet, what public
+// DNS holds for it, and the alternative SSL record) and the edge cache. The
+// site's Settings → Network.
 
 /** `DNSRecord` in the SDK. */
 type Record_ = {
@@ -67,6 +73,29 @@ function recordStatus(record: Record_): readonly [Tone, string] {
   return [record.optional ? "muted" : "amber", t("app.network.dns.pending")];
 }
 
+/**
+ * The TXT record that proves a domain is the account's, each part to copy.
+ * Not a table: side by side when there is room, one under the other in a
+ * narrow editor.
+ */
+function VerifyRecord({ record }: { record: { name: string; value: string } }) {
+  const parts = [
+    [t("app.network.dns.type"), "TXT"],
+    [t("app.network.dns.name"), record.name],
+    [t("app.network.dns.value"), record.value],
+  ];
+  return (
+    <div class="row row--wide">
+      {parts.map(([label, text]) => (
+        <div class="dns-cell" key={label}>
+          <span class="dns-cell__role">{label}</span>
+          <Copyable label={t("app.network.copy")} text={text} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function DomainsSection({
   info,
   onChanged,
@@ -78,6 +107,15 @@ export function DomainsSection({
   const [removing, setRemoving] = useState(false);
   /** What just went well (a domain saved, the cache cleared), as a toast. */
   const [note, setNote] = useState<string>();
+  /**
+   * A domain new to the account, waiting on its TXT record. `again`: a new
+   * try got the same answer, so the record isn't seen yet.
+   */
+  const [verify, setVerify] = useState<{
+    domain: string;
+    step: DomainVerification;
+    again: boolean;
+  }>();
   const save = useTask();
   const remove = useTask();
   const purge = useTask();
@@ -94,7 +132,18 @@ export function DomainsSection({
   const submit = () => {
     if (!domain) return;
     void save.run(async () => {
-      await call("network.domain", { domain });
+      const step = await call<DomainVerification | undefined>(
+        "network.domain",
+        { domain },
+      );
+      // Not saved yet, so the field keeps the domain for the next try.
+      if (step)
+        return setVerify((last) => ({
+          domain,
+          step,
+          again: last?.domain === domain,
+        }));
+      setVerify(undefined);
       setNote(t("app.network.domains.saved", { DOMAIN: domain }));
       setTyped("");
       onChanged();
@@ -184,7 +233,11 @@ export function DomainsSection({
               autoComplete="off"
               class="mono"
               invalid={Boolean(error)}
-              onInput={(event) => setTyped(event.currentTarget.value)}
+              onInput={(event) => {
+                setTyped(event.currentTarget.value);
+                // The step is about the domain that was in the field.
+                setVerify(undefined);
+              }}
               placeholder={t("app.network.domains.placeholder")}
               spellcheck={false}
               value={typed}
@@ -200,6 +253,37 @@ export function DomainsSection({
               <span class="mono">{domain}</span>
             </p>
           ) : null}
+          {verify ? (
+            <Alert
+              action={
+                <Button
+                  busy={save.busy}
+                  onClick={submit}
+                  size="xs"
+                  variant="secondary"
+                >
+                  {t("panel.retry")}
+                </Button>
+              }
+              intent="info"
+            >
+              <div class="stack stack--tight">
+                <p>
+                  {t("app.network.domains.verify.body", {
+                    DOMAIN: verify.domain,
+                  })}
+                </p>
+                {"name" in verify.step ? (
+                  <VerifyRecord record={verify.step} />
+                ) : (
+                  <p>{verify.step.message}</p>
+                )}
+                {verify.again ? (
+                  <p>{t("app.network.domains.verify.waiting")}</p>
+                ) : null}
+              </div>
+            </Alert>
+          ) : null}
         </form>
       </Card>
 
@@ -210,6 +294,7 @@ export function DomainsSection({
         cancelLabel={t("panel.cancel")}
         confirmLabel={t("app.network.domains.remove")}
         danger
+        scene="lost-domain"
         description={t("app.network.domains.removeBody", {
           DOMAIN: info.custom ?? "",
         })}

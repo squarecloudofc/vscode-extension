@@ -459,4 +459,6 @@ export const BLOB_STRINGS = [
   "panel.snapshots.size",
   "problem.plan.action",
   "problem.rateLimit.title",
+  "problem.twoFactor.action",
+  "problem.twoFactor.title",
 ];

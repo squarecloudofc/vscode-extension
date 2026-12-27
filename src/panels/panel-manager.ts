@@ -199,6 +199,13 @@ export class PanelManager implements Disposable {
     this.attach(panel, kind, { id, tab });
   }
 
+  /** Whether a panel of this kind is on screen. */
+  showing(kind: ResourceKind): boolean {
+    for (const [key, { panel }] of this.open)
+      if (key.startsWith(`${kind}:`) && panel.visible) return true;
+    return false;
+  }
+
   private attach(panel: WebviewPanel, kind: ResourceKind, init: PanelInit) {
     const key = `${kind}:${init.id}`;
     const existing = this.open.get(key);
@@ -230,6 +237,9 @@ export class PanelManager implements Disposable {
           if (typeof text === "string") await env.clipboard.writeText(text);
         },
         reconnect: () => this.extension.views.sidebar.signIn(),
+        /** A page of the site, by its key in LINKS, as the sidebar opens it. */
+        link: (params: unknown) =>
+          this.extension.views.sidebar.handlers.link(params),
       },
       PANELS[kind].handlers({
         extension: this.extension,

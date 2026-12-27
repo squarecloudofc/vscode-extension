@@ -89,6 +89,22 @@
       .gallery {
         min-height: 100vh;
       }
+      /* The gallery's own: every drawing of the mosaic in a tile. */
+      .gallery-scenes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 11px;
+      }
+      .gallery-scenes .mosaic {
+        height: 138px;
+        margin-bottom: 4px;
+        border: 1px solid var(--sq-border);
+        border-radius: var(--sq-radius);
+      }
       .preview-bar {
         position: fixed;
         z-index: 10;
@@ -124,6 +140,5 @@
     </nav>
     <script type="application/json" id="sq-boot"></script>
     <script src="mock.js"></script>
-    <script src="../../dist/webview.js"></script>
   </body>
 </html>

@@ -18,11 +18,7 @@ export type RestoreAnswer = {
  * of how it ended.
  */
 export type RestorePhase =
-  | "waiting"
-  | "running"
-  | "success"
-  | "error"
-  | "unknown";
+  "waiting" | "running" | "success" | "error" | "unknown";
 
 export type RestoreFollow = {
   /** When the restore was asked for (0 when joining one already running). */

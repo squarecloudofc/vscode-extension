@@ -10,6 +10,7 @@ import {
   type Tone,
 } from "../../components";
 import { Logo } from "../../components/icon";
+import { PageHead } from "../../components/mosaic";
 import { NAV_ICON, type NavIconName } from "../../icons";
 import { locale, t } from "../../l10n";
 import { cx } from "../../lib/cx";
@@ -42,8 +43,8 @@ import { runtimeName } from "./runtime";
 import { DeleteDialog, SettingsTab } from "./settings";
 import { VariablesTab } from "./variables";
 
-// The app panel (sketch in PLANO-ATUALIZACAO-2026-11.md §8): identity and
-// lifecycle on top, the sections as tabs. The host side is src/panels/app.
+// The app panel: identity and lifecycle on top, the sections as tabs. The
+// host side is src/panels/app.
 
 type Action = "start" | "stop" | "restart";
 
@@ -187,8 +188,8 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
 
   return (
     <main class={cx("page", tab === "logs" && "page--fill")}>
-      <header class="page__head">
-        <div class="page__identity">
+      <PageHead>
+        <div class="page__identity" data-calm="">
           <span class="page__logo">
             <Logo kind="app" size={24} value={app.lang} />
           </span>
@@ -223,7 +224,7 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
             </p>
           </div>
         </div>
-        <div class="page__actions">
+        <div class="page__actions" data-calm="">
           {/* Stopped: Start alone. Running: Restart and Stop. Until the
               status is read, all three. */}
           {running === true
@@ -277,7 +278,7 @@ export function AppPanel({ state }: { state: AppPanelState | undefined }) {
             label={t("dashboard.more")}
           />
         </div>
-      </header>
+      </PageHead>
 
       <Tabs
         items={(Object.keys(TABS) as AppTab[]).map((id) => ({
