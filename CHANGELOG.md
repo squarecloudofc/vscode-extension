@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## 6.2.0
+
+The look of the new Square Cloud website, drawn in the same mosaics, in an extension that loads less and asks for less.
+
+### Added
+
+- **A new domain says what to do.** The first time your account uses a custom domain, the Domains section shows the TXT record to create, with its name and value, and a way to try again.
+- **Workspaces that require two-step verification** say so when your account doesn't have it on, with a button to turn it on.
+- **Clear messages** when a move finds something with the same name at the destination, and when an application is over the 10 GB a snapshot holds.
+
+### Changes
+
+- **A new look.** Mosaic drawings where a page is empty, failed, locked or loading, rounded corners, flat blue buttons, smooth charts and more even spacing, in dark, light and high contrast.
+- **New walkthrough illustrations,** in the same style.
+- **A lighter sidebar.** It loads 69 KB of script instead of 240 KB, and draws half as many elements.
+- **Live logs cost about a third of the work** in a long session.
+- **Fewer requests.** Going to another window and back no longer reads everything again when the data is under 30 seconds old, and a database panel stops reading its status while VS Code is in the background.
+- **Official SDKs:** `@squarecloud/api` 6.3 and `@squarecloud/blob` 4.3.
+
+### Fixes
+
+- **A long name in the Network tab** ends in "…" instead of being cut in the middle of a letter.
+
 ## 6.1.1
 
 The config file's problems now match what Square Cloud checks on upload, and an upload from the extension or the CLI sends the same files.
