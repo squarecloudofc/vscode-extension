@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 6.2.1
+
+Sending several files to Blob is up to four times as fast.
+
+### Changes
+
+- **Faster uploads to Blob.** The next file can start after 250 ms instead of 1.1 seconds, within the new limits of 5 uploads per second on Hobby and 10 on Standard.
+- **Official SDK:** `@squarecloud/blob` 4.4.
+
+### Fixes
+
+- **A large upload to Blob** no longer fails when the connection drops while a part is being stored.
+
 ## 6.2.0
 
 The look of the new Square Cloud website, drawn in the same mosaics, in an extension that loads less and asks for less.
