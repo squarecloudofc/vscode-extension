@@ -192,8 +192,8 @@ importers:
         specifier: ^6.3.0
         version: 6.3.0
       '@squarecloud/blob':
-        specifier: ^4.3.1
-        version: 4.3.1
+        specifier: ^4.4.1
+        version: 4.4.1
       ignore:
         specifier: ^7.0.18
         version: 7.0.18
@@ -848,8 +848,8 @@ packages:
     resolution: {integrity: sha512-Hs4iRoj3S14Sd2/VC4bFbbqtqSV/c6M5dBJdXc80dXBScS+LF4Gyl6w0hw8IuGbC2NcJAP6qyQThneqJBf/AZg==}
     engines: {node: '>=22.0.0'}
 
-  '@squarecloud/blob@4.3.1':
-    resolution: {integrity: sha512-blnpQS/lUgbmoR48W2AOMSsf0ueYL2q4MS5hN7tZ1wPbv66edNpb6V+7Zz2V3FOaZ7/6cnI/K8Dsy9Zky/g9OA==}
+  '@squarecloud/blob@4.4.1':
+    resolution: {integrity: sha512-h8+LBwNB2s94a8ZSvQyeMjt0vCgaF6X2Q023m/Pwu/vgiCcEoPJvs0gslJOPuLw5SkR6N6VJLUH0Wof3X1VHMw==}
     engines: {node: '>=20.0.0'}
     peerDependencies:
       '@aws-sdk/client-s3': ^3.0.0
@@ -2009,7 +2009,7 @@ snapshots:
 
   '@squarecloud/api@6.3.0': {}
 
-  '@squarecloud/blob@4.3.1': {}
+  '@squarecloud/blob@4.4.1': {}
 
   '@types/node@26.6.12':
     dependencies:

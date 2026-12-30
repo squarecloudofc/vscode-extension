@@ -27,8 +27,8 @@ import { SIGNED_OUT } from "@/webview/protocol";
 import type { Handlers, PanelContext } from "./panel-manager";
 import { field } from "./resource";
 
-/** Simple uploads: 1 per second per account below Pro. */
-const UPLOAD_GAP_MS = 1_100;
+/** Simple uploads: 5 per second on Hobby, the lowest limit of the plans. */
+const UPLOAD_GAP_MS = 250;
 /** Storage refuses object calls in windows of about 10 s. */
 const STORAGE_WAIT_MS = 10_000;
 /** Progress goes to the webview at most this often per file. */

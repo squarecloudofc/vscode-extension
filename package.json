@@ -98,7 +98,7 @@
   },
   "dependencies": {
     "@squarecloud/api": "^6.3.0",
-    "@squarecloud/blob": "^4.3.1",
+    "@squarecloud/blob": "^4.4.1",
     "ignore": "^7.0.18",
     "preact": "^11.3.0"
   },
