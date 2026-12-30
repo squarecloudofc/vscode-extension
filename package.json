@@ -85,7 +85,7 @@
     "watch:tsc": "tsc --noEmit --watch",
     "watch:esbuild": "node esbuild.js --watch",
     "vscode:prepublish": "pnpm run build",
-    "publish:vsce": "vsce publish --no-dependencies",
+    "publish:vsce": "vsce publish --no-dependencies --oidc",
     "publish:ovsx": "ovsx publish --no-dependencies",
     "package": "vsce package --no-dependencies",
     "check-strings": "node scripts/check-strings.mjs",

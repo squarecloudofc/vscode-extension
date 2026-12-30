@@ -56,7 +56,7 @@ Breakpoints in `.ts` files inside `src/` work directly thanks to source maps (`s
 | `pnpm check-idle` | One of the self-checks, part of `pnpm build`: runs the whole host on a stub `vscode`, a canned `fetch` and a mocked clock, and fails when it asks or sends more than it should with nobody touching it (a hidden sidebar, an unchanged status bar, going to another window and back). A new timer, poll or post to a webview belongs in it. |
 | `pnpm test` | Unit tests for the pure logic (formatters, chart scale, ANSI and `.env` parsers, protocol...) with `node --test`. |
 | `pnpm package` | Produce a `.vsix` you can side-load with `code --install-extension`. |
-| `pnpm publish:vsce` / `pnpm publish:ovsx` | Publish to the VS Marketplace / Open VSX. Maintainers only. |
+| `pnpm publish:vsce` / `pnpm publish:ovsx` | Publish to the VS Marketplace / Open VSX. Maintainers only. The VS Marketplace one works only from the Publish workflow. |
 
 ---
 

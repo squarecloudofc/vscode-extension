@@ -17,6 +17,10 @@ jobs:
     name: Publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      # The VS Marketplace leg signs in with a GitHub OIDC token (trusted publishing).
+      id-token: write
     strategy:
       # One registry failing must not cancel the other mid-publish.
       fail-fast: false
@@ -40,8 +44,7 @@ jobs:
 
       - name: Publish
         env:
-          # Each leg gets its own registry's token only.
-          VSCE_PAT: ${{ matrix.registry == 'vsce' && secrets.VSCODE_PERSONAL_TOKEN || '' }}
+          # The VS Marketplace leg needs no secret. Only the Open VSX leg gets a token.
           OVSX_PAT: ${{ matrix.registry == 'ovsx' && secrets.ECLIPSE_PERSONAL_TOKEN || '' }}
         # A rerun skips the registry that already has this version.
         run: pnpm run publish:${{ matrix.registry }} --skip-duplicate
