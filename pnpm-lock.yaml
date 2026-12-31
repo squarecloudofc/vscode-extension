@@ -205,8 +205,8 @@ importers:
         specifier: ^2.6.12
         version: 2.6.12
       '@fontsource-variable/inter':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/fira-mono':
         specifier: ^6.0.0
         version: 6.0.0
@@ -507,8 +507,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/inter@6.0.0':
-    resolution: {integrity: sha512-sMmOXLk3u91uicB3uoUosbHxmCsVDkUmoLLWerjtW84E7GM7+l7UWnL88QpLGBu+Q+LSVGRUAke1POLzaTCFng==}
+  '@fontsource-variable/inter@6.0.1':
+    resolution: {integrity: sha512-VFakf7imBMTVCdtuReS2pq/Bg7oD+aN6iEl50LgA9Xtw8+IiI94JDRfTNhzbtSrOB5a30GddSB0xLOxqvaa8Hw==}
 
   '@fontsource/fira-mono@6.0.0':
     resolution: {integrity: sha512-7LUjN4PAdBYfbcf0Z9TgQ9yj5xZsXPv+a12PfQUGDWWOF4dRoy4fk2yhMWoQ5X1ZHIehAh5sO4u4nxC1sY7Ugw==}
@@ -1744,7 +1744,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/inter@6.0.0': {}
+  '@fontsource-variable/inter@6.0.1': {}
 
   '@fontsource/fira-mono@6.0.0': {}
 
